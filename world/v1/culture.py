@@ -30,7 +30,8 @@ WORKS = {
 # too ordinary to found a cult on (the lexicon notices them, but nobody builds a shrine to a door)
 ORDINARY = {"house", "city", "crowd", "room", "door", "window", "wall", "road", "market", "man", "woman", "child", "people",
             "king", "body", "hand", "face", "eye", "voice", "letter", "book", "food", "table", "chair", "bed", "clothes", "money",
-            "animal", "dog", "horse", "cattle", "water", "stairway", "palace", "column", "bridge", "soldier", "father", "mother"}
+            "animal", "dog", "horse", "cattle", "water", "stairway", "palace", "column", "bridge", "soldier", "father", "mother",
+            "temple", "shrine", "altar"}
 CUSTOM_ACTS = ["leaving a lamp at the door for the {s}", "carving the {s} over the hearth", "wearing a token of the {s} at weddings",
                "telling the {s} dream to every newborn", "pouring a cup of wine for the {s} at the year's end"]
 
@@ -77,7 +78,8 @@ def proposals(con, R, year, season, r) -> list[dict]:
     for s, x in ranked:
         if len(out) >= C["max_per_season"]:
             break
-        if s in ORDINARY:
+        from world.anachronism import find as out_of_world
+        if s in ORDINARY or out_of_world(s):      # never a shrine to a car (the 30-year run's one leak)
             continue
         houses = {h: ps for h, ps in x["houses"].items() if h}
         if x["dreams"] < C["min_dreams"] or len(x["believers"]) < C["min_believers"] or len(houses) < 2:
