@@ -122,6 +122,43 @@
   .cand.on { border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold); }
   .cand.on::after { content: "✓"; position: absolute; top: 4px; right: 6px; color: #fff; font-weight: 700; text-shadow: 0 1px 3px #000; }
   .appearance { font-size: 13px; color: var(--muted); margin: 4px 0 0; }
+  /* Audit tab charts (site/audit/audit.js). Series colours in a fixed, validated order (light, and dark on its own surface). */
+  :root { --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600; --s5: #ee7fac; --s6: #008a17; --s7: #6a4ce2;
+          --div-neg: #ec4647; --div-pos: #257de0; --div-mid: #efefef; --good: #0aac23; --warn: #fbb315; --crit: #dc3c3d; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+    --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #e24d8b; --s6: #0aac23; --s7: #9887ef;
+    --div-neg: #eb6263; --div-pos: #338ced; --div-mid: #383838; } }
+  :root[data-theme="dark"] { --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #e24d8b; --s6: #0aac23; --s7: #9887ef;
+    --div-neg: #eb6263; --div-pos: #338ced; --div-mid: #383838; }
+  #audit h2 { font: 600 20px/1.3 Georgia, serif; margin: 6px 0 4px; }
+  #audit h3 { font: 600 13px/1 system-ui, sans-serif; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin: 26px 0 10px; }
+  #audit .audit-head p { color: var(--muted); font-size: 14px; line-height: 1.5; margin: 4px 0 10px; }
+  #audit .audit-head a { color: var(--gold); }
+  #audit .verdict { background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--gold); border-radius: 10px; padding: 12px 14px; font-size: 14px; line-height: 1.5; }
+  .viz-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 14px; }
+  .viz-card { margin: 0; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; min-width: 0; }
+  .viz-card figcaption { font-size: 14px; margin-bottom: 6px; } .viz-card figcaption span { display: block; color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+  .viz-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--ink); margin: 4px 0 6px; }
+  .viz-legend i, .viz-tip i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+  .viz-plot { width: 100%; touch-action: pan-y; } .viz-plot svg { display: block; overflow: visible; }
+  .viz-plot .grid { stroke: var(--line); stroke-width: 1; } .viz-plot .ref { stroke: var(--muted); stroke-dasharray: 4 3; }
+  .viz-plot .tick { fill: var(--muted); font: 11px system-ui, sans-serif; } .viz-plot .dlabel { fill: var(--ink); font: 12px system-ui, sans-serif; }
+  .viz-plot .hit { fill: transparent; } .viz-plot .cross { stroke: var(--muted); stroke-width: 1; }
+  .viz-tip { position: fixed; z-index: 50; pointer-events: none; background: var(--card); color: var(--ink); border: 1px solid var(--line);
+             border-radius: 8px; padding: 8px 10px; font: 12.5px/1.5 system-ui, sans-serif; box-shadow: var(--shadow); max-width: 260px; }
+  .viz-card details { margin-top: 6px; font-size: 13px; } .viz-card summary { color: var(--muted); cursor: pointer; }
+  .viz-table { overflow-x: auto; } .viz-table table, .heat table { border-collapse: collapse; font: 12px system-ui, sans-serif; }
+  .viz-table th, .viz-table td { padding: 3px 8px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+  .viz-table th:first-child, .viz-table td:first-child { text-align: left; }
+  .multiples { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 6px 12px; }
+  .multiple .mname { font-size: 12px; color: var(--muted); } .multiple .mname b { color: var(--ink); }
+  .heat { overflow-x: auto; } .heat th { font-weight: 500; color: var(--muted); padding: 2px 4px; text-align: left; }
+  .heat td { width: 34px; height: 28px; text-align: center; color: var(--ink); border: 2px solid var(--card); border-radius: 4px; font-size: 11px; }
+  .heat td.strong { color: #fff; } .heat td.self { background: transparent; } .heat td.none { color: var(--muted); }
+  .days { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 6px; }
+  .day { border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; font-size: 12px; display: flex; flex-direction: column; border-top: 4px solid; }
+  .day .ic { font-weight: 700; } .day .dim { color: var(--muted); }
+  .day.st-ontime { border-top-color: var(--good); } .day.st-late { border-top-color: var(--warn); } .day.st-missing { border-top-color: var(--crit); }
 </style>
 </head>
 <body>
@@ -135,6 +172,7 @@
     <button role="tab" data-tab="wallpapers" aria-selected="false">Wallpapers</button>
     <button role="tab" data-tab="chronicle" aria-selected="false">Chronicle</button>
     <button role="tab" data-tab="portraits" aria-selected="false">Portraits</button>
+    <button role="tab" data-tab="audit" aria-selected="false">Audit</button>
   </nav>
 </header>
 
@@ -147,6 +185,7 @@
   <section id="wallpapers" hidden><p class="empty">Loading…</p></section>
   <section id="chronicle" hidden><p class="empty">Loading…</p></section>
   <section id="portraits" hidden><p class="empty">Loading…</p></section>
+  <section id="audit" hidden><p class="empty">Loading…</p></section>
 </main>
 
 <div id="viewer" hidden><img alt=""></div>
@@ -804,5 +843,6 @@ document.querySelector("main").addEventListener("focusout", e => {
   }
 })();
 </script>
+<script src="audit/audit.js"></script>
 </body>
 </html>

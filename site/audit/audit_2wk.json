@@ -1,0 +1,4695 @@
+{
+ "made": "2026-12-02T06:02",
+ "state": "after season 49 (winter, year 12)",
+ "last_year": 12,
+ "timeline": [
+  {
+   "year": 1,
+   "events": [
+    {
+     "season": "spring",
+     "kind": "alliance",
+     "outcome": "success",
+     "text": "Theodric Aurelian proposed an alliance to Marius Corvane."
+    },
+    {
+     "season": "autumn",
+     "kind": "wedding",
+     "outcome": "success",
+     "text": "Elara Corvane and Lysias Marcellan were married."
+    },
+    {
+     "season": "autumn",
+     "kind": "marriage",
+     "outcome": "partial",
+     "text": "House Theren proposed a marriage between House Theren and House Solenne, with mixed results."
+    },
+    {
+     "season": "autumn",
+     "kind": "promotion",
+     "outcome": "success",
+     "text": "Dion has risen to prominence in House Marcellan."
+    },
+    {
+     "season": "winter",
+     "kind": "marriage",
+     "outcome": "success",
+     "text": "The marriage talks between Galen Theren and Seraphine Solenne ended in a betrothal."
+    },
+    {
+     "season": "winter",
+     "kind": "wedding",
+     "outcome": "success",
+     "text": "Delia Marcellan and Silas Aurelian were married."
+    },
+    {
+     "season": "winter",
+     "kind": "birth",
+     "outcome": "success",
+     "text": "A child, Maia Veyra, was born to Helia Veyra and Kael Veyra."
+    },
+    {
+     "season": "winter",
+     "kind": "death",
+     "outcome": "success",
+     "text": "Clio Veyra died, at 70."
+    },
+    {
+     "season": "winter",
+     "kind": "promotion",
+     "outcome": "success",
+     "text": "Theon Corvane has risen to prominence in House Corvane."
+    }
+   ],
+   "feud": [
+    {
+     "houses": [
+      "Corvane",
+      "Theren"
+     ],
+     "threats": 4
+    },
+    {
+     "houses": [
+      "Cassian",
+      "Theren"
+     ],
+     "threats": 4
+    },
+    {
+     "houses": [
+      "Corvane",
+      "Solenne"
+     ],
+     "threats": 3
+    }
+   ],
+   "threats": 23,
+   "searches": 10,
+   "searches_found": 0,
+   "failed_marriage_offers": 1
+  },
+  {
+   "year": 2,
+   "events": [
+    {
+     "season": "spring",
+     "kind": "wedding",
+     "outcome": "success",
+     "text": "Aelia Veyra and Bion were married."
+    },
+    {
+     "season": "spring",
+     "kind": "death",
+     "outcome": "success",
+     "text": "Selene Damaris died, at 69."
+    },
+    {
+     "season": "spring",
+     "kind": "promotion",
+     "outcome": "success",
+     "text": "Elara Corvane has risen to prominence in House Corvane."
+    },
+    {
+     "season": "summer",
+     "kind": "wedding",
+     "outcome": "success",
+     "text": "Clio Valerius and Orin Marcellan were married."
+    },
+    {
+     "season": "summer",
+     "kind": "confess",
+     "outcome": "partial",
+     "text": "Seraphine Solenne confessed something to House Corvane, with mixed results."
+    },
+    {
+     "season": "summer",
+     "kind": "promotion",
+     "outcome": "success",
+     "text": "Calla Aurelian has risen to prominence in House Aurelian."
+    },
+    {
+     "season": "autumn",
+     "kind": "wedding",
+     "outcome": "success",
+     "text": "Laurent Veyra and Ione Marcellan were married."
+    },
+    {
+     "season": "autumn",
+     "kind": "marriage",
+     "outcome": "success",
+     "text": "House Severin proposed a marriage between House Severin and House Theren."
+    },
+    {
+     "season": "winter",
+     "kind": "wedding",
+     "outcome": "success",
+     "text": "Zoe and Titus were married."
+    },
+    {
+     "season": "winter",
+     "kind": "marriage",
+     "outcome": "success",
+     "text": "House Marcellan proposed a marriage between House Marcellan and House Corvane."
+    },
+    {
+     "season": "winter",
+     "kind": "promotion",
+     "outcome": "success",
+     "text": "Aulus Damaris has risen to prominence in House Damaris."
+    }
+   ],
+   "feud": [
+    {
+     "houses": [
+      "Corvane",
+      "Solenne"
+     ],
+     "threats": 4
+    },
+    {
+     "houses": [
+      "Solenne",
+      "Valerius"
+     ],
+     "threats": 3
+    },
+    {
+     "houses": [
+      "Cassian",
+      "Marcellan"
+     ],
+     "threats": 3
+    }
+   ],
+   "threats": 28,
+   "searches": 6,
+   "searches_found": 0,
+   "failed_marriage_offers": 2
+  },
+  {
+   "year": 3,
+   "events": [
+    {
+     "season": "spring",
+     "kind": "birth",
+     "outcome": "success",
+     "text": "A child, Irene Marcellan, was born to Elara Corvane and Lysias Marcellan."
+    },
+    {
+     "season": "spring",
+     "kind": "coming_of_age",
+     "outcome": "success",
+     "text": "Xanthos Valerius came of age."
+    },
+    {
+     "season": "summer",
+     "kind": "death",
+     "outcome": "success",
+     "text": "Otho Valerius died, at 64."
+    },
+    {
+     "season": "winter",
+     "kind": "birth",
+     "outcome": "success",
+     "text": "A child, Valeria Valerius, was born to Aelia Veyra and Bion."
+    },
+    {
+     "season": "winter",
+     "kind": "confess",
+     "outcome": "partial",
+     "text": "Seraphine Solenne confessed something to House Corvane, with mixed results."
+    }
+   ],
+   "feud": [
+    {
+     "houses": [
+      "Corvane",
+      "Solenne"
+     ],
+     "threats": 6
+    },
+    {
+     "houses": [
+      "Cassian",
+      "Theren"
+     ],
+     "threats": 4
+    },
+    {
+     "houses": [
+      "Corvane",
+      "Valerius"
+     ],
+     "threats": 4
+    }
+   ],
+   "threats": 34,
+   "searches": 13,
+   "searches_found": 0,
+   "failed_marriage_offers": 1
+  },
+  {
+   "year": 4,
+   "events": [
+    {
+     "season": "spring",
+     "kind": "coming_of_age",
+     "outcome": "success",
+     "text": "Lavinia Valerius came of age."
+    },
+    {
+     "season": "spring",
+     "kind": "coming_of_age",
+     "outcome": "success",
+     "text": "Nerva Corvane came of age."
+    },
+    {
+     "season": "summer",
+     "kind": "marriage",
+     "outcome": "partial",
+     "text": "House Theren proposed a marriage between House Theren and House Corvane, with mixed results."
+    },
+    {
+     "season": "summer",
+     "kind": "confess",
+     "outcome": "success",
+     "text": "Rufus Cassian confessed something to House Theren."
+    },
+    {
+     "season": "autumn",
+     "kind": "marriage",
+     "outcome": "success",
+     "text": "The marriage talks between Galen Theren and Marius Corvane ended in a betrothal."
+    },
+    {
+     "season": "winter",
+     "kind": "wedding",
+     "outcome": "success",
+     "text": "Selene Veyra and Varro Theren were married."
+    },
+    {
+     "season": "winter",
+     "kind": "birth",
+     "outcome": "success",
+     "text": "A child, Selene Aurelian, was born to Delia Marcellan and Silas Aurelian."
+    }
+   ],
+   "feud": [
+    {
+     "houses": [
+      "Corvane",
+      "Valerius"
+     ],
+     "threats": 5
+    },
+    {
+     "houses": [
+      "Corvane",
+      "Solenne"
+     ],
+     "threats": 5
+    },
+    {
+     "houses": [
+      "Theren",
+      "Valerius"
+     ],
+     "threats": 4
+    }
+   ],
+   "threats": 34,
+   "searches": 7,
+   "searches_found": 0,
+   "failed_marriage_offers": 1
+  },
+  {
+   "year": 5,
+   "events": [
+    {
+     "season": "spring",
+     "kind": "wedding",
+     "outcome": "success",
+     "text": "Xanthos Valerius and Rhea Marcellan were married."
+    },
+    {
+     "season": "spring",
+     "kind": "coming_of_age",
+     "outcome": "success",
+     "text": "Lysandra Theren came of age."
+    },
+    {
+     "season": "spring",
+     "kind": "confess",
+     "outcome": "success",
+     "text": "Seraphine Solenne confessed something to House Corvane."
+    },
+    {
+     "season": "summer",
+     "kind": "wedding",
+     "outcome": "success",
+     "text": "Lysandra Veyra and Junius Theren were married."
+    },
+    {
+     "season": "summer",
+     "kind": "birth",
+     "outcome": "success",
+     "text": "A child, Xanthos Marcellan, was born to Clio Valerius and Orin Marcellan."
+    },
+    {
+     "season": "autumn",
+     "kind": "death",
+     "outcome": "success",
+     "text": "Phaedra Severin died, at 67."
+    }
+   ],
+   "feud": [
+    {
+     "houses": [
+      "Corvane",
+      "Theren"
+     ],
+     "threats": 6
+    },
+    {
+     "houses": [
+      "Solenne",
+      "Valerius"
+     ],
+     "threats": 4
+    },
+    {
+     "houses": [
+      "Damaris",
+      "Solenne"
+     ],
+     "threats": 4
+    }
+   ],
+   "threats": 40,
+   "searches": 4,
+   "searches_found": 0,
+   "failed_marriage_offers": 0
+  },
+  {
+   "year": 6,
+   "events": [
+    {
+     "season": "spring",
+     "kind": "coming_of_age",
+     "outcome": "success",
+     "text": "Felix Cassian came of age."
+    },
+    {
+     "season": "spring",
+     "kind": "coming_of_age",
+     "outcome": "success",
+     "text": "Damon Severin came of age."
+    },
+    {
+     "season": "spring",
+     "kind": "coming_of_age",
+     "outcome": "success",
+     "text": "Fausta Veyra came of age."
+    },
+    {
+     "season": "spring",
+     "kind": "coming_of_age",
+     "outcome": "success",
+     "text": "Clio Cassian came of age."
+    },
+    {
+     "season": "spring",
+     "kind": "confess",
+     "outcome": "success",
+     "text": "Seraphine Solenne confessed something to House Corvane."
+    },
+    {
+     "season": "autumn",
+     "kind": "birth",
+     "outcome": "success",
+     "text": "A child, Zoe Theren, was born to Selene Veyra and Varro Theren."
+    },
+    {
+     "season": "autumn",
+     "kind": "marriage",
+     "outcome": "partial",
+     "text": "House Solenne proposed a marriage between House Solenne and House Corvane, with mixed results."
+    },
+    {
+     "season": "winter",
+     "kind": "marriage",
+     "outcome": "success",
+     "text": "The marriage talks between Seraphine Solenne and Marius Corvane ended in a betrothal."
+    },
+    {
+     "season": "winter",
+     "kind": "confess",
+     "outcome": "partial",
+     "text": "Lucan Valerius confessed something to House Solenne, with mixed results."
+    },
+    {
+     "season": "winter",
+     "kind": "marriage",
+     "outcome": "success",
+     "text": "House Damaris proposed a marriage between House Damaris and House Solenne."
+    }
+   ],
+   "feud": [
+    {
+     "houses": [
+      "Corvane",
+      "Theren"
+     ],
+     "threats": 5
+    },
+    {
+     "houses": [
+      "Damaris",
+      "Solenne"
+     ],
+     "threats": 4
+    },
+    {
+     "houses": [
+      "Corvane",
+      "Solenne"
+     ],
+     "threats": 4
+    }
+   ],
+   "threats": 28,
+   "searches": 3,
+   "searches_found": 0,
+   "failed_marriage_offers": 2
+  },
+  {
+   "year": 7,
+   "events": [
+    {
+     "season": "spring",
+     "kind": "coming_of_age",
+     "outcome": "success",
+     "text": "Lysandra Marcellan came of age."
+    },
+    {
+     "season": "summer",
+     "kind": "alliance",
+     "outcome": "success",
+     "text": "House Valerius proposed an alliance to House Corvane."
+    },
+    {
+     "season": "autumn",
+     "kind": "marriage",
+     "outcome": "success",
+     "text": "House Marcellan proposed a marriage between House Marcellan and House Theren."
+    },
+    {
+     "season": "autumn",
+     "kind": "feast",
+     "outcome": "success",
+     "text": "Varro Damaris gave a feast for the clients of House Damaris."
+    }
+   ],
+   "feud": [
+    {
+     "houses": [
+      "Corvane",
+      "Veyra"
+     ],
+     "threats": 4
+    },
+    {
+     "houses": [
+      "Corvane",
+      "Solenne"
+     ],
+     "threats": 4
+    },
+    {
+     "houses": [
+      "Corvane",
+      "Theren"
+     ],
+     "threats": 3
+    }
+   ],
+   "threats": 28,
+   "searches": 6,
+   "searches_found": 0,
+   "failed_marriage_offers": 0
+  },
+  {
+   "year": 8,
+   "events": [
+    {
+     "season": "spring",
+     "kind": "wedding",
+     "outcome": "success",
+     "text": "Fausta Veyra and Damon Severin were married."
+    },
+    {
+     "season": "spring",
+     "kind": "confess",
+     "outcome": "success",
+     "text": "Seraphine Solenne confessed something to House Corvane."
+    },
+    {
+     "season": "winter",
+     "kind": "marriage",
+     "outcome": "success",
+     "text": "House Aurelian proposed a marriage between House Aurelian and House Solenne."
+    }
+   ],
+   "feud": [
+    {
+     "houses": [
+      "Corvane",
+      "Solenne"
+     ],
+     "threats": 6
+    },
+    {
+     "houses": [
+      "Corvane",
+      "Theren"
+     ],
+     "threats": 5
+    },
+    {
+     "houses": [
+      "Damaris",
+      "Solenne"
+     ],
+     "threats": 4
+    }
+   ],
+   "threats": 34,
+   "searches": 5,
+   "searches_found": 0,
+   "failed_marriage_offers": 2
+  },
+  {
+   "year": 9,
+   "events": [
+    {
+     "season": "spring",
+     "kind": "death",
+     "outcome": "success",
+     "text": "Isidor Solenne died, at 80."
+    },
+    {
+     "season": "summer",
+     "kind": "confess",
+     "outcome": "success",
+     "text": "Lucan Valerius confessed something to Rufus Cassian."
+    },
+    {
+     "season": "winter",
+     "kind": "birth",
+     "outcome": "success",
+     "text": "A child, Xanthos Marcellan, was born to Clio Valerius and Orin Marcellan."
+    }
+   ],
+   "feud": [
+    {
+     "houses": [
+      "Theren",
+      "Valerius"
+     ],
+     "threats": 5
+    },
+    {
+     "houses": [
+      "Corvane",
+      "Solenne"
+     ],
+     "threats": 4
+    },
+    {
+     "houses": [
+      "Corvane",
+      "Theren"
+     ],
+     "threats": 4
+    }
+   ],
+   "threats": 29,
+   "searches": 6,
+   "searches_found": 0,
+   "failed_marriage_offers": 1
+  },
+  {
+   "year": 10,
+   "events": [
+    {
+     "season": "spring",
+     "kind": "death",
+     "outcome": "success",
+     "text": "Xenia Theren died, at 73."
+    },
+    {
+     "season": "spring",
+     "kind": "confess",
+     "outcome": "success",
+     "text": "Seraphine Solenne confessed something to the city."
+    },
+    {
+     "season": "summer",
+     "kind": "marriage",
+     "outcome": "success",
+     "text": "House Cassian proposed a marriage between House Cassian and House Theren."
+    },
+    {
+     "season": "autumn",
+     "kind": "death",
+     "outcome": "success",
+     "text": "Petros Theren died, at 74."
+    },
+    {
+     "season": "winter",
+     "kind": "confess",
+     "outcome": "success",
+     "text": "Lucan Valerius confessed something to Decimus Corvane."
+    },
+    {
+     "season": "winter",
+     "kind": "marriage",
+     "outcome": "success",
+     "text": "House Theren proposed a marriage between House Theren and House Solenne."
+    }
+   ],
+   "feud": [
+    {
+     "houses": [
+      "Corvane",
+      "Solenne"
+     ],
+     "threats": 6
+    },
+    {
+     "houses": [
+      "Corvane",
+      "Valerius"
+     ],
+     "threats": 3
+    },
+    {
+     "houses": [
+      "Corvane",
+      "Theren"
+     ],
+     "threats": 3
+    }
+   ],
+   "threats": 34,
+   "searches": 5,
+   "searches_found": 0,
+   "failed_marriage_offers": 1
+  },
+  {
+   "year": 11,
+   "events": [
+    {
+     "season": "summer",
+     "kind": "birth",
+     "outcome": "success",
+     "text": "A child, Orin Veyra, was born to Zoe and Titus."
+    }
+   ],
+   "feud": [
+    {
+     "houses": [
+      "Cassian",
+      "Theren"
+     ],
+     "threats": 8
+    },
+    {
+     "houses": [
+      "Marcellan",
+      "Valerius"
+     ],
+     "threats": 4
+    },
+    {
+     "houses": [
+      "Damaris",
+      "Solenne"
+     ],
+     "threats": 4
+    }
+   ],
+   "threats": 48,
+   "searches": 4,
+   "searches_found": 0,
+   "failed_marriage_offers": 2
+  },
+  {
+   "year": 12,
+   "events": [
+    {
+     "season": "spring",
+     "kind": "death",
+     "outcome": "success",
+     "text": "Doros Marcellan died, at 78."
+    },
+    {
+     "season": "spring",
+     "kind": "marriage",
+     "outcome": "success",
+     "text": "House Theren proposed a marriage between House Theren and House Corvane."
+    }
+   ],
+   "feud": [
+    {
+     "houses": [
+      "Aurelian",
+      "Cassian"
+     ],
+     "threats": 5
+    },
+    {
+     "houses": [
+      "Marcellan",
+      "Valerius"
+     ],
+     "threats": 4
+    },
+    {
+     "houses": [
+      "Damaris",
+      "Solenne"
+     ],
+     "threats": 4
+    }
+   ],
+   "threats": 40,
+   "searches": 6,
+   "searches_found": 0,
+   "failed_marriage_offers": 1
+  }
+ ],
+ "flight": {
+  "views_year1": {
+   "House Theren arranged the escape to humiliate Valerius.": 31,
+   "Livia left of her own will; she chose him.": 37,
+   "Soren of the Harbor carried Livia off against her will.": 28,
+   "They sailed east.": 12,
+   "They took the northern road.": 18
+  },
+  "views_now": {
+   "House Theren arranged the escape to humiliate Valerius.": 31,
+   "Livia left of her own will; she chose him.": 37,
+   "Soren of the Harbor carried Livia off against her will.": 28,
+   "They sailed east.": 12,
+   "They took the northern road.": 18
+  },
+  "known_in_world": false,
+  "sealed_events": 0,
+  "searches": 75,
+  "searches_found_trace": 0,
+  "confessions": 10
+ },
+ "chroniclers": {
+  "years": [
+   {
+    "year": 1,
+    "Iola Aurelian": "In the year of the rising moon, we saw many shadows cast across the waters of Corva. Our house, House Aurelian, stood firm amidst these storms, guided by the ancient wisdom of the sea.",
+    "Aldric Severin": "In the year of our Lord, we find ourselves amidst the shifting winds of suspicion and intrigue within the ancient halls of Corva. Spring brought forth threats and whispers, but little concrete action.",
+    "Basil Marcellan": "In the year of our Lord 1456, we House Marcellan saw much movement among the nobles of Corva. We sought to understand the intentions behind these actions, always keeping an eye on those who might seek to undermine our position.",
+    "most_blamed": {
+     "Iola Aurelian": null,
+     "Aldric Severin": "Theren",
+     "Basil Marcellan": "Theren"
+    }
+   },
+   {
+    "year": 2,
+    "Iola Aurelian": "In the year of our Lord Aurelius, we see many events transpire within the realm of Corva. Spring brings joyous news when Aelia Veyra and Bion were united in matrimony, yet the passing of Selene Damaris leaves a somber note among the populace.",
+    "Aldric Severin": "In the year of the sun\u2019s slow descent into winter, we, House Severin, observed much activity within our borders and beyond. We noted the union of Clio Valerius and Orin Marcellan, which seemed to bring some measure of stability to House Valerius.",
+    "Basil Marcellan": "In the year of our Lord 1457, we House Marcellan observed much activity within the city of Corva. We noted the marriages of Clio Valerius and Orin Marcellan, which strengthened alliances but did little to alter the political landscape significantly.",
+    "most_blamed": {
+     "Iola Aurelian": "Corvane",
+     "Aldric Severin": "Valerius",
+     "Basil Marcellan": "Theren"
+    }
+   },
+   {
+    "year": 3,
+    "Iola Aurelian": "In the year of the winds' sighing, we saw much movement among the houses of Corva. Yet amidst these tumultuous times, it was clear that our house, House Aurelian, stood firm, guided by the ancient wisdom passed down through generations.",
+    "Aldric Severin": "In the spring, we saw the birth of a new life, a child named Irene Marcellan, who would grow into a future hope for our house. This event marked a time of joy and promise within our ranks.",
+    "Basil Marcellan": "In the autumn, we House Marcellan sought answers concerning the mysterious flight of Livia Corvane and Soren of the Harbor. We had heard whispers among the merchants and sailors that these were the ones who had eluded capture after their supposed betrayal during the recent trials.",
+    "most_blamed": {
+     "Iola Aurelian": null,
+     "Aldric Severin": "Theren",
+     "Basil Marcellan": "Cassian"
+    }
+   },
+   {
+    "year": 4,
+    "Iola Aurelian": "In the year of the winds' sighing and the waves' whisper, the affairs of House Aurelian unfolded according to the will of the sea. We sought truth amidst the shadows cast by suspicion and intrigue, but often found ourselves adrift without clear answers.",
+    "Aldric Severin": "In the year of the winds' sighing, the affairs of House Severin saw much movement yet little resolution. We watched with suspicion as whispers of the Flight continued to circulate among the populace, though no concrete evidence emerged.",
+    "Basil Marcellan": "In the year of our passing, the winds blew harshly across Corva, stirring up more than just the leaves of the ancient trees lining the riverbank. Our house, House Marcellan, stood firm amidst the shifting sands of suspicion and intrigue, guided by the wisdom of our forebears and the ever-watchful eyes of those around\u2026",
+    "most_blamed": {
+     "Iola Aurelian": "Cassian",
+     "Aldric Severin": "Valerius",
+     "Basil Marcellan": "Marcellan"
+    }
+   },
+   {
+    "year": 5,
+    "Iola Aurelian": "In the year of the winds' sighing and the waves' murmur, we, the faithful servants of the sea temple, observed much within our borders and beyond. We saw the hunger of some houses grow stronger than others, yet still, the heart of our faith remained steadfast.",
+    "Aldric Severin": "In the year of the winds' sighing, we, the Severins, faced trials both within and beyond our walls. Spring brought hunger to many households, yet amidst these hardships, marriages occurred\u2014Xanthos Valerius and Rhea Marcellan united under the vows of matrimony, while Lysandra Theren reached maturity.",
+    "Basil Marcellan": "In the year of the winds' sighing, we House Marcellan saw much movement among the nobles of Corva. We watched closely, noting alliances formed and broken, threats issued and countered, and whispers of secrets passed between families.",
+    "most_blamed": {
+     "Iola Aurelian": "Theren",
+     "Aldric Severin": "Theren",
+     "Basil Marcellan": "Theren"
+    }
+   },
+   {
+    "year": 6,
+    "Iola Aurelian": "In the year of the winds' sighing and the waves' whisper, we saw much turmoil within our borders and beyond. Yet amidst these trials, there were moments when our house stood firm, guided by the ancient wisdom of the sea.",
+    "Aldric Severin": "In the year of the winds' sighing, we, the Severins, faced trials both within and beyond our walls. Spring saw hunger among many households, yet our resolve remained steadfast.",
+    "Basil Marcellan": "In the year of our Lord, we House Marcellan endured much hunger and suspicion. Our fortunes waxed and waned according to the whims of others, yet we remained steadfast in our ways.",
+    "most_blamed": {
+     "Iola Aurelian": "Theren",
+     "Aldric Severin": "Theren",
+     "Basil Marcellan": "Theren"
+    }
+   },
+   {
+    "year": 7,
+    "Iola Aurelian": "In the year of the winds' sighing and the waves' murmur, we, the faithful servants of the sea, endured hunger and strife. Yet through it all, our resolve remained steadfast, guided by the ancient teachings of the Temple.",
+    "Aldric Severin": "In the year of the hungering winds, we of House Severin saw much movement among the houses, but little resolution. We were ever vigilant, guarding the markets and seeking whispers of those who sought to undermine the peace.",
+    "Basil Marcellan": "In the year of the shadowed winds, we House Marcellan faced trials both within and without. Spring saw our fortunes dip, as did those of many others.",
+    "most_blamed": {
+     "Iola Aurelian": "Valerius",
+     "Aldric Severin": "Theren",
+     "Basil Marcellan": "Marcellan"
+    }
+   },
+   {
+    "year": 8,
+    "Iola Aurelian": "In the year of the winds' sighing and the waves' murmur, we, the faithful servants of the Sea Temple, faced trials both within and without. Our hearts grew heavy with hunger, yet through the storms, we stood firm, guided by the ancient wisdom passed down through generations.",
+    "Aldric Severin": "In the year of the gathering shadows, we, House Severin, faced trials both within and beyond our walls. Spring brought hunger to all but our own, yet it was during these lean times that alliances began to form and dissolve.",
+    "Basil Marcellan": "In the year of our Lord 1457, we House Marcellan faced many trials and tribulations. Spring brought hunger to all but our own, yet it also marked significant inquiries into matters concerning our enemies.",
+    "most_blamed": {
+     "Iola Aurelian": "Theren",
+     "Aldric Severin": "Severin",
+     "Basil Marcellan": "Corvane"
+    }
+   },
+   {
+    "year": 9,
+    "Iola Aurelian": "In the year of the hungering winds, we saw the threads of suspicion and intrigue weave through the tapestry of Corva. Our house endured the same trials as others, but within these hardships, we discerned the signs of the divine will guiding our path.",
+    "Aldric Severin": "In the year of the hunger, we saw many faces turn towards suspicion and mistrust. Our house, House Severin, held fast to our belief that House Theren orchestrated the Flight to bring shame upon House Valerius.",
+    "Basil Marcellan": "In the year of our Lord 1456, we House Marcellan endured another season of hunger and suspicion. Our fortunes waxed and waned according to the shifting winds of intrigue and accusation.",
+    "most_blamed": {
+     "Iola Aurelian": null,
+     "Aldric Severin": "Corvane",
+     "Basil Marcellan": "Valerius"
+    }
+   },
+   {
+    "year": 10,
+    "Iola Aurelian": "In the year of the winds' sighing, we saw the hunger of many houses grow deeper than ever before. Our house, House Aurelian, sought answers but found none, save for whispers and shadows cast upon the sea.",
+    "Aldric Severin": "In the year of the hungering winds, we, House Severin, saw much movement among our neighbors but little change within ourselves. We watched with suspicion as whispers spread through the streets regarding the flight of Livia Corvane and Soren of the Harbor.",
+    "Basil Marcellan": "In the year of our Lord 1568, we House Marcellan saw much hunger across the land, but within our walls there was little change. We watched as House Corvane and House Cassian struggled through the seasons, their fortunes ebbing and flowing like the tides.",
+    "most_blamed": {
+     "Iola Aurelian": "Aurelian",
+     "Aldric Severin": "Corvane",
+     "Basil Marcellan": "Theren"
+    }
+   },
+   {
+    "year": 11,
+    "Iola Aurelian": "In the year of the winds' sighing and the waves' whisper, we, the faithful servants of the Sea Temple, observed much turmoil within our city. Spring brought hunger to both Houses Corvane and Cassian, yet their actions revealed deeper tensions.",
+    "Aldric Severin": "In the year of the winds' sighing, we, House Severin, faced trials both within and beyond our borders. Spring brought hunger to many households, yet it was House Corvane who provoked threats, threatening House Valerius and seeking alliances through marriage proposals.",
+    "Basil Marcellan": "In the year of our Lord, we House Marcellan saw much turmoil and suspicion among the nobles of Corva. We were troubled by the hunger of our neighbors, especially House Corvane and House Cassian, who seemed to suffer more than others during these seasons.",
+    "most_blamed": {
+     "Iola Aurelian": "Corvane",
+     "Aldric Severin": "Corvane",
+     "Basil Marcellan": "Valerius"
+    }
+   },
+   {
+    "year": 12,
+    "Iola Aurelian": "In the year of the winds' sighing and the waves' whisper, we, the faithful servants of the Sea Temple, observed much turmoil within our beloved city of Corva. Spring brought hunger to many households, including those of House Corvane and House Cassian.",
+    "Aldric Severin": "In the year of the winds' sighing, we, House Severin, saw much movement among our neighbors but little change within ourselves. We have always held aloft the banner of truth and justice, ever vigilant against those who would seek to undermine the peace of Corva.",
+    "Basil Marcellan": "In the year of our Lord 1456, we House Marcellan saw much turmoil within our borders. Spring brought hunger to all but our own, yet even then, we managed to make inquiries into the affairs of House Theren, though their responses were ambiguous.",
+    "most_blamed": {
+     "Iola Aurelian": "Theren",
+     "Aldric Severin": "Corvane",
+     "Basil Marcellan": "Corvane"
+    }
+   }
+  ],
+  "blame": {
+   "Iola Aurelian": [
+    [
+     "Theren",
+     13
+    ],
+    [
+     "Corvane",
+     9
+    ],
+    [
+     "Valerius",
+     5
+    ],
+    [
+     "Aurelian",
+     4
+    ]
+   ],
+   "Aldric Severin": [
+    [
+     "Theren",
+     20
+    ],
+    [
+     "Corvane",
+     10
+    ],
+    [
+     "Valerius",
+     6
+    ],
+    [
+     "Solenne",
+     4
+    ]
+   ],
+   "Basil Marcellan": [
+    [
+     "Theren",
+     16
+    ],
+    [
+     "Corvane",
+     11
+    ],
+    [
+     "Valerius",
+     9
+    ],
+    [
+     "Marcellan",
+     6
+    ]
+   ]
+  },
+  "flight_view": {
+   "Iola Aurelian": [],
+   "Aldric Severin": [
+    [
+     "Soren carried her off",
+     1
+    ]
+   ],
+   "Basil Marcellan": [
+    [
+     "Soren carried her off",
+     1
+    ]
+   ]
+  },
+  "words": {
+   "Iola Aurelian": 3774,
+   "Aldric Severin": 4002,
+   "Basil Marcellan": 3863
+  }
+ },
+ "factions": {
+  "built": false,
+  "count_by_year": [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "camp_against_theren": [
+   {
+    "year": 1,
+    "members": 12,
+    "houses": [
+     "Aurelian",
+     "Cassian",
+     "Corvane",
+     "Severin",
+     "Solenne",
+     "Valerius",
+     "Veyra"
+    ],
+    "principals": 24
+   },
+   {
+    "year": 2,
+    "members": 15,
+    "houses": [
+     "Aurelian",
+     "Cassian",
+     "Corvane",
+     "Severin",
+     "Solenne",
+     "Valerius",
+     "Veyra"
+    ],
+    "principals": 27
+   },
+   {
+    "year": 3,
+    "members": 15,
+    "houses": [
+     "Aurelian",
+     "Cassian",
+     "Corvane",
+     "Damaris",
+     "Severin",
+     "Solenne",
+     "Valerius",
+     "Veyra"
+    ],
+    "principals": 28
+   },
+   {
+    "year": 4,
+    "members": 14,
+    "houses": [
+     "Aurelian",
+     "Cassian",
+     "Corvane",
+     "Damaris",
+     "Severin",
+     "Solenne",
+     "Valerius"
+    ],
+    "principals": 28
+   },
+   {
+    "year": 5,
+    "members": 13,
+    "houses": [
+     "Cassian",
+     "Corvane",
+     "Damaris",
+     "Severin",
+     "Solenne",
+     "Valerius"
+    ],
+    "principals": 28
+   },
+   {
+    "year": 6,
+    "members": 13,
+    "houses": [
+     "Cassian",
+     "Corvane",
+     "Damaris",
+     "Severin",
+     "Solenne",
+     "Valerius"
+    ],
+    "principals": 28
+   },
+   {
+    "year": 7,
+    "members": 13,
+    "houses": [
+     "Cassian",
+     "Corvane",
+     "Damaris",
+     "Severin",
+     "Solenne",
+     "Valerius"
+    ],
+    "principals": 28
+   },
+   {
+    "year": 8,
+    "members": 13,
+    "houses": [
+     "Cassian",
+     "Corvane",
+     "Damaris",
+     "Severin",
+     "Solenne",
+     "Valerius"
+    ],
+    "principals": 28
+   },
+   {
+    "year": 9,
+    "members": 13,
+    "houses": [
+     "Cassian",
+     "Corvane",
+     "Damaris",
+     "Severin",
+     "Solenne",
+     "Valerius"
+    ],
+    "principals": 28
+   },
+   {
+    "year": 10,
+    "members": 13,
+    "houses": [
+     "Cassian",
+     "Corvane",
+     "Damaris",
+     "Severin",
+     "Solenne",
+     "Valerius"
+    ],
+    "principals": 28
+   },
+   {
+    "year": 11,
+    "members": 13,
+    "houses": [
+     "Cassian",
+     "Corvane",
+     "Damaris",
+     "Severin",
+     "Solenne",
+     "Valerius"
+    ],
+    "principals": 28
+   },
+   {
+    "year": 12,
+    "members": 13,
+    "houses": [
+     "Cassian",
+     "Corvane",
+     "Damaris",
+     "Severin",
+     "Solenne",
+     "Valerius"
+    ],
+    "principals": 28
+   }
+  ]
+ },
+ "feelings_now": {
+  "Corvane>Valerius": -0.5,
+  "Corvane>Theren": -0.54,
+  "Corvane>Aurelian": -0.27,
+  "Corvane>Marcellan": -0.53,
+  "Corvane>Cassian": -0.47,
+  "Corvane>Severin": -0.6,
+  "Corvane>Damaris": -0.6,
+  "Corvane>Veyra": -0.56,
+  "Corvane>Solenne": -0.55,
+  "Valerius>Corvane": -0.48,
+  "Valerius>Theren": -0.4,
+  "Valerius>Aurelian": null,
+  "Valerius>Marcellan": -0.6,
+  "Valerius>Cassian": -0.48,
+  "Valerius>Severin": null,
+  "Valerius>Damaris": null,
+  "Valerius>Veyra": null,
+  "Valerius>Solenne": -0.14,
+  "Theren>Corvane": -0.41,
+  "Theren>Valerius": -0.56,
+  "Theren>Aurelian": null,
+  "Theren>Marcellan": -0.43,
+  "Theren>Cassian": -0.51,
+  "Theren>Severin": -0.38,
+  "Theren>Damaris": -0.6,
+  "Theren>Veyra": null,
+  "Theren>Solenne": -0.36,
+  "Aurelian>Corvane": -0.15,
+  "Aurelian>Valerius": 0.0,
+  "Aurelian>Theren": -0.65,
+  "Aurelian>Marcellan": null,
+  "Aurelian>Cassian": -0.34,
+  "Aurelian>Severin": null,
+  "Aurelian>Damaris": null,
+  "Aurelian>Veyra": null,
+  "Aurelian>Solenne": 0.01,
+  "Marcellan>Corvane": -0.26,
+  "Marcellan>Valerius": -0.48,
+  "Marcellan>Theren": -0.54,
+  "Marcellan>Aurelian": null,
+  "Marcellan>Cassian": -0.31,
+  "Marcellan>Severin": 0.1,
+  "Marcellan>Damaris": null,
+  "Marcellan>Veyra": null,
+  "Marcellan>Solenne": 0.0,
+  "Cassian>Corvane": -0.53,
+  "Cassian>Valerius": -0.53,
+  "Cassian>Theren": -0.57,
+  "Cassian>Aurelian": -0.6,
+  "Cassian>Marcellan": -0.57,
+  "Cassian>Severin": -0.55,
+  "Cassian>Damaris": -0.6,
+  "Cassian>Veyra": -0.6,
+  "Cassian>Solenne": -0.08,
+  "Severin>Corvane": -0.4,
+  "Severin>Valerius": 0.0,
+  "Severin>Theren": -0.39,
+  "Severin>Aurelian": null,
+  "Severin>Marcellan": -0.41,
+  "Severin>Cassian": -0.12,
+  "Severin>Damaris": null,
+  "Severin>Veyra": null,
+  "Severin>Solenne": -0.28,
+  "Damaris>Corvane": -0.26,
+  "Damaris>Valerius": 0.0,
+  "Damaris>Theren": -0.45,
+  "Damaris>Aurelian": null,
+  "Damaris>Marcellan": null,
+  "Damaris>Cassian": -0.3,
+  "Damaris>Severin": null,
+  "Damaris>Veyra": null,
+  "Damaris>Solenne": -0.33,
+  "Veyra>Corvane": -0.48,
+  "Veyra>Valerius": 0.0,
+  "Veyra>Theren": -0.17,
+  "Veyra>Aurelian": null,
+  "Veyra>Marcellan": null,
+  "Veyra>Cassian": -0.29,
+  "Veyra>Severin": null,
+  "Veyra>Damaris": null,
+  "Veyra>Solenne": -0.21,
+  "Solenne>Corvane": -0.42,
+  "Solenne>Valerius": -0.55,
+  "Solenne>Theren": -0.46,
+  "Solenne>Aurelian": 0.3,
+  "Solenne>Marcellan": null,
+  "Solenne>Cassian": -0.47,
+  "Solenne>Severin": -0.52,
+  "Solenne>Damaris": -0.59,
+  "Solenne>Veyra": -0.6
+ },
+ "feelings_year1": {
+  "Corvane>Valerius": -0.51,
+  "Corvane>Theren": -0.57,
+  "Corvane>Aurelian": 0.04,
+  "Corvane>Marcellan": null,
+  "Corvane>Cassian": null,
+  "Corvane>Severin": null,
+  "Corvane>Damaris": null,
+  "Corvane>Veyra": -0.6,
+  "Corvane>Solenne": -0.43,
+  "Valerius>Corvane": -0.19,
+  "Valerius>Theren": -0.53,
+  "Valerius>Aurelian": null,
+  "Valerius>Marcellan": null,
+  "Valerius>Cassian": null,
+  "Valerius>Severin": null,
+  "Valerius>Damaris": null,
+  "Valerius>Veyra": null,
+  "Valerius>Solenne": null,
+  "Theren>Corvane": -0.4,
+  "Theren>Valerius": -0.42,
+  "Theren>Aurelian": null,
+  "Theren>Marcellan": null,
+  "Theren>Cassian": -0.6,
+  "Theren>Severin": null,
+  "Theren>Damaris": null,
+  "Theren>Veyra": null,
+  "Theren>Solenne": -0.56,
+  "Aurelian>Corvane": -0.04,
+  "Aurelian>Valerius": null,
+  "Aurelian>Theren": -0.65,
+  "Aurelian>Marcellan": null,
+  "Aurelian>Cassian": null,
+  "Aurelian>Severin": null,
+  "Aurelian>Damaris": null,
+  "Aurelian>Veyra": null,
+  "Aurelian>Solenne": null,
+  "Marcellan>Corvane": -0.15,
+  "Marcellan>Valerius": null,
+  "Marcellan>Theren": -0.45,
+  "Marcellan>Aurelian": null,
+  "Marcellan>Cassian": -0.24,
+  "Marcellan>Severin": 0.28,
+  "Marcellan>Damaris": null,
+  "Marcellan>Veyra": null,
+  "Marcellan>Solenne": null,
+  "Cassian>Corvane": 0.06,
+  "Cassian>Valerius": null,
+  "Cassian>Theren": -0.61,
+  "Cassian>Aurelian": null,
+  "Cassian>Marcellan": -0.42,
+  "Cassian>Severin": -0.47,
+  "Cassian>Damaris": null,
+  "Cassian>Veyra": null,
+  "Cassian>Solenne": -0.4,
+  "Severin>Corvane": null,
+  "Severin>Valerius": null,
+  "Severin>Theren": -0.27,
+  "Severin>Aurelian": null,
+  "Severin>Marcellan": null,
+  "Severin>Cassian": null,
+  "Severin>Damaris": null,
+  "Severin>Veyra": null,
+  "Severin>Solenne": -0.4,
+  "Damaris>Corvane": -0.15,
+  "Damaris>Valerius": null,
+  "Damaris>Theren": -0.6,
+  "Damaris>Aurelian": null,
+  "Damaris>Marcellan": null,
+  "Damaris>Cassian": null,
+  "Damaris>Severin": null,
+  "Damaris>Veyra": null,
+  "Damaris>Solenne": null,
+  "Veyra>Corvane": -0.41,
+  "Veyra>Valerius": null,
+  "Veyra>Theren": -0.34,
+  "Veyra>Aurelian": null,
+  "Veyra>Marcellan": null,
+  "Veyra>Cassian": null,
+  "Veyra>Severin": null,
+  "Veyra>Damaris": null,
+  "Veyra>Solenne": -0.4,
+  "Solenne>Corvane": -0.49,
+  "Solenne>Valerius": -0.2,
+  "Solenne>Theren": -0.1,
+  "Solenne>Aurelian": null,
+  "Solenne>Marcellan": null,
+  "Solenne>Cassian": -0.6,
+  "Solenne>Severin": -0.6,
+  "Solenne>Damaris": null,
+  "Solenne>Veyra": -0.6
+ },
+ "clients": {
+  "Corvane": {
+   "0": {
+    "count": 26,
+    "loyalty": 0.7
+   },
+   "1": {
+    "count": 26,
+    "loyalty": 0.82
+   },
+   "2": {
+    "count": 26,
+    "loyalty": 0.94
+   },
+   "3": {
+    "count": 26,
+    "loyalty": 1.0
+   },
+   "4": {
+    "count": 26,
+    "loyalty": 1.0
+   },
+   "5": {
+    "count": 26,
+    "loyalty": 1.0
+   },
+   "6": {
+    "count": 26,
+    "loyalty": 1.0
+   },
+   "7": {
+    "count": 26,
+    "loyalty": 1.0
+   },
+   "8": {
+    "count": 26,
+    "loyalty": 0.87
+   },
+   "9": {
+    "count": 26,
+    "loyalty": 0.66
+   },
+   "10": {
+    "count": 26,
+    "loyalty": 0.45
+   },
+   "11": {
+    "count": 14,
+    "loyalty": 0.24
+   },
+   "12": {
+    "count": 6,
+    "loyalty": 0.25
+   }
+  },
+  "Valerius": {
+   "0": {
+    "count": 24,
+    "loyalty": 0.73
+   },
+   "1": {
+    "count": 24,
+    "loyalty": 0.85
+   },
+   "2": {
+    "count": 24,
+    "loyalty": 0.97
+   },
+   "3": {
+    "count": 24,
+    "loyalty": 1.0
+   },
+   "4": {
+    "count": 24,
+    "loyalty": 1.0
+   },
+   "5": {
+    "count": 24,
+    "loyalty": 0.68
+   },
+   "6": {
+    "count": 24,
+    "loyalty": 0.36
+   },
+   "7": {
+    "count": 10,
+    "loyalty": 0.15
+   },
+   "8": {
+    "count": 4,
+    "loyalty": 0.16
+   },
+   "9": {
+    "count": 2,
+    "loyalty": 0.28
+   },
+   "10": {
+    "count": 2,
+    "loyalty": 0.4
+   },
+   "11": {
+    "count": 2,
+    "loyalty": 0.52
+   },
+   "12": {
+    "count": 2,
+    "loyalty": 0.64
+   }
+  },
+  "Theren": {
+   "0": {
+    "count": 16,
+    "loyalty": 0.71
+   },
+   "1": {
+    "count": 16,
+    "loyalty": 0.83
+   },
+   "2": {
+    "count": 16,
+    "loyalty": 0.95
+   },
+   "3": {
+    "count": 16,
+    "loyalty": 1.0
+   },
+   "4": {
+    "count": 16,
+    "loyalty": 1.0
+   },
+   "5": {
+    "count": 16,
+    "loyalty": 1.0
+   },
+   "6": {
+    "count": 16,
+    "loyalty": 1.0
+   },
+   "7": {
+    "count": 16,
+    "loyalty": 1.0
+   },
+   "8": {
+    "count": 16,
+    "loyalty": 1.0
+   },
+   "9": {
+    "count": 16,
+    "loyalty": 1.0
+   },
+   "10": {
+    "count": 16,
+    "loyalty": 1.0
+   },
+   "11": {
+    "count": 16,
+    "loyalty": 1.0
+   },
+   "12": {
+    "count": 16,
+    "loyalty": 1.0
+   }
+  },
+  "Aurelian": {
+   "0": {
+    "count": 18,
+    "loyalty": 0.75
+   },
+   "1": {
+    "count": 20,
+    "loyalty": 0.95
+   },
+   "2": {
+    "count": 22,
+    "loyalty": 1.0
+   },
+   "3": {
+    "count": 22,
+    "loyalty": 1.0
+   },
+   "4": {
+    "count": 23,
+    "loyalty": 1.0
+   },
+   "5": {
+    "count": 24,
+    "loyalty": 0.97
+   },
+   "6": {
+    "count": 25,
+    "loyalty": 0.81
+   },
+   "7": {
+    "count": 27,
+    "loyalty": 0.59
+   },
+   "8": {
+    "count": 22,
+    "loyalty": 0.27
+   },
+   "9": {
+    "count": 9,
+    "loyalty": 0.17
+   },
+   "10": {
+    "count": 4,
+    "loyalty": 0.29
+   },
+   "11": {
+    "count": 3,
+    "loyalty": 0.41
+   },
+   "12": {
+    "count": 3,
+    "loyalty": 0.53
+   }
+  },
+  "Marcellan": {
+   "0": {
+    "count": 22,
+    "loyalty": 0.78
+   },
+   "1": {
+    "count": 22,
+    "loyalty": 0.9
+   },
+   "2": {
+    "count": 22,
+    "loyalty": 1.0
+   },
+   "3": {
+    "count": 22,
+    "loyalty": 1.0
+   },
+   "4": {
+    "count": 22,
+    "loyalty": 1.0
+   },
+   "5": {
+    "count": 22,
+    "loyalty": 1.0
+   },
+   "6": {
+    "count": 22,
+    "loyalty": 0.79
+   },
+   "7": {
+    "count": 22,
+    "loyalty": 0.58
+   },
+   "8": {
+    "count": 22,
+    "loyalty": 0.37
+   },
+   "9": {
+    "count": 9,
+    "loyalty": 0.16
+   },
+   "10": {
+    "count": 4,
+    "loyalty": 0.17
+   },
+   "11": {
+    "count": 2,
+    "loyalty": 0.29
+   },
+   "12": {
+    "count": 2,
+    "loyalty": 0.41
+   }
+  },
+  "Cassian": {
+   "0": {
+    "count": 18,
+    "loyalty": 0.78
+   },
+   "1": {
+    "count": 18,
+    "loyalty": 0.9
+   },
+   "2": {
+    "count": 18,
+    "loyalty": 1.0
+   },
+   "3": {
+    "count": 18,
+    "loyalty": 0.92
+   },
+   "4": {
+    "count": 18,
+    "loyalty": 0.53
+   },
+   "5": {
+    "count": 9,
+    "loyalty": 0.09
+   },
+   "6": {
+    "count": 4,
+    "loyalty": 0
+   },
+   "7": {
+    "count": 2,
+    "loyalty": 0
+   },
+   "8": {
+    "count": 2,
+    "loyalty": 0
+   },
+   "9": {
+    "count": 2,
+    "loyalty": 0
+   },
+   "10": {
+    "count": 2,
+    "loyalty": 0
+   },
+   "11": {
+    "count": 2,
+    "loyalty": 0
+   },
+   "12": {
+    "count": 2,
+    "loyalty": 0
+   }
+  },
+  "Severin": {
+   "0": {
+    "count": 12,
+    "loyalty": 0.79
+   },
+   "1": {
+    "count": 12,
+    "loyalty": 0.91
+   },
+   "2": {
+    "count": 12,
+    "loyalty": 1.0
+   },
+   "3": {
+    "count": 12,
+    "loyalty": 1.0
+   },
+   "4": {
+    "count": 12,
+    "loyalty": 1.0
+   },
+   "5": {
+    "count": 12,
+    "loyalty": 1.0
+   },
+   "6": {
+    "count": 12,
+    "loyalty": 1.0
+   },
+   "7": {
+    "count": 12,
+    "loyalty": 1.0
+   },
+   "8": {
+    "count": 12,
+    "loyalty": 1.0
+   },
+   "9": {
+    "count": 12,
+    "loyalty": 1.0
+   },
+   "10": {
+    "count": 12,
+    "loyalty": 1.0
+   },
+   "11": {
+    "count": 12,
+    "loyalty": 1.0
+   },
+   "12": {
+    "count": 12,
+    "loyalty": 1.0
+   }
+  },
+  "Damaris": {
+   "0": {
+    "count": 10,
+    "loyalty": 0.78
+   },
+   "1": {
+    "count": 11,
+    "loyalty": 0.93
+   },
+   "2": {
+    "count": 12,
+    "loyalty": 1.0
+   },
+   "3": {
+    "count": 12,
+    "loyalty": 1.0
+   },
+   "4": {
+    "count": 12,
+    "loyalty": 1.0
+   },
+   "5": {
+    "count": 12,
+    "loyalty": 1.0
+   },
+   "6": {
+    "count": 12,
+    "loyalty": 1.0
+   },
+   "7": {
+    "count": 15,
+    "loyalty": 1.0
+   },
+   "8": {
+    "count": 15,
+    "loyalty": 1.0
+   },
+   "9": {
+    "count": 15,
+    "loyalty": 1.0
+   },
+   "10": {
+    "count": 15,
+    "loyalty": 1.0
+   },
+   "11": {
+    "count": 15,
+    "loyalty": 1.0
+   },
+   "12": {
+    "count": 15,
+    "loyalty": 1.0
+   }
+  },
+  "Veyra": {
+   "0": {
+    "count": 10,
+    "loyalty": 0.8
+   },
+   "1": {
+    "count": 10,
+    "loyalty": 0.92
+   },
+   "2": {
+    "count": 10,
+    "loyalty": 1.0
+   },
+   "3": {
+    "count": 10,
+    "loyalty": 1.0
+   },
+   "4": {
+    "count": 10,
+    "loyalty": 1.0
+   },
+   "5": {
+    "count": 10,
+    "loyalty": 1.0
+   },
+   "6": {
+    "count": 10,
+    "loyalty": 1.0
+   },
+   "7": {
+    "count": 10,
+    "loyalty": 1.0
+   },
+   "8": {
+    "count": 10,
+    "loyalty": 1.0
+   },
+   "9": {
+    "count": 10,
+    "loyalty": 1.0
+   },
+   "10": {
+    "count": 10,
+    "loyalty": 1.0
+   },
+   "11": {
+    "count": 10,
+    "loyalty": 1.0
+   },
+   "12": {
+    "count": 10,
+    "loyalty": 1.0
+   }
+  },
+  "Solenne": {
+   "0": {
+    "count": 8,
+    "loyalty": 0.73
+   },
+   "1": {
+    "count": 8,
+    "loyalty": 0.85
+   },
+   "2": {
+    "count": 8,
+    "loyalty": 0.97
+   },
+   "3": {
+    "count": 8,
+    "loyalty": 1.0
+   },
+   "4": {
+    "count": 8,
+    "loyalty": 1.0
+   },
+   "5": {
+    "count": 8,
+    "loyalty": 1.0
+   },
+   "6": {
+    "count": 8,
+    "loyalty": 1.0
+   },
+   "7": {
+    "count": 8,
+    "loyalty": 1.0
+   },
+   "8": {
+    "count": 8,
+    "loyalty": 1.0
+   },
+   "9": {
+    "count": 8,
+    "loyalty": 1.0
+   },
+   "10": {
+    "count": 8,
+    "loyalty": 1.0
+   },
+   "11": {
+    "count": 8,
+    "loyalty": 0.92
+   },
+   "12": {
+    "count": 8,
+    "loyalty": 0.93
+   }
+  },
+  "(unattached)": {
+   "0": {
+    "count": 36,
+    "loyalty": 0
+   },
+   "1": {
+    "count": 33,
+    "loyalty": 0
+   },
+   "2": {
+    "count": 30,
+    "loyalty": 0
+   },
+   "3": {
+    "count": 30,
+    "loyalty": 0
+   },
+   "4": {
+    "count": 29,
+    "loyalty": 0
+   },
+   "5": {
+    "count": 37,
+    "loyalty": 0
+   },
+   "6": {
+    "count": 41,
+    "loyalty": 0
+   },
+   "7": {
+    "count": 52,
+    "loyalty": 0
+   },
+   "8": {
+    "count": 63,
+    "loyalty": 0
+   },
+   "9": {
+    "count": 91,
+    "loyalty": 0
+   },
+   "10": {
+    "count": 101,
+    "loyalty": 0
+   },
+   "11": {
+    "count": 116,
+    "loyalty": 0
+   },
+   "12": {
+    "count": 124,
+    "loyalty": 0
+   }
+  }
+ },
+ "dreams": {
+  "top_dreams": [
+   {
+    "dreamer": "Junius Theren",
+    "year": 7,
+    "season": "summer",
+    "told_to": 4,
+    "readings": 2,
+    "start": "SECTION LXXXIV\n\n\"'Yudhishthira said, \"That chief of great and ancient towns, however, is regarded as the highest world and the highest order is (the fame) of\u2026"
+   },
+   {
+    "dreamer": "Nyssa Valerius",
+    "year": 8,
+    "season": "summer",
+    "told_to": 4,
+    "readings": 2,
+    "start": "The ships in the harbour, as far as the Peloponnese, as it was day when they had sailed on shore to Ninea, and were captured by the Chalcidians."
+   },
+   {
+    "dreamer": "Isidor Solenne",
+    "year": 8,
+    "season": "winter",
+    "told_to": 4,
+    "readings": 2,
+    "start": "An old house with shuttered windows, I walked down a hallway."
+   },
+   {
+    "dreamer": "Nerva Corvane",
+    "year": 10,
+    "season": "spring",
+    "told_to": 4,
+    "readings": 2,
+    "start": "The upper city at dusk, and a man is now in the driver's room."
+   },
+   {
+    "dreamer": "Seraphine Solenne",
+    "year": 11,
+    "season": "summer",
+    "told_to": 4,
+    "readings": 2,
+    "start": "This my good lord,\nWhen R\u00e1ma\u2019s powers his troubled mind\nThe glory of the giants lay."
+   }
+  ],
+  "top_symbols": [
+   [
+    "harbour",
+    1130
+   ],
+   [
+    "night",
+    986
+   ],
+   [
+    "ship",
+    946
+   ],
+   [
+    "house",
+    895
+   ],
+   [
+    "sea",
+    861
+   ],
+   [
+    "city",
+    674
+   ],
+   [
+    "mountain",
+    671
+   ],
+   [
+    "sun",
+    637
+   ],
+   [
+    "gold",
+    525
+   ],
+   [
+    "king",
+    518
+   ]
+  ],
+  "symbols_by_year": [
+   {
+    "year": 1,
+    "dreams": 403,
+    "new": 93,
+    "reuse": 0,
+    "with_symbols": 375,
+    "reuse_share": 0.0
+   },
+   {
+    "year": 2,
+    "dreams": 396,
+    "new": 4,
+    "reuse": 363,
+    "with_symbols": 363,
+    "reuse_share": 0.92
+   },
+   {
+    "year": 3,
+    "dreams": 393,
+    "new": 0,
+    "reuse": 360,
+    "with_symbols": 360,
+    "reuse_share": 0.92
+   },
+   {
+    "year": 4,
+    "dreams": 392,
+    "new": 0,
+    "reuse": 372,
+    "with_symbols": 372,
+    "reuse_share": 0.95
+   },
+   {
+    "year": 5,
+    "dreams": 390,
+    "new": 0,
+    "reuse": 359,
+    "with_symbols": 359,
+    "reuse_share": 0.92
+   },
+   {
+    "year": 6,
+    "dreams": 392,
+    "new": 0,
+    "reuse": 364,
+    "with_symbols": 364,
+    "reuse_share": 0.93
+   },
+   {
+    "year": 7,
+    "dreams": 392,
+    "new": 0,
+    "reuse": 361,
+    "with_symbols": 361,
+    "reuse_share": 0.92
+   },
+   {
+    "year": 8,
+    "dreams": 400,
+    "new": 0,
+    "reuse": 360,
+    "with_symbols": 360,
+    "reuse_share": 0.9
+   },
+   {
+    "year": 9,
+    "dreams": 400,
+    "new": 0,
+    "reuse": 362,
+    "with_symbols": 362,
+    "reuse_share": 0.91
+   },
+   {
+    "year": 10,
+    "dreams": 398,
+    "new": 0,
+    "reuse": 364,
+    "with_symbols": 364,
+    "reuse_share": 0.91
+   },
+   {
+    "year": 11,
+    "dreams": 400,
+    "new": 0,
+    "reuse": 376,
+    "with_symbols": 376,
+    "reuse_share": 0.94
+   },
+   {
+    "year": 12,
+    "dreams": 396,
+    "new": 0,
+    "reuse": 356,
+    "with_symbols": 356,
+    "reuse_share": 0.9
+   }
+  ],
+  "legends": 11,
+  "legends_since_year1": 0,
+  "symbol_became": "none (nothing in the engine turns a symbol into a shrine, custom or legend)"
+ },
+ "population": [
+  {
+   "year": 0,
+   "principals": 23,
+   "side": 74,
+   "absent": 2,
+   "townsfolk": 200,
+   "births": 0,
+   "deaths": 0,
+   "promotions": 0,
+   "weddings": 0,
+   "comings_of_age": 0
+  },
+  {
+   "year": 1,
+   "principals": 25,
+   "side": 72,
+   "absent": 2,
+   "townsfolk": 200,
+   "births": 1,
+   "deaths": 1,
+   "promotions": 2,
+   "weddings": 2,
+   "comings_of_age": 0
+  },
+  {
+   "year": 2,
+   "principals": 28,
+   "side": 68,
+   "absent": 2,
+   "townsfolk": 200,
+   "births": 0,
+   "deaths": 1,
+   "promotions": 3,
+   "weddings": 4,
+   "comings_of_age": 0
+  },
+  {
+   "year": 3,
+   "principals": 28,
+   "side": 69,
+   "absent": 2,
+   "townsfolk": 200,
+   "births": 2,
+   "deaths": 1,
+   "promotions": 0,
+   "weddings": 0,
+   "comings_of_age": 1
+  },
+  {
+   "year": 4,
+   "principals": 28,
+   "side": 70,
+   "absent": 2,
+   "townsfolk": 200,
+   "births": 1,
+   "deaths": 0,
+   "promotions": 0,
+   "weddings": 1,
+   "comings_of_age": 2
+  },
+  {
+   "year": 5,
+   "principals": 28,
+   "side": 70,
+   "absent": 2,
+   "townsfolk": 200,
+   "births": 1,
+   "deaths": 1,
+   "promotions": 0,
+   "weddings": 2,
+   "comings_of_age": 1
+  },
+  {
+   "year": 6,
+   "principals": 28,
+   "side": 71,
+   "absent": 2,
+   "townsfolk": 200,
+   "births": 1,
+   "deaths": 0,
+   "promotions": 0,
+   "weddings": 0,
+   "comings_of_age": 4
+  },
+  {
+   "year": 7,
+   "principals": 28,
+   "side": 71,
+   "absent": 2,
+   "townsfolk": 200,
+   "births": 0,
+   "deaths": 0,
+   "promotions": 0,
+   "weddings": 0,
+   "comings_of_age": 1
+  },
+  {
+   "year": 8,
+   "principals": 28,
+   "side": 71,
+   "absent": 2,
+   "townsfolk": 200,
+   "births": 0,
+   "deaths": 0,
+   "promotions": 0,
+   "weddings": 1,
+   "comings_of_age": 0
+  },
+  {
+   "year": 9,
+   "principals": 28,
+   "side": 71,
+   "absent": 2,
+   "townsfolk": 200,
+   "births": 1,
+   "deaths": 1,
+   "promotions": 0,
+   "weddings": 0,
+   "comings_of_age": 0
+  },
+  {
+   "year": 10,
+   "principals": 28,
+   "side": 69,
+   "absent": 2,
+   "townsfolk": 200,
+   "births": 0,
+   "deaths": 2,
+   "promotions": 0,
+   "weddings": 0,
+   "comings_of_age": 0
+  },
+  {
+   "year": 11,
+   "principals": 28,
+   "side": 70,
+   "absent": 2,
+   "townsfolk": 200,
+   "births": 1,
+   "deaths": 0,
+   "promotions": 0,
+   "weddings": 0,
+   "comings_of_age": 0
+  },
+  {
+   "year": 12,
+   "principals": 28,
+   "side": 69,
+   "absent": 2,
+   "townsfolk": 200,
+   "births": 0,
+   "deaths": 1,
+   "promotions": 0,
+   "weddings": 0,
+   "comings_of_age": 0
+  }
+ ],
+ "proposals": [
+  {
+   "year": 0,
+   "count": 20,
+   "acceptance": 0.6,
+   "status": {
+    "rejected": 7,
+    "accepted": 11,
+    "partial": 1,
+    "failed": 1
+   },
+   "families": {
+    "petition": 10,
+    "demand": 3,
+    "guard": 5,
+    "work_land": 2
+   }
+  },
+  {
+   "year": 1,
+   "count": 80,
+   "acceptance": 0.42,
+   "status": {
+    "accepted": 19,
+    "rejected": 29,
+    "failed": 17,
+    "partial": 15
+   },
+   "families": {
+    "threaten": 28,
+    "accuse": 3,
+    "investigate": 8,
+    "search": 14,
+    "alliance": 1,
+    "other": 5,
+    "marriage": 7,
+    "confess": 9,
+    "rite": 3,
+    "guard": 1,
+    "bribe": 1
+   }
+  },
+  {
+   "year": 2,
+   "count": 80,
+   "acceptance": 0.65,
+   "status": {
+    "accepted": 26,
+    "failed": 19,
+    "partial": 26,
+    "rejected": 9
+   },
+   "families": {
+    "investigate": 7,
+    "threaten": 28,
+    "marriage": 5,
+    "search": 6,
+    "rite": 3,
+    "bribe": 2,
+    "other": 14,
+    "judge": 1,
+    "guard": 5,
+    "confess": 8,
+    "petition": 1
+   }
+  },
+  {
+   "year": 3,
+   "count": 79,
+   "acceptance": 0.46,
+   "status": {
+    "rejected": 15,
+    "partial": 17,
+    "failed": 28,
+    "accepted": 19
+   },
+   "families": {
+    "confess": 7,
+    "investigate": 2,
+    "marriage": 4,
+    "threaten": 39,
+    "other": 9,
+    "judge": 1,
+    "search": 14,
+    "bribe": 1,
+    "petition": 1,
+    "guard": 1
+   }
+  },
+  {
+   "year": 4,
+   "count": 80,
+   "acceptance": 0.53,
+   "status": {
+    "failed": 26,
+    "accepted": 26,
+    "partial": 16,
+    "rejected": 12
+   },
+   "families": {
+    "other": 11,
+    "threaten": 37,
+    "search": 8,
+    "petition": 1,
+    "marriage": 6,
+    "guard": 4,
+    "investigate": 4,
+    "confess": 4,
+    "accuse": 2,
+    "rite": 1,
+    "judge": 2
+   }
+  },
+  {
+   "year": 5,
+   "count": 80,
+   "acceptance": 0.47,
+   "status": {
+    "accepted": 27,
+    "partial": 11,
+    "failed": 23,
+    "rejected": 19
+   },
+   "families": {
+    "investigate": 3,
+    "threaten": 43,
+    "other": 8,
+    "search": 7,
+    "marriage": 6,
+    "accuse": 2,
+    "confess": 8,
+    "guard": 2,
+    "rite": 1
+   }
+  },
+  {
+   "year": 6,
+   "count": 80,
+   "acceptance": 0.45,
+   "status": {
+    "partial": 11,
+    "rejected": 23,
+    "accepted": 25,
+    "failed": 21
+   },
+   "families": {
+    "investigate": 4,
+    "threaten": 33,
+    "confess": 9,
+    "rite": 1,
+    "search": 7,
+    "other": 9,
+    "guard": 1,
+    "marriage": 10,
+    "judge": 3,
+    "accuse": 1,
+    "bribe": 1,
+    "petition": 1
+   }
+  },
+  {
+   "year": 7,
+   "count": 78,
+   "acceptance": 0.6,
+   "status": {
+    "accepted": 28,
+    "rejected": 13,
+    "partial": 19,
+    "failed": 18
+   },
+   "families": {
+    "bribe": 1,
+    "threaten": 29,
+    "search": 8,
+    "marriage": 5,
+    "confess": 5,
+    "investigate": 7,
+    "other": 10,
+    "guard": 5,
+    "accuse": 2,
+    "alliance": 1,
+    "rite": 2,
+    "petition": 1,
+    "judge": 1,
+    "feast": 1
+   }
+  },
+  {
+   "year": 8,
+   "count": 80,
+   "acceptance": 0.5,
+   "status": {
+    "partial": 15,
+    "accepted": 25,
+    "failed": 23,
+    "rejected": 17
+   },
+   "families": {
+    "investigate": 5,
+    "threaten": 37,
+    "marriage": 6,
+    "other": 9,
+    "petition": 1,
+    "judge": 1,
+    "confess": 8,
+    "bribe": 2,
+    "search": 9,
+    "guard": 2
+   }
+  },
+  {
+   "year": 9,
+   "count": 79,
+   "acceptance": 0.44,
+   "status": {
+    "partial": 11,
+    "failed": 20,
+    "rejected": 24,
+    "accepted": 24
+   },
+   "families": {
+    "other": 11,
+    "confess": 12,
+    "threaten": 30,
+    "search": 13,
+    "rite": 2,
+    "guard": 4,
+    "accuse": 1,
+    "marriage": 4,
+    "investigate": 1,
+    "bribe": 1
+   }
+  },
+  {
+   "year": 10,
+   "count": 79,
+   "acceptance": 0.52,
+   "status": {
+    "accepted": 31,
+    "rejected": 18,
+    "failed": 20,
+    "partial": 10
+   },
+   "families": {
+    "investigate": 4,
+    "threaten": 37,
+    "marriage": 6,
+    "other": 8,
+    "judge": 1,
+    "search": 8,
+    "confess": 10,
+    "accuse": 2,
+    "guard": 3
+   }
+  },
+  {
+   "year": 11,
+   "count": 78,
+   "acceptance": 0.55,
+   "status": {
+    "accepted": 29,
+    "failed": 22,
+    "partial": 14,
+    "rejected": 13
+   },
+   "families": {
+    "threaten": 49,
+    "marriage": 7,
+    "search": 6,
+    "confess": 4,
+    "other": 6,
+    "guard": 3,
+    "accuse": 3
+   }
+  },
+  {
+   "year": 12,
+   "count": 79,
+   "acceptance": 0.57,
+   "status": {
+    "partial": 16,
+    "failed": 21,
+    "accepted": 29,
+    "rejected": 13
+   },
+   "families": {
+    "investigate": 4,
+    "other": 7,
+    "threaten": 42,
+    "marriage": 3,
+    "search": 9,
+    "guard": 3,
+    "confess": 7,
+    "accuse": 1,
+    "judge": 2,
+    "bribe": 1
+   }
+  }
+ ],
+ "interpretation": {
+  "lean": [
+   {
+    "year": 0,
+    "house": "Veyra",
+    "n": 2,
+    "own": 2,
+    "own_stance": 0.5,
+    "other_stance": null
+   },
+   {
+    "year": 1,
+    "house": "Aurelian",
+    "n": 2,
+    "own": 1,
+    "own_stance": 0.6,
+    "other_stance": null
+   },
+   {
+    "year": 1,
+    "house": "Corvane",
+    "n": 1,
+    "own": 1,
+    "own_stance": null,
+    "other_stance": null
+   },
+   {
+    "year": 1,
+    "house": "Marcellan",
+    "n": 2,
+    "own": 1,
+    "own_stance": 0.3,
+    "other_stance": 1.0
+   },
+   {
+    "year": 1,
+    "house": "Severin",
+    "n": 1,
+    "own": 0,
+    "own_stance": null,
+    "other_stance": 1.0
+   },
+   {
+    "year": 1,
+    "house": "Solenne",
+    "n": 1,
+    "own": 0,
+    "own_stance": null,
+    "other_stance": 1.0
+   },
+   {
+    "year": 1,
+    "house": "Valerius",
+    "n": 1,
+    "own": 0,
+    "own_stance": null,
+    "other_stance": 1.0
+   },
+   {
+    "year": 1,
+    "house": "Veyra",
+    "n": 3,
+    "own": 1,
+    "own_stance": 0.5,
+    "other_stance": 0.5
+   },
+   {
+    "year": 2,
+    "house": "Aurelian",
+    "n": 1,
+    "own": 1,
+    "own_stance": null,
+    "other_stance": null
+   },
+   {
+    "year": 2,
+    "house": "Corvane",
+    "n": 1,
+    "own": 1,
+    "own_stance": null,
+    "other_stance": null
+   },
+   {
+    "year": 2,
+    "house": "Marcellan",
+    "n": 1,
+    "own": 1,
+    "own_stance": 0.5,
+    "other_stance": null
+   },
+   {
+    "year": 2,
+    "house": "Severin",
+    "n": 2,
+    "own": 2,
+    "own_stance": null,
+    "other_stance": null
+   },
+   {
+    "year": 2,
+    "house": "Veyra",
+    "n": 1,
+    "own": 0,
+    "own_stance": null,
+    "other_stance": 0.5
+   },
+   {
+    "year": 3,
+    "house": "Aurelian",
+    "n": 2,
+    "own": 2,
+    "own_stance": null,
+    "other_stance": null
+   },
+   {
+    "year": 3,
+    "house": "Corvane",
+    "n": 1,
+    "own": 1,
+    "own_stance": null,
+    "other_stance": null
+   },
+   {
+    "year": 3,
+    "house": "Marcellan",
+    "n": 1,
+    "own": 1,
+    "own_stance": null,
+    "other_stance": null
+   },
+   {
+    "year": 3,
+    "house": "Severin",
+    "n": 2,
+    "own": 1,
+    "own_stance": 0.0,
+    "other_stance": 1.0
+   },
+   {
+    "year": 3,
+    "house": "Veyra",
+    "n": 1,
+    "own": 0,
+    "own_stance": null,
+    "other_stance": 0.5
+   },
+   {
+    "year": 4,
+    "house": "Aurelian",
+    "n": 2,
+    "own": 2,
+    "own_stance": null,
+    "other_stance": null
+   },
+   {
+    "year": 4,
+    "house": "Damaris",
+    "n": 1,
+    "own": 1,
+    "own_stance": 0.5,
+    "other_stance": null
+   },
+   {
+    "year": 4,
+    "house": "Marcellan",
+    "n": 3,
+    "own": 3,
+    "own_stance": 0.4,
+    "other_stance": null
+   },
+   {
+    "year": 4,
+    "house": "Severin",
+    "n": 1,
+    "own": 1,
+    "own_stance": 0.5,
+    "other_stance": null
+   },
+   {
+    "year": 4,
+    "house": "Theren",
+    "n": 2,
+    "own": 2,
+    "own_stance": 0.5,
+    "other_stance": null
+   },
+   {
+    "year": 5,
+    "house": "Aurelian",
+    "n": 1,
+    "own": 1,
+    "own_stance": 0.7,
+    "other_stance": null
+   },
+   {
+    "year": 5,
+    "house": "Marcellan",
+    "n": 2,
+    "own": 2,
+    "own_stance": null,
+    "other_stance": null
+   },
+   {
+    "year": 5,
+    "house": "Severin",
+    "n": 1,
+    "own": 1,
+    "own_stance": null,
+    "other_stance": null
+   },
+   {
+    "year": 5,
+    "house": "Veyra",
+    "n": 1,
+    "own": 1,
+    "own_stance": 0.5,
+    "other_stance": null
+   },
+   {
+    "year": 6,
+    "house": "Aurelian",
+    "n": 1,
+    "own": 1,
+    "own_stance": null,
+    "other_stance": null
+   },
+   {
+    "year": 6,
+    "house": "Marcellan",
+    "n": 1,
+    "own": 1,
+    "own_stance": null,
+    "other_stance": null
+   },
+   {
+    "year": 6,
+    "house": "Valerius",
+    "n": 1,
+    "own": 0,
+    "own_stance": null,
+    "other_stance": null
+   },
+   {
+    "year": 7,
+    "house": "Aurelian",
+    "n": 1,
+    "own": 1,
+    "own_stance": null,
+    "other_stance": null
+   },
+   {
+    "year": 7,
+    "house": "Marcellan",
+    "n": 1,
+    "own": 1,
+    "own_stance": null,
+    "other_stance": null
+   },
+   {
+    "year": 7,
+    "house": "Severin",
+    "n": 1,
+    "own": 1,
+    "own_stance": null,
+    "other_stance": null
+   },
+   {
+    "year": 7,
+    "house": "Theren",
+    "n": 1,
+    "own": 1,
+    "own_stance": null,
+    "other_stance": null
+   },
+   {
+    "year": 7,
+    "house": "Valerius",
+    "n": 1,
+    "own": 0,
+    "own_stance": null,
+    "other_stance": null
+   },
+   {
+    "year": 8,
+    "house": "Aurelian",
+    "n": 1,
+    "own": 1,
+    "own_stance": 0.5,
+    "other_stance": null
+   },
+   {
+    "year": 8,
+    "house": "Marcellan",
+    "n": 1,
+    "own": 1,
+    "own_stance": null,
+    "other_stance": null
+   },
+   {
+    "year": 8,
+    "house": "Theren",
+    "n": 2,
+    "own": 2,
+    "own_stance": 1.0,
+    "other_stance": null
+   },
+   {
+    "year": 9,
+    "house": "Aurelian",
+    "n": 1,
+    "own": 1,
+    "own_stance": null,
+    "other_stance": null
+   },
+   {
+    "year": 9,
+    "house": "Cassian",
+    "n": 1,
+    "own": 1,
+    "own_stance": 0.5,
+    "other_stance": null
+   },
+   {
+    "year": 9,
+    "house": "Damaris",
+    "n": 1,
+    "own": 1,
+    "own_stance": null,
+    "other_stance": null
+   },
+   {
+    "year": 9,
+    "house": "Marcellan",
+    "n": 4,
+    "own": 4,
+    "own_stance": 0.3,
+    "other_stance": null
+   },
+   {
+    "year": 9,
+    "house": "Theren",
+    "n": 2,
+    "own": 2,
+    "own_stance": 0.5,
+    "other_stance": null
+   },
+   {
+    "year": 10,
+    "house": "Aurelian",
+    "n": 2,
+    "own": 2,
+    "own_stance": 0.7,
+    "other_stance": null
+   },
+   {
+    "year": 10,
+    "house": "Corvane",
+    "n": 1,
+    "own": 1,
+    "own_stance": null,
+    "other_stance": null
+   },
+   {
+    "year": 10,
+    "house": "Damaris",
+    "n": 1,
+    "own": 1,
+    "own_stance": 0.5,
+    "other_stance": null
+   },
+   {
+    "year": 10,
+    "house": "Marcellan",
+    "n": 2,
+    "own": 2,
+    "own_stance": 0.5,
+    "other_stance": null
+   },
+   {
+    "year": 10,
+    "house": "Veyra",
+    "n": 1,
+    "own": 0,
+    "own_stance": null,
+    "other_stance": 0.5
+   },
+   {
+    "year": 11,
+    "house": "Aurelian",
+    "n": 1,
+    "own": 1,
+    "own_stance": null,
+    "other_stance": null
+   },
+   {
+    "year": 11,
+    "house": "Marcellan",
+    "n": 1,
+    "own": 1,
+    "own_stance": null,
+    "other_stance": null
+   },
+   {
+    "year": 11,
+    "house": "Severin",
+    "n": 2,
+    "own": 1,
+    "own_stance": null,
+    "other_stance": 0.5
+   },
+   {
+    "year": 12,
+    "house": "Aurelian",
+    "n": 2,
+    "own": 2,
+    "own_stance": null,
+    "other_stance": null
+   },
+   {
+    "year": 12,
+    "house": "Severin",
+    "n": 1,
+    "own": 1,
+    "own_stance": 0.5,
+    "other_stance": null
+   },
+   {
+    "year": 12,
+    "house": "Veyra",
+    "n": 1,
+    "own": 1,
+    "own_stance": 1.0,
+    "other_stance": null
+   }
+  ],
+  "readings": [
+   {
+    "year": 0,
+    "n": 5,
+    "none": 3
+   },
+   {
+    "year": 1,
+    "n": 18,
+    "none": 7
+   },
+   {
+    "year": 2,
+    "n": 16,
+    "none": 10
+   },
+   {
+    "year": 3,
+    "n": 15,
+    "none": 8
+   },
+   {
+    "year": 4,
+    "n": 16,
+    "none": 7
+   },
+   {
+    "year": 5,
+    "n": 16,
+    "none": 11
+   },
+   {
+    "year": 6,
+    "n": 16,
+    "none": 13
+   },
+   {
+    "year": 7,
+    "n": 16,
+    "none": 11
+   },
+   {
+    "year": 8,
+    "n": 16,
+    "none": 12
+   },
+   {
+    "year": 9,
+    "n": 16,
+    "none": 7
+   },
+   {
+    "year": 10,
+    "n": 16,
+    "none": 9
+   },
+   {
+    "year": 11,
+    "n": 16,
+    "none": 12
+   },
+   {
+    "year": 12,
+    "n": 16,
+    "none": 12
+   }
+  ],
+  "checks": [
+   {
+    "year": 1,
+    "caught": 10,
+    "cut": 3,
+    "interpreted": 18,
+    "remembered": 178,
+    "dreamed": 403
+   },
+   {
+    "year": 2,
+    "caught": 9,
+    "cut": 3,
+    "interpreted": 16,
+    "remembered": 181,
+    "dreamed": 396
+   },
+   {
+    "year": 3,
+    "caught": 14,
+    "cut": 4,
+    "interpreted": 15,
+    "remembered": 166,
+    "dreamed": 393
+   },
+   {
+    "year": 4,
+    "caught": 22,
+    "cut": 7,
+    "interpreted": 16,
+    "remembered": 173,
+    "dreamed": 392
+   },
+   {
+    "year": 5,
+    "caught": 6,
+    "cut": 2,
+    "interpreted": 16,
+    "remembered": 178,
+    "dreamed": 390
+   },
+   {
+    "year": 6,
+    "caught": 12,
+    "cut": 4,
+    "interpreted": 16,
+    "remembered": 173,
+    "dreamed": 392
+   },
+   {
+    "year": 7,
+    "caught": 7,
+    "cut": 2,
+    "interpreted": 16,
+    "remembered": 178,
+    "dreamed": 392
+   },
+   {
+    "year": 8,
+    "caught": 15,
+    "cut": 5,
+    "interpreted": 16,
+    "remembered": 166,
+    "dreamed": 400
+   },
+   {
+    "year": 9,
+    "caught": 0,
+    "cut": 0,
+    "interpreted": 16,
+    "remembered": 178,
+    "dreamed": 400
+   },
+   {
+    "year": 10,
+    "caught": 12,
+    "cut": 4,
+    "interpreted": 16,
+    "remembered": 173,
+    "dreamed": 398
+   },
+   {
+    "year": 11,
+    "caught": 10,
+    "cut": 3,
+    "interpreted": 16,
+    "remembered": 172,
+    "dreamed": 400
+   },
+   {
+    "year": 12,
+    "caught": 17,
+    "cut": 5,
+    "interpreted": 16,
+    "remembered": 185,
+    "dreamed": 396
+   }
+  ]
+ },
+ "loops": [
+  {
+   "kind": "threaten",
+   "text": "House Solenne threatened House Corvane",
+   "times": 31,
+   "years": 12
+  },
+  {
+   "kind": "threaten",
+   "text": "House Damaris threatened House Solenne",
+   "times": 30,
+   "years": 10
+  },
+  {
+   "kind": "threaten",
+   "text": "Varro Damaris threatened House Theren",
+   "times": 24,
+   "years": 9
+  },
+  {
+   "kind": "threaten",
+   "text": "House Theren threatened House Corvane",
+   "times": 16,
+   "years": 8
+  },
+  {
+   "kind": "threaten",
+   "text": "House Cassian threatened House Theren",
+   "times": 13,
+   "years": 7
+  },
+  {
+   "kind": "search",
+   "text": "House Veyra searched the mountain sheepfolds for Livia Corvane and Soren of the Harbor and found no trace of them",
+   "times": 13,
+   "years": 7
+  },
+  {
+   "kind": "threaten",
+   "text": "Ysolde Veyra threatened House Corvane",
+   "times": 13,
+   "years": 8
+  },
+  {
+   "kind": "threaten",
+   "text": "Lucan Valerius threatened House Theren",
+   "times": 11,
+   "years": 7
+  },
+  {
+   "kind": "threaten",
+   "text": "Tiberon Theren threatened House Corvane",
+   "times": 11,
+   "years": 9
+  },
+  {
+   "kind": "threaten",
+   "text": "House Valerius threatened House Solenne",
+   "times": 11,
+   "years": 5
+  },
+  {
+   "kind": "threaten",
+   "text": "House Valerius threatened House Theren",
+   "times": 11,
+   "years": 6
+  },
+  {
+   "kind": "threaten",
+   "text": "Silvan Solenne threatened House Corvane",
+   "times": 10,
+   "years": 7
+  }
+ ],
+ "continuity": {
+  "dead_acting": [],
+  "events_missing_person": 0,
+  "events_missing_place": 0,
+  "events_missing_house": 0,
+  "drives_of_the_dead": 0,
+  "alive_flag_mismatch": 0,
+  "dead_named_in_later_chronicles": 0,
+  "ages": {
+   "oldest_alive": 86,
+   "youngest_alive": 1,
+   "over_100": 0,
+   "negative": 0,
+   "parent_under_15": [],
+   "mother_over_50": [],
+   "principals_age_now": [
+    86,
+    83,
+    79,
+    73,
+    71
+   ]
+  },
+  "ties": {
+   "more_than_two_parents": [],
+   "own_parent": 0,
+   "married_to_parent_or_child": 0,
+   "married_siblings": 0,
+   "living_people_with_two_living_spouses": 0,
+   "same_house_marriages": 0
+  },
+  "duplicate_names": [
+   {
+    "name": "Julia",
+    "n": 2
+   },
+   {
+    "name": "Lavinia",
+    "n": 2
+   },
+   {
+    "name": "Xanthos Marcellan",
+    "n": 2
+   },
+   {
+    "name": "Zoe Theren",
+    "n": 2
+   }
+  ],
+  "betrothals": [
+   {
+    "year": 1,
+    "season": "winter",
+    "text": "The marriage talks between Galen Theren and Seraphine Solenne ended in a betrothal."
+   },
+   {
+    "year": 2,
+    "season": "autumn",
+    "text": "House Severin proposed a marriage between House Severin and House Theren."
+   },
+   {
+    "year": 2,
+    "season": "winter",
+    "text": "House Marcellan proposed a marriage between House Marcellan and House Corvane."
+   },
+   {
+    "year": 4,
+    "season": "autumn",
+    "text": "The marriage talks between Galen Theren and Marius Corvane ended in a betrothal."
+   },
+   {
+    "year": 6,
+    "season": "winter",
+    "text": "The marriage talks between Seraphine Solenne and Marius Corvane ended in a betrothal."
+   },
+   {
+    "year": 6,
+    "season": "winter",
+    "text": "House Damaris proposed a marriage between House Damaris and House Solenne."
+   },
+   {
+    "year": 7,
+    "season": "autumn",
+    "text": "House Marcellan proposed a marriage between House Marcellan and House Theren."
+   },
+   {
+    "year": 8,
+    "season": "winter",
+    "text": "House Aurelian proposed a marriage between House Aurelian and House Solenne."
+   },
+   {
+    "year": 10,
+    "season": "summer",
+    "text": "House Cassian proposed a marriage between House Cassian and House Theren."
+   },
+   {
+    "year": 10,
+    "season": "winter",
+    "text": "House Theren proposed a marriage between House Theren and House Solenne."
+   },
+   {
+    "year": 12,
+    "season": "spring",
+    "text": "House Theren proposed a marriage between House Theren and House Corvane."
+   }
+  ],
+  "chronicle_leaks": {
+   "beliefs_from_chronicles": 0,
+   "memories_from_chronicles": 0,
+   "drives_from_chronicles": 0
+  },
+  "drives_not_drives": {
+   "n": 105,
+   "of": 3881,
+   "by_source": {
+    "dream": 105
+   },
+   "by_year": {
+    "1": 4,
+    "2": 2,
+    "3": 4,
+    "4": 5,
+    "5": 10,
+    "6": 8,
+    "7": 9,
+    "8": 11,
+    "9": 11,
+    "10": 12,
+    "11": 13,
+    "12": 16
+   }
+  }
+ },
+ "checkers": {
+  "chronicles": [
+   {
+    "year": 1,
+    "ties_left": 0,
+    "words_left": 0,
+    "words": []
+   },
+   {
+    "year": 2,
+    "ties_left": 0,
+    "words_left": 0,
+    "words": []
+   },
+   {
+    "year": 3,
+    "ties_left": 0,
+    "words_left": 0,
+    "words": []
+   },
+   {
+    "year": 4,
+    "ties_left": 0,
+    "words_left": 0,
+    "words": []
+   },
+   {
+    "year": 5,
+    "ties_left": 0,
+    "words_left": 0,
+    "words": []
+   },
+   {
+    "year": 6,
+    "ties_left": 0,
+    "words_left": 0,
+    "words": []
+   },
+   {
+    "year": 7,
+    "ties_left": 0,
+    "words_left": 0,
+    "words": []
+   },
+   {
+    "year": 8,
+    "ties_left": 0,
+    "words_left": 0,
+    "words": []
+   },
+   {
+    "year": 9,
+    "ties_left": 0,
+    "words_left": 0,
+    "words": []
+   },
+   {
+    "year": 10,
+    "ties_left": 0,
+    "words_left": 0,
+    "words": []
+   },
+   {
+    "year": 11,
+    "ties_left": 0,
+    "words_left": 0,
+    "words": []
+   },
+   {
+    "year": 12,
+    "ties_left": 0,
+    "words_left": 0,
+    "words": []
+   }
+  ],
+  "bios_ties_left": 0,
+  "bios_words_left": 0,
+  "chronicles_with_calendar_years": 10
+ },
+ "nightly": {
+  "runs": [
+   {
+    "date": "2026-11-20",
+    "year": 1,
+    "seasons": 2,
+    "minutes": 46
+   },
+   {
+    "date": "2026-11-21",
+    "year": 2,
+    "seasons": 4,
+    "minutes": 60
+   },
+   {
+    "date": "2026-11-22",
+    "year": 3,
+    "seasons": 4,
+    "minutes": 68
+   },
+   {
+    "date": "2026-11-23",
+    "year": 4,
+    "seasons": 4,
+    "minutes": 83
+   },
+   {
+    "date": "2026-11-24",
+    "year": 5,
+    "seasons": 4,
+    "minutes": 74
+   },
+   {
+    "date": "2026-11-25",
+    "year": 6,
+    "seasons": 4,
+    "minutes": 75
+   },
+   {
+    "date": "2026-11-26",
+    "year": 7,
+    "seasons": 4,
+    "minutes": 74
+   },
+   {
+    "date": "2026-11-27",
+    "year": 8,
+    "seasons": 4,
+    "minutes": 74
+   },
+   {
+    "date": "2026-11-28",
+    "year": 9,
+    "seasons": 4,
+    "minutes": 60
+   },
+   {
+    "date": "2026-11-29",
+    "year": 10,
+    "seasons": 4,
+    "minutes": 62
+   },
+   {
+    "date": "2026-11-30",
+    "year": 11,
+    "seasons": 4,
+    "minutes": 73
+   },
+   {
+    "date": "2026-12-01",
+    "year": 12,
+    "seasons": 4,
+    "minutes": 80
+   }
+  ],
+  "steps": {
+   "1": {
+    "advance (yields, food, upkeep)": 0.0,
+    "beliefs, feelings, clients": 0.0,
+    "chronicle": 4.3,
+    "chronicle (once a year)": 8.8,
+    "dreams (run 5)": 18.5,
+    "drives": 0.0,
+    "interpretations": 17.3,
+    "life (births, coming of age, deaths)": 0.0,
+    "load interpreter (1.5B)": 3.1,
+    "load storyteller (3B)": 3.7,
+    "promotions and bios": 1.7,
+    "recall and sharing": 0.0,
+    "storyteller proposals": 36.3,
+    "validation and events": 0.0
+   },
+   "2": {
+    "advance (yields, food, upkeep)": 0.0,
+    "beliefs, feelings, clients": 0.0,
+    "chronicle (once a year)": 3.3,
+    "dreams (run 5)": 12.6,
+    "drives": 0.0,
+    "interpretations": 9.9,
+    "life (births, coming of age, deaths)": 0.0,
+    "load interpreter (1.5B)": 2.5,
+    "load storyteller (3B)": 3.8,
+    "promotions and bios": 1.6,
+    "recall and sharing": 0.0,
+    "storyteller proposals": 25.5,
+    "validation and events": 0.0
+   },
+   "3": {
+    "advance (yields, food, upkeep)": 0.0,
+    "beliefs, feelings, clients": 0.0,
+    "chronicle (once a year)": 3.5,
+    "dreams (run 5)": 14.5,
+    "drives": 0.0,
+    "interpretations": 12.9,
+    "life (births, coming of age, deaths)": 0.0,
+    "load interpreter (1.5B)": 2.6,
+    "load storyteller (3B)": 4.2,
+    "promotions and bios": 1.3,
+    "recall and sharing": 0.0,
+    "storyteller proposals": 27.8,
+    "validation and events": 0.0
+   },
+   "4": {
+    "advance (yields, food, upkeep)": 0.0,
+    "beliefs, feelings, clients": 0.0,
+    "chronicle (once a year)": 5.5,
+    "dreams (run 5)": 18.9,
+    "drives": 0.0,
+    "interpretations": 16.8,
+    "life (births, coming of age, deaths)": 0.0,
+    "load interpreter (1.5B)": 2.5,
+    "load storyteller (3B)": 3.8,
+    "promotions and bios": 1.6,
+    "recall and sharing": 0.0,
+    "storyteller proposals": 32.2,
+    "validation and events": 0.0
+   },
+   "5": {
+    "advance (yields, food, upkeep)": 0.0,
+    "beliefs, feelings, clients": 0.0,
+    "chronicle (once a year)": 5.7,
+    "dreams (run 5)": 16.0,
+    "drives": 0.0,
+    "interpretations": 10.7,
+    "life (births, coming of age, deaths)": 0.0,
+    "load interpreter (1.5B)": 2.5,
+    "load storyteller (3B)": 3.8,
+    "promotions and bios": 1.1,
+    "recall and sharing": 0.0,
+    "storyteller proposals": 32.7,
+    "validation and events": 0.0
+   },
+   "6": {
+    "advance (yields, food, upkeep)": 0.0,
+    "beliefs, feelings, clients": 0.0,
+    "chronicle (once a year)": 5.2,
+    "dreams (run 5)": 16.4,
+    "drives": 0.0,
+    "interpretations": 12.6,
+    "life (births, coming of age, deaths)": 0.0,
+    "load interpreter (1.5B)": 1.8,
+    "load storyteller (3B)": 2.5,
+    "promotions and bios": 3.2,
+    "recall and sharing": 0.0,
+    "storyteller proposals": 31.4,
+    "validation and events": 0.0
+   },
+   "7": {
+    "advance (yields, food, upkeep)": 0.0,
+    "beliefs, feelings, clients": 0.0,
+    "chronicle (once a year)": 4.3,
+    "dreams (run 5)": 16.2,
+    "drives": 0.0,
+    "interpretations": 11.5,
+    "life (births, coming of age, deaths)": 0.0,
+    "load interpreter (1.5B)": 2.8,
+    "load storyteller (3B)": 4.4,
+    "promotions and bios": 0.7,
+    "recall and sharing": 0.0,
+    "storyteller proposals": 32.4,
+    "validation and events": 0.0
+   },
+   "8": {
+    "advance (yields, food, upkeep)": 0.0,
+    "beliefs, feelings, clients": 0.0,
+    "chronicle (once a year)": 4.9,
+    "dreams (run 5)": 15.1,
+    "drives": 0.0,
+    "interpretations": 13.4,
+    "life (births, coming of age, deaths)": 0.0,
+    "load interpreter (1.5B)": 2.7,
+    "load storyteller (3B)": 4.4,
+    "promotions and bios": 0.0,
+    "recall and sharing": 0.0,
+    "storyteller proposals": 32.2,
+    "validation and events": 0.0
+   },
+   "9": {
+    "advance (yields, food, upkeep)": 0.0,
+    "beliefs, feelings, clients": 0.0,
+    "chronicle (once a year)": 3.7,
+    "dreams (run 5)": 13.2,
+    "drives": 0.0,
+    "interpretations": 8.7,
+    "life (births, coming of age, deaths)": 0.0,
+    "load interpreter (1.5B)": 2.5,
+    "load storyteller (3B)": 4.0,
+    "promotions and bios": 0.4,
+    "recall and sharing": 0.0,
+    "storyteller proposals": 26.0,
+    "validation and events": 0.0
+   },
+   "10": {
+    "advance (yields, food, upkeep)": 0.0,
+    "beliefs, feelings, clients": 0.0,
+    "chronicle (once a year)": 3.9,
+    "dreams (run 5)": 13.1,
+    "drives": 0.0,
+    "interpretations": 11.4,
+    "life (births, coming of age, deaths)": 0.0,
+    "load interpreter (1.5B)": 2.3,
+    "load storyteller (3B)": 3.6,
+    "promotions and bios": 0.0,
+    "recall and sharing": 0.0,
+    "storyteller proposals": 26.4,
+    "validation and events": 0.0
+   },
+   "11": {
+    "advance (yields, food, upkeep)": 0.0,
+    "beliefs, feelings, clients": 0.0,
+    "chronicle (once a year)": 6.3,
+    "dreams (run 5)": 16.0,
+    "drives": 0.0,
+    "interpretations": 11.6,
+    "life (births, coming of age, deaths)": 0.0,
+    "load interpreter (1.5B)": 2.6,
+    "load storyteller (3B)": 4.0,
+    "promotions and bios": 0.4,
+    "recall and sharing": 0.0,
+    "storyteller proposals": 29.8,
+    "validation and events": 0.0
+   },
+   "12": {
+    "advance (yields, food, upkeep)": 0.0,
+    "beliefs, feelings, clients": 0.0,
+    "chronicle (once a year)": 5.2,
+    "dreams (run 5)": 18.6,
+    "drives": 0.0,
+    "interpretations": 15.4,
+    "life (births, coming of age, deaths)": 0.0,
+    "load interpreter (1.5B)": 2.7,
+    "load storyteller (3B)": 4.3,
+    "promotions and bios": 0.0,
+    "recall and sharing": 0.0,
+    "storyteller proposals": 31.4,
+    "validation and events": 0.0
+   }
+  },
+  "calls": [
+   {
+    "year": 1,
+    "step": "interpretation",
+    "n": 13,
+    "ptok": 666.0,
+    "pmax": 767,
+    "sec": 30.6
+   },
+   {
+    "year": 1,
+    "step": "storyteller",
+    "n": 20,
+    "ptok": 1442.0,
+    "pmax": 1601,
+    "sec": 47.2
+   },
+   {
+    "year": 2,
+    "step": "interpretation",
+    "n": 23,
+    "ptok": 644.0,
+    "pmax": 697,
+    "sec": 24.9
+   },
+   {
+    "year": 2,
+    "step": "storyteller",
+    "n": 40,
+    "ptok": 1471.0,
+    "pmax": 1607,
+    "sec": 37.8
+   },
+   {
+    "year": 3,
+    "step": "interpretation",
+    "n": 26,
+    "ptok": 676.0,
+    "pmax": 805,
+    "sec": 28.9
+   },
+   {
+    "year": 3,
+    "step": "storyteller",
+    "n": 40,
+    "ptok": 1482.0,
+    "pmax": 1606,
+    "sec": 41.1
+   },
+   {
+    "year": 4,
+    "step": "interpretation",
+    "n": 31,
+    "ptok": 680.0,
+    "pmax": 811,
+    "sec": 31.6
+   },
+   {
+    "year": 4,
+    "step": "storyteller",
+    "n": 40,
+    "ptok": 1493.0,
+    "pmax": 1607,
+    "sec": 47.8
+   },
+   {
+    "year": 5,
+    "step": "interpretation",
+    "n": 20,
+    "ptok": 661.0,
+    "pmax": 760,
+    "sec": 30.6
+   },
+   {
+    "year": 5,
+    "step": "storyteller",
+    "n": 40,
+    "ptok": 1489.0,
+    "pmax": 1607,
+    "sec": 48.5
+   },
+   {
+    "year": 6,
+    "step": "interpretation",
+    "n": 24,
+    "ptok": 669.0,
+    "pmax": 724,
+    "sec": 30.5
+   },
+   {
+    "year": 6,
+    "step": "storyteller",
+    "n": 40,
+    "ptok": 1488.0,
+    "pmax": 1605,
+    "sec": 46.7
+   },
+   {
+    "year": 7,
+    "step": "interpretation",
+    "n": 21,
+    "ptok": 650.0,
+    "pmax": 705,
+    "sec": 31.6
+   },
+   {
+    "year": 7,
+    "step": "storyteller",
+    "n": 40,
+    "ptok": 1496.0,
+    "pmax": 1606,
+    "sec": 48.1
+   },
+   {
+    "year": 8,
+    "step": "interpretation",
+    "n": 26,
+    "ptok": 684.0,
+    "pmax": 777,
+    "sec": 29.9
+   },
+   {
+    "year": 8,
+    "step": "storyteller",
+    "n": 40,
+    "ptok": 1503.0,
+    "pmax": 1607,
+    "sec": 47.8
+   },
+   {
+    "year": 9,
+    "step": "interpretation",
+    "n": 19,
+    "ptok": 674.0,
+    "pmax": 781,
+    "sec": 26.1
+   },
+   {
+    "year": 9,
+    "step": "storyteller",
+    "n": 40,
+    "ptok": 1501.0,
+    "pmax": 1607,
+    "sec": 38.6
+   },
+   {
+    "year": 10,
+    "step": "interpretation",
+    "n": 26,
+    "ptok": 655.0,
+    "pmax": 766,
+    "sec": 25.2
+   },
+   {
+    "year": 10,
+    "step": "storyteller",
+    "n": 40,
+    "ptok": 1498.0,
+    "pmax": 1603,
+    "sec": 39.2
+   },
+   {
+    "year": 11,
+    "step": "interpretation",
+    "n": 23,
+    "ptok": 643.0,
+    "pmax": 718,
+    "sec": 29.1
+   },
+   {
+    "year": 11,
+    "step": "storyteller",
+    "n": 40,
+    "ptok": 1499.0,
+    "pmax": 1607,
+    "sec": 44.2
+   },
+   {
+    "year": 12,
+    "step": "interpretation",
+    "n": 28,
+    "ptok": 672.0,
+    "pmax": 789,
+    "sec": 31.9
+   },
+   {
+    "year": 12,
+    "step": "storyteller",
+    "n": 40,
+    "ptok": 1502.0,
+    "pmax": 1603,
+    "sec": 46.6
+   }
+  ]
+ },
+ "growth": {
+  "tables": {
+   "people": {
+    "rows_now": 108,
+    "rows_year1": 101,
+    "bytes": 225280,
+    "rows_by_year": {
+     "1": 1,
+     "3": 2,
+     "4": 1,
+     "5": 1,
+     "6": 1,
+     "9": 1,
+     "11": 1
+    }
+   },
+   "relationships": {
+    "rows_now": 60,
+    "rows_year1": 50,
+    "bytes": 4096,
+    "rows_by_year": {
+     "1": 3,
+     "2": 4,
+     "4": 2,
+     "5": 2,
+     "6": 1,
+     "8": 1
+    }
+   },
+   "places": {
+    "rows_now": 32,
+    "rows_year1": 32,
+    "bytes": 4096,
+    "rows_by_year": {}
+   },
+   "objects": {
+    "rows_now": 1,
+    "rows_year1": 1,
+    "bytes": 4096,
+    "rows_by_year": {}
+   },
+   "houses": {
+    "rows_now": 10,
+    "rows_year1": 10,
+    "bytes": 4096,
+    "rows_by_year": {}
+   },
+   "house_members": {
+    "rows_now": 108,
+    "rows_year1": 101,
+    "bytes": 4096,
+    "rows_by_year": {}
+   },
+   "lineage": {
+    "rows_now": 47,
+    "rows_year1": 33,
+    "bytes": 4096,
+    "rows_by_year": {}
+   },
+   "house_clients": {
+    "rows_now": 550,
+    "rows_year1": 66,
+    "bytes": 20480,
+    "rows_by_year": {
+     "1": 44,
+     "2": 44,
+     "3": 44,
+     "4": 44,
+     "5": 44,
+     "6": 44,
+     "7": 44,
+     "8": 44,
+     "9": 44,
+     "10": 44,
+     "11": 44,
+     "12": 44
+    }
+   },
+   "legends": {
+    "rows_now": 11,
+    "rows_year1": 11,
+    "bytes": 4096,
+    "rows_by_year": {}
+   },
+   "storyteller_proposals": {
+    "rows_now": 972,
+    "rows_year1": 100,
+    "bytes": 753664,
+    "rows_by_year": {
+     "1": 80,
+     "2": 80,
+     "3": 79,
+     "4": 80,
+     "5": 80,
+     "6": 80,
+     "7": 78,
+     "8": 80,
+     "9": 79,
+     "10": 79,
+     "11": 78,
+     "12": 79
+    }
+   },
+   "events": {
+    "rows_now": 902,
+    "rows_year1": 85,
+    "bytes": 282624,
+    "rows_by_year": {
+     "1": 58,
+     "2": 79,
+     "3": 69,
+     "4": 77,
+     "5": 75,
+     "6": 77,
+     "7": 79,
+     "8": 77,
+     "9": 68,
+     "10": 71,
+     "11": 73,
+     "12": 72
+    }
+   },
+   "dreams": {
+    "rows_now": 4854,
+    "rows_year1": 505,
+    "bytes": 2408448,
+    "rows_by_year": {
+     "1": 403,
+     "2": 396,
+     "3": 393,
+     "4": 392,
+     "5": 390,
+     "6": 392,
+     "7": 392,
+     "8": 400,
+     "9": 400,
+     "10": 398,
+     "11": 400,
+     "12": 396
+    }
+   },
+   "memories": {
+    "rows_now": 2677,
+    "rows_year1": 387,
+    "bytes": 856064,
+    "rows_by_year": {
+     "1": 221,
+     "2": 216,
+     "3": 202,
+     "4": 205,
+     "5": 212,
+     "6": 201,
+     "7": 213,
+     "8": 198,
+     "9": 215,
+     "10": 207,
+     "11": 207,
+     "12": 214
+    }
+   },
+   "beliefs": {
+    "rows_now": 6286,
+    "rows_year1": 593,
+    "bytes": 700416,
+    "rows_by_year": {
+     "1": 352,
+     "2": 573,
+     "3": 526,
+     "4": 573,
+     "5": 534,
+     "6": 614,
+     "7": 375,
+     "8": 563,
+     "9": 379,
+     "10": 506,
+     "11": 549,
+     "12": 501
+    }
+   },
+   "townsfolk": {
+    "rows_now": 1,
+    "rows_year1": 1,
+    "bytes": 4096,
+    "rows_by_year": {}
+   },
+   "vital_signs": {
+    "rows_now": 49,
+    "rows_year1": 5,
+    "bytes": 200704,
+    "rows_by_year": {
+     "1": 4,
+     "2": 4,
+     "3": 4,
+     "4": 4,
+     "5": 4,
+     "6": 4,
+     "7": 4,
+     "8": 4,
+     "9": 4,
+     "10": 4,
+     "11": 4,
+     "12": 4
+    }
+   },
+   "sealed_facts": {
+    "rows_now": 1,
+    "rows_year1": 1,
+    "bytes": 4096,
+    "rows_by_year": {}
+   },
+   "runtimes": {
+    "rows_now": 595,
+    "rows_year1": 56,
+    "bytes": 32768,
+    "rows_by_year": {
+     "1": 47,
+     "2": 49,
+     "3": 49,
+     "4": 49,
+     "5": 49,
+     "6": 49,
+     "7": 49,
+     "8": 49,
+     "9": 49,
+     "10": 49,
+     "11": 49,
+     "12": 49
+    }
+   },
+   "drives": {
+    "rows_now": 3881,
+    "rows_year1": 249,
+    "bytes": 274432,
+    "rows_by_year": {
+     "1": 249,
+     "2": 311,
+     "3": 333,
+     "4": 332,
+     "5": 332,
+     "6": 332,
+     "7": 332,
+     "8": 332,
+     "9": 332,
+     "10": 332,
+     "11": 332,
+     "12": 332
+    }
+   },
+   "chronicles": {
+    "rows_now": 52,
+    "rows_year1": 19,
+    "bytes": 184320,
+    "rows_by_year": {
+     "1": 19,
+     "2": 3,
+     "3": 3,
+     "4": 3,
+     "5": 3,
+     "6": 3,
+     "7": 3,
+     "8": 3,
+     "9": 3,
+     "10": 3,
+     "11": 3,
+     "12": 3
+    }
+   },
+   "portrait_candidates": {
+    "rows_now": 100,
+    "rows_year1": 100,
+    "bytes": 45056,
+    "rows_by_year": {}
+   },
+   "model_calls": {
+    "rows_now": 740,
+    "rows_year1": 33,
+    "bytes": 36864,
+    "rows_by_year": {
+     "1": 33,
+     "2": 63,
+     "3": 66,
+     "4": 71,
+     "5": 60,
+     "6": 64,
+     "7": 61,
+     "8": 66,
+     "9": 59,
+     "10": 66,
+     "11": 63,
+     "12": 68
+    }
+   },
+   "trait_changes": {
+    "rows_now": 2396,
+    "rows_year1": 79,
+    "bytes": 196608,
+    "rows_by_year": {
+     "1": 79,
+     "2": 140,
+     "3": 182,
+     "4": 240,
+     "5": 305,
+     "6": 417,
+     "7": 358,
+     "8": 276,
+     "9": 227,
+     "10": 97,
+     "11": 55,
+     "12": 20
+    }
+   },
+   "bio_queue": {
+    "rows_now": 0,
+    "rows_year1": 0,
+    "bytes": 4096,
+    "rows_by_year": {}
+   }
+  },
+  "sizes": [
+   {
+    "t": "2026-11-18T19:53:17+00:00",
+    "kb": 488,
+    "title": "world: sandbox state"
+   },
+   {
+    "t": "2026-11-18T20:28:02+00:00",
+    "kb": 516,
+    "title": "world: sandbox state"
+   },
+   {
+    "t": "2026-11-18T22:38:12+00:00",
+    "kb": 564,
+    "title": "world: sandbox state"
+   },
+   {
+    "t": "2026-11-18T23:15:48+00:00",
+    "kb": 588,
+    "title": "world: sandbox state"
+   },
+   {
+    "t": "2026-11-19T00:24:19+00:00",
+    "kb": 600,
+    "title": "world: sandbox state"
+   },
+   {
+    "t": "2026-11-19T05:36:41+00:00",
+    "kb": 748,
+    "title": "world: sandbox state"
+   },
+   {
+    "t": "2026-11-20T09:47:32+00:00",
+    "kb": 852,
+    "title": "world: after season 4 (autumn, year 1)"
+   },
+   {
+    "t": "2026-11-20T10:10:26+00:00",
+    "kb": 988,
+    "title": "world: after season 5 (winter, year 1)"
+   },
+   {
+    "t": "2026-11-21T09:45:02+00:00",
+    "kb": 1104,
+    "title": "world: after season 6 (spring, year 2)"
+   },
+   {
+    "t": "2026-11-21T09:58:14+00:00",
+    "kb": 1232,
+    "title": "world: after season 7 (summer, year 2)"
+   },
+   {
+    "t": "2026-11-21T10:09:33+00:00",
+    "kb": 1340,
+    "title": "world: after season 8 (autumn, year 2)"
+   },
+   {
+    "t": "2026-11-21T10:24:37+00:00",
+    "kb": 1476,
+    "title": "world: after season 9 (winter, year 2)"
+   },
+   {
+    "t": "2026-11-22T09:46:14+00:00",
+    "kb": 1596,
+    "title": "world: after season 10 (spring, year 3)"
+   },
+   {
+    "t": "2026-11-22T10:00:58+00:00",
+    "kb": 1708,
+    "title": "world: after season 11 (summer, year 3)"
+   },
+   {
+    "t": "2026-11-22T10:15:44+00:00",
+    "kb": 1820,
+    "title": "world: after season 12 (autumn, year 3)"
+   },
+   {
+    "t": "2026-11-22T10:32:06+00:00",
+    "kb": 1948,
+    "title": "world: after season 13 (winter, year 3)"
+   },
+   {
+    "t": "2026-11-23T09:49:12+00:00",
+    "kb": 2064,
+    "title": "world: after season 14 (spring, year 4)"
+   },
+   {
+    "t": "2026-11-23T10:07:28+00:00",
+    "kb": 2188,
+    "title": "world: after season 15 (summer, year 4)"
+   },
+   {
+    "t": "2026-11-23T10:24:30+00:00",
+    "kb": 2308,
+    "title": "world: after season 16 (autumn, year 4)"
+   },
+   {
+    "t": "2026-11-23T10:46:44+00:00",
+    "kb": 2436,
+    "title": "world: after season 17 (winter, year 4)"
+   },
+   {
+    "t": "2026-11-24T09:46:03+00:00",
+    "kb": 2560,
+    "title": "world: after season 18 (spring, year 5)"
+   },
+   {
+    "t": "2026-11-24T10:02:42+00:00",
+    "kb": 2680,
+    "title": "world: after season 19 (summer, year 5)"
+   },
+   {
+    "t": "2026-11-24T10:16:28+00:00",
+    "kb": 2800,
+    "title": "world: after season 20 (autumn, year 5)"
+   },
+   {
+    "t": "2026-11-24T10:37:27+00:00",
+    "kb": 2924,
+    "title": "world: after season 21 (winter, year 5)"
+   },
+   {
+    "t": "2026-11-25T09:47:54+00:00",
+    "kb": 3052,
+    "title": "world: after season 22 (spring, year 6)"
+   },
+   {
+    "t": "2026-11-25T10:02:43+00:00",
+    "kb": 3168,
+    "title": "world: after season 23 (summer, year 6)"
+   },
+   {
+    "t": "2026-11-25T10:18:07+00:00",
+    "kb": 3276,
+    "title": "world: after season 24 (autumn, year 6)"
+   },
+   {
+    "t": "2026-11-25T10:38:15+00:00",
+    "kb": 3420,
+    "title": "world: after season 25 (winter, year 6)"
+   },
+   {
+    "t": "2026-11-26T09:49:07+00:00",
+    "kb": 3520,
+    "title": "world: after season 26 (spring, year 7)"
+   },
+   {
+    "t": "2026-11-26T10:03:39+00:00",
+    "kb": 3644,
+    "title": "world: after season 27 (summer, year 7)"
+   },
+   {
+    "t": "2026-11-26T10:18:44+00:00",
+    "kb": 3752,
+    "title": "world: after season 28 (autumn, year 7)"
+   },
+   {
+    "t": "2026-11-26T10:38:03+00:00",
+    "kb": 3892,
+    "title": "world: after season 29 (winter, year 7)"
+   },
+   {
+    "t": "2026-11-27T09:46:41+00:00",
+    "kb": 4020,
+    "title": "world: after season 30 (spring, year 8)"
+   },
+   {
+    "t": "2026-11-27T10:01:59+00:00",
+    "kb": 4128,
+    "title": "world: after season 31 (summer, year 8)"
+   },
+   {
+    "t": "2026-11-27T10:18:01+00:00",
+    "kb": 4244,
+    "title": "world: after season 32 (autumn, year 8)"
+   },
+   {
+    "t": "2026-11-27T10:37:46+00:00",
+    "kb": 4376,
+    "title": "world: after season 33 (winter, year 8)"
+   },
+   {
+    "t": "2026-11-28T09:44:03+00:00",
+    "kb": 4480,
+    "title": "world: after season 34 (spring, year 9)"
+   },
+   {
+    "t": "2026-11-28T09:56:28+00:00",
+    "kb": 4604,
+    "title": "world: after season 35 (summer, year 9)"
+   },
+   {
+    "t": "2026-11-28T10:07:46+00:00",
+    "kb": 4716,
+    "title": "world: after season 36 (autumn, year 9)"
+   },
+   {
+    "t": "2026-11-28T10:23:22+00:00",
+    "kb": 4840,
+    "title": "world: after season 37 (winter, year 9)"
+   },
+   {
+    "t": "2026-11-29T09:44:00+00:00",
+    "kb": 4964,
+    "title": "world: after season 38 (spring, year 10)"
+   },
+   {
+    "t": "2026-11-29T09:57:00+00:00",
+    "kb": 5080,
+    "title": "world: after season 39 (summer, year 10)"
+   },
+   {
+    "t": "2026-11-29T10:09:29+00:00",
+    "kb": 5188,
+    "title": "world: after season 40 (autumn, year 10)"
+   },
+   {
+    "t": "2026-11-29T10:25:41+00:00",
+    "kb": 5308,
+    "title": "world: after season 41 (winter, year 10)"
+   },
+   {
+    "t": "2026-11-30T09:47:21+00:00",
+    "kb": 5416,
+    "title": "world: after season 42 (spring, year 11)"
+   },
+   {
+    "t": "2026-11-30T10:01:47+00:00",
+    "kb": 5544,
+    "title": "world: after season 43 (summer, year 11)"
+   },
+   {
+    "t": "2026-11-30T10:15:19+00:00",
+    "kb": 5660,
+    "title": "world: after season 44 (autumn, year 11)"
+   },
+   {
+    "t": "2026-11-30T10:35:30+00:00",
+    "kb": 5788,
+    "title": "world: after season 45 (winter, year 11)"
+   },
+   {
+    "t": "2026-12-01T09:47:18+00:00",
+    "kb": 5900,
+    "title": "world: after season 46 (spring, year 12)"
+   },
+   {
+    "t": "2026-12-01T10:04:13+00:00",
+    "kb": 6004,
+    "title": "world: after season 47 (summer, year 12)"
+   },
+   {
+    "t": "2026-12-01T10:19:29+00:00",
+    "kb": 6124,
+    "title": "world: after season 48 (autumn, year 12)"
+   },
+   {
+    "t": "2026-12-01T10:41:42+00:00",
+    "kb": 6248,
+    "title": "world: after season 49 (winter, year 12)"
+   }
+  ],
+  "kb_per_year": 476,
+  "kb_now": 6248,
+  "projected_kb_in_one_real_year": 180170
+ },
+ "mornings": [
+  {
+   "day": "2026-11-17",
+   "published_utc": null,
+   "on_time": false,
+   "starts": 0,
+   "failures": [],
+   "gpu_minutes": 5.6,
+   "record_on_main": true
+  },
+  {
+   "day": "2026-11-18",
+   "published_utc": "14:40",
+   "on_time": true,
+   "starts": 1,
+   "failures": [
+    "published, but the record could not be committed (push 403)"
+   ],
+   "gpu_minutes": 6.8,
+   "record_on_main": true
+  },
+  {
+   "day": "2026-11-19",
+   "published_utc": "14:03",
+   "on_time": true,
+   "starts": 2,
+   "failures": [
+    "Kaggle CLI: No module named 'six'"
+   ],
+   "gpu_minutes": 5.6,
+   "record_on_main": true
+  },
+  {
+   "day": "2026-11-20",
+   "published_utc": "13:52",
+   "on_time": true,
+   "starts": 1,
+   "failures": [],
+   "gpu_minutes": 5.9,
+   "record_on_main": true
+  },
+  {
+   "day": "2026-11-21",
+   "published_utc": "13:51",
+   "on_time": true,
+   "starts": 1,
+   "failures": [],
+   "gpu_minutes": 5.7,
+   "record_on_main": true
+  },
+  {
+   "day": "2026-11-22",
+   "published_utc": null,
+   "on_time": false,
+   "starts": 2,
+   "failures": [],
+   "gpu_minutes": null,
+   "record_on_main": false
+  },
+  {
+   "day": "2026-11-23",
+   "published_utc": "21:07",
+   "on_time": false,
+   "starts": 2,
+   "failures": [],
+   "gpu_minutes": 5.4,
+   "record_on_main": true
+  },
+  {
+   "day": "2026-11-24",
+   "published_utc": "16:17",
+   "on_time": false,
+   "starts": 3,
+   "failures": [],
+   "gpu_minutes": 6.2,
+   "record_on_main": true
+  },
+  {
+   "day": "2026-11-25",
+   "published_utc": "11:51",
+   "on_time": true,
+   "starts": 1,
+   "failures": [],
+   "gpu_minutes": 6.0,
+   "record_on_main": true
+  },
+  {
+   "day": "2026-11-26",
+   "published_utc": "12:04",
+   "on_time": true,
+   "starts": 1,
+   "failures": [],
+   "gpu_minutes": 6.3,
+   "record_on_main": true
+  },
+  {
+   "day": "2026-11-27",
+   "published_utc": "12:00",
+   "on_time": true,
+   "starts": 1,
+   "failures": [],
+   "gpu_minutes": 5.8,
+   "record_on_main": true
+  },
+  {
+   "day": "2026-11-28",
+   "published_utc": "18:00",
+   "on_time": false,
+   "starts": 4,
+   "failures": [],
+   "gpu_minutes": 5.8,
+   "record_on_main": true
+  },
+  {
+   "day": "2026-11-29",
+   "published_utc": "11:52",
+   "on_time": true,
+   "starts": 1,
+   "failures": [],
+   "gpu_minutes": 5.5,
+   "record_on_main": true
+  },
+  {
+   "day": "2026-11-30",
+   "published_utc": "11:52",
+   "on_time": true,
+   "starts": 1,
+   "failures": [],
+   "gpu_minutes": 5.6,
+   "record_on_main": true
+  },
+  {
+   "day": "2026-12-01",
+   "published_utc": "11:54",
+   "on_time": true,
+   "starts": 1,
+   "failures": [],
+   "gpu_minutes": 6.1,
+   "record_on_main": true
+  }
+ ]
+}
