@@ -42,6 +42,8 @@ economy:
     healing:  {food: 2, goods: 2, materials: 0, client_food: 0.1, client_goods: 0.08, client_materials: 0}
     herds:    {food: 4, goods: 1, materials: 1, client_food: 0.2, client_goods: 0.05, client_materials: 0.02}
     faded:    {food: 1, goods: 1, materials: 0, client_food: 0.1, client_goods: 0.05, client_materials: 0}
+  land_capacity: {groves: 30, herds: 30, ships: 32, trade: 32, city: 30, temple: 26, quarries: 26, law: 20, healing: 18, faded: 14, default: 24}
+  beyond_capacity: 0.3         # hands beyond the land's capacity add this much each
   member_food: 0.2
   client_food: 0.12
   spoil: 0.08                  # food spoils a little each season
@@ -53,7 +55,7 @@ economy:
   import_price: 1.8           # goods per food for grain brought over the sea
   import_winter: 1.5
   import_storm: 2.0
-  import_cap: 18               # food a season the grain ships can bring
+  import_cap: 24               # food a season the grain ships can bring
   harbour_dues: 0.05           # House Marcellan's share of what changes hands at the harbour
   credit_min_feeling: -0.35    # a seller extends credit only to a house it doesn't hate
   debt_interest: 0.03          # per season
@@ -71,7 +73,10 @@ clients:
   defect_below: 0.45
   defect_rate: 0.3
   join_above: 0.5              # the unattached go to houses whose people are more loyal than this
-  join_rate: 0.1               # share of the unattached who find a patron each season
+  hands_wanted: 0.12           # a house with under half its first clients draws the unattached to work its land ...
+  hands_loyalty: 0.1          # ... if its people are not wholly disaffected
+  turnover: 0.02               # a season, clients who drift back to the town anyway
+  join_rate: 0.12               # share of the unattached who find a patron each season
 
 life_v1:
   background_mortality: 0.006  # a year, at any age

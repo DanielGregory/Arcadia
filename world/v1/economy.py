@@ -82,12 +82,14 @@ def advance(con, R, year, season, tick, r) -> dict:
     for h in houses:
         y = E["land"][h["land_kind"]]
         cl = clients_of(con, h["id"])["count"]
+        cap = E["land_capacity"].get(h["land_kind"], E["land_capacity"]["default"])
+        hands = min(cl, cap) + E["beyond_capacity"] * max(0, cl - cap)     # land can only use so many hands
         sea = h["land_kind"] in ("ships", "trade")
         wf = E["weather_food"][w] * (E["storm_sea"] if (w == "storm" and sea) else 1.0)
         bf = bl.get(h["land_kind"], 1.0)
-        food = (y["food"] + cl * y["client_food"]) * E["season_food"][season] * wf * bf
-        goods = (y["goods"] + cl * y["client_goods"]) * (E["storm_sea"] if (w == "storm" and sea) else 1.0) * (bf if sea else 1.0)
-        mats = y["materials"] + cl * y["client_materials"]
+        food = (y["food"] + hands * y["client_food"]) * E["season_food"][season] * wf * bf
+        goods = (y["goods"] + hands * y["client_goods"]) * (E["storm_sea"] if (w == "storm" and sea) else 1.0) * (bf if sea else 1.0)
+        mats = y["materials"] + hands * y["client_materials"]
         need = members_of(con, h["id"]) * E["member_food"] + cl * E["client_food"]
         state[h["id"]] = {"h": h, "food": h["food"] * (1 - E["spoil"]) + food, "goods": h["goods"] * (1 - E["goods_wear"]) + goods,
                           "materials": h["materials"] + mats, "need": need, "made": (food, goods, mats), "bought": 0.0, "sold": 0.0,
@@ -225,16 +227,30 @@ def update_clients(con, R, year, season, fed: dict, r) -> dict:
         target = C["loyalty_floor"] + C["loyalty_food"] * f["security"] + C["loyalty_event_weight"] * max(-1.0, min(1.0, pend["loyalty"] * 5))
         loyalty = last["loyalty"] + C["loyalty_pull"] * (target - last["loyalty"]) + pend["loyalty"]
         loyalty = max(0.0, min(1.0, loyalty))
-        lost = 0
+        lost = int(last["count"] * C["turnover"] + r.random())      # people move, marry out, die: a few go back to the town
+        lost = min(lost, last["count"])
         if loyalty < C["defect_below"] and last["count"] > 0:
             share = C["defect_rate"] * (C["defect_below"] - loyalty) / C["defect_below"]
-            lost = min(last["count"], int(last["count"] * share + r.random()))
+            lost = min(last["count"], lost + int(last["count"] * share + r.random()))
         newstate[hid] = {"count": last["count"] - lost, "loyalty": loyalty, "lost": lost, "gained": 0, "security": f["security"],
                          "event_gain": pend["gained"]}
         lost_total += lost
+    # a house that has ended: its clients go back to the town
+    for h in rows(con, "select id from houses where coalesce(land_kind, '') = ''"):
+        last = clients_of(con, h["id"])
+        if last and last["count"] > 0:
+            insert(con, "house_clients", year=year, season=season, house_id=h["id"], count=0, loyalty=0, gained=0, lost=last["count"])
+            lost_total += last["count"]
     pool += lost_total
     # the unattached look for a patron: houses that feed their people and keep them loyal draw them
-    attract = {hid: max(0.0, s["loyalty"] - C["join_above"]) * (0.3 + s["security"]) for hid, s in newstate.items()}
+    # ... and a house whose land has lost its hands offers work to anyone who will come (so a fallen house can recover)
+    base = {r["house_id"]: r["count"] for r in rows(con, "select house_id, count from house_clients where id in (select min(id) from "
+                                                         "house_clients where house_id is not null group by house_id)")}
+    lands = {h["id"]: h["land_kind"] for h in rows(con, "select id, land_kind from houses")}
+    room = lambda hid, n: max(0.0, 1 - n / E["land_capacity"].get(lands.get(hid), E["land_capacity"]["default"]))
+    attract = {hid: max(0.0, s["loyalty"] - C["join_above"]) * (0.3 + s["security"]) * room(hid, s["count"])
+               + (C["hands_wanted"] if s["count"] < 0.5 * base.get(hid, 10) and s["loyalty"] >= C["hands_loyalty"] else 0.0)
+               for hid, s in newstate.items()}
     joining = int(pool * C["join_rate"])
     wsum = sum(attract.values())
     if wsum > 0 and joining > 0:

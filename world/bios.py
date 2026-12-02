@@ -93,7 +93,10 @@ def write_bio(con, llm, pid: int, occasion: str) -> dict | None:
     for attempt in range(2):
         j = llm.json(BIO_SYSTEM, user, BIO_SCHEMA, max_new_tokens=220) or {}
         text = f"{j.get('bio', '')} {j.get('looks', '')}"
-        bad, wrong = anachronism.find(text), wrong_ties(con, text, fam)
+        bad, wrong = anachronism.find(text), wrong_ties(con, text, fam, f"bio of {p['name']}")
+        if bad:
+            from world.ties_check import log_catch
+            log_catch(con, "out of this world", bad, "asked again, or the sentence cut", f"bio of {p['name']}")
         if not bad and not wrong:
             break
         user += (rewrite_note(wrong) if wrong else "") + (f"\n(Write it again without: {', '.join(bad)}.)" if bad else "")

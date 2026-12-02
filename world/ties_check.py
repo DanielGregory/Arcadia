@@ -75,7 +75,19 @@ class Family:
                 f"spouse {n(self.spouses.get(a, set()))}; brothers and sisters {n(sib)}")
 
 
-def wrong_ties(con, text: str, fam: Family | None = None) -> list[dict]:
+def log_catch(con, checker: str, caught: list[str], action: str, context: str = "") -> None:
+    """Every catch is logged (checker_catches), so an audit can count them over time (the two-week audit could not)."""
+    try:
+        con.execute("create table if not exists checker_catches (id integer primary key, year int, season text, checker text not null, "
+                    "context text, caught text, action text)")
+        last = con.execute("select year, season from vital_signs order by rowid desc limit 1").fetchone()
+        con.execute("insert into checker_catches (year, season, checker, context, caught, action) values (?, ?, ?, ?, ?, ?)",
+                    (last[0] if last else None, last[1] if last else None, checker, context[:120], "; ".join(caught)[:300], action))
+    except Exception:  # noqa: BLE001  (a read-only copy, an audit: never fail a check for want of a log)
+        pass
+
+
+def wrong_ties(con, text: str, fam: Family | None = None, context: str = "") -> list[dict]:
     fam = fam or Family(con)
     N, R = fam.name_re, "(" + "|".join(sorted(RELS, key=len, reverse=True)) + ")"
     out = []
@@ -100,6 +112,8 @@ def wrong_ties(con, text: str, fam: Family | None = None) -> list[dict]:
             if a is None or b is None or fam.holds(b, rel.lower(), a):
                 continue
             out.append({"sentence": sent, "claim": span, "truth": fam.describe(a)})
+    if out:
+        log_catch(con, "family ties", [w["claim"] for w in out], "asked again, or the sentence cut", context)
     return out
 
 

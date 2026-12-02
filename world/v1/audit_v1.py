@@ -39,6 +39,11 @@ def vital(con, last):
 
 
 def run(db: Path, snap: Path, tag: str, minutes: float | None = None, settings: dict | None = None) -> Path:
+    hot_kb = round(db.stat().st_size / 1024)
+    from world.v1.archive import merged_copy, shard_dir
+    shards = sorted(shard_dir(db).glob(f"{db.stem}_year*.db")) if shard_dir(db).exists() else []
+    if shards:      # history in yearly shards: audit a merged copy (the world file itself is untouched)
+        db = merged_copy(db, db.with_name(db.stem + "_merged.db"))
     con, con1 = A.ro(str(db)), A.ro(str(snap))
     last = q(con, "select max(year) y from vital_signs")[0]["y"]
     A.MAJOR = V1_MAJOR
@@ -131,7 +136,8 @@ def run(db: Path, snap: Path, tag: str, minutes: float | None = None, settings: 
                "runtime_by_year": [round(q(con, "select coalesce(sum(seconds), 0) s from runtimes where year = ?", y)[0]["s"] / 60, 2) for y in Y],
                "steps": {r["step"]: round(r["s"] / 60, 1) for r in q(con, "select step, sum(seconds) s from runtimes where year >= 1 group by 1 order by 2 desc")},
                "rows_by_table": {t["name"]: q(con, f"select count(*) n from {t['name']}")[0]["n"] for t in q(con, "select name from sqlite_master where type = 'table'")},
-               "db_kb": round(db.stat().st_size / 1024)},
+               "db_kb": round(db.stat().st_size / 1024), "hot_kb": hot_kb,
+               "shards": [{"name": x.name, "kb": round(x.stat().st_size / 1024)} for x in shards]},
     }
     out = ROOT / f"site/audit/audit_v1_{tag}.json"
     out.write_text(json.dumps(data, indent=1, default=str), encoding="utf-8")
@@ -142,14 +148,10 @@ def run(db: Path, snap: Path, tag: str, minutes: float | None = None, settings: 
 
 
 def public_hits(con) -> int:
-    """Does any public text carry the hidden place? (Counted, never printed.)"""
-    import re
-    v = json.loads(q(con, "select value from sealed_facts")[0]["value"])
-    name = q(con, "select name from places where id = ?", v["place_id"])[0]["name"].lower()
-    texts = [r["t"] for r in q(con, "select text t from events where sealed = 0") + q(con, "select interpretation t from beliefs")
-             + q(con, "select text t from chronicles") + q(con, "select text t from drives") + q(con, "select text t from memories where private = 0")]
-    # a search of the place that found nothing names it, and is no knowledge: only claims that they ARE there count
-    return sum(1 for t in texts if name in (t or "").lower() and not re.search(r"searched .* and found no trace", t or ""))
+    """Has the hidden place become known in-world: a PUBLIC event that a trace was found, or a revelation? (A rumour or a
+    belief that happens to name the right place is a guess, not knowledge; it is not tested, so this audit never says
+    which guess is right.)"""
+    return q(con, "select count(*) n from events where sealed = 0 and (facts like '%\"found\": \"a trace\"%' or kind = 'revelation')")[0]["n"]
 
 
 def A_rules():
@@ -254,7 +256,9 @@ def markdown(d) -> str:
     w("\n## 4. Health (the harness)\n")
     w(f"- Run time: {d['minutes']} min for {last} years. Minutes per year: " + ", ".join(str(x) for x in v["runtime_by_year"]) + ".")
     w("- Time per step (all years, minutes): " + ", ".join(f"{k} {m}" for k, m in v["steps"].items()) + ".")
-    w(f"- World file: {v['db_kb']} KB after {last} years. Rows: " + ", ".join(f"{k} {n}" for k, n in sorted(v["rows_by_table"].items(), key=lambda kv: -kv[1])[:10]) + ".")
+    w(f"- Incremental state: the hot world file is {v['hot_kb']} KB after {last} years, with {len(v['shards'])} yearly history shards "
+      f"(written once each; {sum(x['kb'] for x in v['shards'])} KB in all, about {round(sum(x['kb'] for x in v['shards']) / max(1, len(v['shards'])))} KB a year).")
+    w(f"- World file: {v['db_kb']} KB after {last} years (hot file and shards together). Rows: " + ", ".join(f"{k} {n}" for k, n in sorted(v["rows_by_table"].items(), key=lambda kv: -kv[1])[:10]) + ".")
     return "\n".join(L) + "\n"
 
 

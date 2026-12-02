@@ -201,16 +201,74 @@ def upload(snapshot: dict[str, list[dict]]) -> None:
                 sys.exit(f"{table}: {r.status_code} {r.text[:300]}")
 
 
+# --- incremental publishing (engine v1, PROPOSED; opt-in with --incremental) -------------------------------------
+# A manifest of every published row's hash (data/world/published_manifest.json). Only new and changed rows are sent
+# (upserted on the table's key) and only vanished ones deleted. Tables whose key is not one column (house feelings)
+# are still replaced whole; they are small.
+KEYED = {t: col for t, col in TABLES if col == "id"}
+
+
+def row_hash(row: dict) -> str:
+    import hashlib
+    return hashlib.md5(json.dumps(row, sort_keys=True, default=str).encode()).hexdigest()
+
+
+def diff(snapshot: dict, manifest: dict) -> dict:
+    """{table: {"upsert": [rows], "delete": [keys], "replace": bool}}"""
+    out = {}
+    for table, col in TABLES:
+        rows_ = snapshot[table]
+        if table not in KEYED:
+            out[table] = {"replace": True, "upsert": rows_, "delete": []}
+            continue
+        old = manifest.get(table, {})
+        now = {str(r[col]): row_hash(r) for r in rows_}
+        out[table] = {"replace": False, "upsert": [r for r in rows_ if old.get(str(r[col])) != now[str(r[col])]],
+                      "delete": [k for k in old if k not in now]}
+    return out
+
+
+def upload_changed(snapshot: dict, manifest_path: Path, dry_run: bool = False) -> dict:
+    manifest = json.loads(manifest_path.read_text()) if manifest_path.exists() else {}
+    d = diff(snapshot, manifest)
+    counts = {t: (len(x["upsert"]), len(x["delete"]), x["replace"]) for t, x in d.items()}
+    if dry_run:
+        return counts
+    from memory_sync import client
+    sb = client()
+    for table, col in TABLES:
+        x = d[table]
+        if x["replace"]:
+            sb.session.delete(f"{sb.url}/rest/v1/{table}?{col}=not.is.null", timeout=60).raise_for_status()
+        for i in range(0, len(x["delete"]), 200):
+            ids = ",".join(x["delete"][i:i + 200])
+            sb.session.delete(f"{sb.url}/rest/v1/{table}?{col}=in.({ids})", timeout=60).raise_for_status()
+        for i in range(0, len(x["upsert"]), 500):
+            r = sb.session.post(f"{sb.url}/rest/v1/{table}", json=x["upsert"][i:i + 500],
+                                headers={"Prefer": "return=minimal,resolution=merge-duplicates", "Content-Type": "application/json"}, timeout=120)
+            if r.status_code >= 300:
+                sys.exit(f"{table}: {r.status_code} {r.text[:300]}")
+    manifest = {t: {str(r[col]): row_hash(r) for r in snapshot[t]} for t, col in TABLES if t in KEYED}
+    manifest_path.write_text(json.dumps(manifest))
+    return counts
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--dry_run", action="store_true")
     ap.add_argument("--db", type=Path, help="another sandbox file (default data/world/sandbox.db)")
+    ap.add_argument("--incremental", action="store_true", help="send only new and changed rows (engine v1; PROPOSED)")
+    ap.add_argument("--manifest", type=Path, default=ROOT / "data/world/published_manifest.json")
     args = ap.parse_args()
     con = connect(args.db) if args.db else connect()
     snap = build(con)
     for t, data in snap.items():
         print(f"  {t:24s} {len(data):5d} rows")
-    if not args.dry_run:
+    if args.incremental:
+        for t, (up, dl, rep) in upload_changed(snap, args.manifest, args.dry_run).items():
+            print(f"  {t:24s} {'replaced' if rep else f'{up} new or changed, {dl} gone'}")
+        print("dry run: nothing sent" if args.dry_run else "published (incremental)")
+    elif not args.dry_run:
         upload(snap)
         print("published")
 

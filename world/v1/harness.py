@@ -53,6 +53,30 @@ def seed_from_fork(con, fork_path: Path) -> int:
     return n
 
 
+def chronicles(con, llm, year, R) -> int:
+    """The year's chronicles, by the three chroniclers, or, when one has died, by their house's eldest living principal
+    (the pen passes on). Stored in the harness world only (chronicles, kind 'chronicle'); never written to docs/."""
+    from world import report
+    from world.db import one
+    from world.tick import Clock
+    evs = report.year_events(con, year, "winter")
+    n = 0
+    for c in R.get("chroniclers", []):
+        p = one(con, "select alive, absent from people where name = ?", c["name"])
+        c2 = dict(c)
+        if not p or not p["alive"] or p["absent"]:
+            house = c["name"].split()[-1]
+            heir = one(con, "select p.name from people p join house_members m on m.person_id = p.id and m.left_year is null join houses h "
+                            "on h.id = m.house_id where h.name = ? and p.alive = 1 and p.absent = 0 and ? - p.born_year >= 16 "
+                            "order by p.tier = 'principal' desc, p.born_year limit 1", house, year)
+            if not heir:
+                continue
+            c2 = {**c, "name": heir["name"], "title": f"{c['title']}, after {c['name']}"}
+        if report.chronicler_history(con, llm, c2, year, evs, "the year", R, Clock(con, year, "winter")):
+            n += 1
+    return n
+
+
 def fork_file(root: Path) -> Path:
     local = root / "data/world/v1/v0_year12.db"
     if not local.exists():
@@ -72,6 +96,10 @@ def main() -> None:
     ap.add_argument("--llm", choices=["none", "3B", "1.5B"], default="none", help="the storyteller model for a sample of houses")
     ap.add_argument("--llm_houses", type=int, default=1, help="houses asked of the model each season (the rest: the policy)")
     ap.add_argument("--interpret", type=int, default=0, help="dreams read by the 1.5B model each season (the rest: placeholders)")
+    ap.add_argument("--llm_every", type=int, default=1, help="ask the storyteller model every Nth season only")
+    ap.add_argument("--interpret_every", type=int, default=1, help="ask the reading model every Nth season only")
+    ap.add_argument("--archive", action="store_true", help="move history older than two years into yearly shards (incremental state)")
+    ap.add_argument("--push", default="", help="upload the hot file and new shards to this folder of the private model repo")
     ap.add_argument("--chronicle_every", type=int, default=0, help="the chroniclers write every Nth year (0: never; needs --llm)")
     ap.add_argument("--audit", action="store_true", help="run the v1 audit at the end")
     ap.add_argument("--tag", default="", help="a name for this run (in the audit's file names)")
@@ -120,6 +148,8 @@ def main() -> None:
             break
         s0 = time.time()
         r = random.Random(args.seed * 1000 + tick)
+        ctx["llm_houses"] = args.llm_houses if tick % max(1, args.llm_every) == 0 else 0
+        ctx["interpret_n"] = args.interpret if tick % max(1, args.interpret_every) == 0 else 0
         out = S.run(con, R, r, ctx)
         v1 = out["stats"]["v1"]
         fl = v1["flight"]
@@ -131,12 +161,23 @@ def main() -> None:
             con.commit()
             shutil.copy(db, snap)
         if season == "winter" and args.chronicle_every and ctx.get("llm") and year % args.chronicle_every == 0:
-            from world import report
-            report.write_year_chronicle(con, ctx["llm"], year, season, T.Clock(con, year, season), complete=True, R=R)
+            try:
+                n = chronicles(con, ctx["llm"], year, R)
+                print(f"  chronicles of year {year}: {n}", flush=True)
+            except Exception as err:  # noqa: BLE001  (never lose a fast-forward to a chronicle)
+                print(f"  chronicles of year {year} failed: {err}", flush=True)
             con.commit()
+        if season == "winter" and args.archive:
+            from world.v1.archive import archive_old_years
+            archive_old_years(con, db, keep=2)
         if season == "winter" and year >= end_year:
             break
     con.commit()
+    con.close()
+    if args.push:
+        from world.v1.archive import push
+        sent = push(db, args.push)
+        print("pushed: " + ", ".join(f"{k} {v // 1024} KB" for k, v in sent.items()), flush=True)
     print(json.dumps({"years": args.years, "minutes": round((time.time() - t0) / 60, 1), "db": str(db)}), flush=True)
     if args.audit:
         from world.v1 import audit_v1

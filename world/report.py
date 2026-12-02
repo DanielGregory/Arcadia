@@ -262,6 +262,9 @@ def chronicler_history(con, llm, c, year, evs, span, R, clock) -> dict | None:
         text = finish(llm.chat(system, user, max_new_tokens=int(hi * 1.6), repetition_penalty=1.12))
         text, cut = drop_ties(text)
         bad = anachronism.find(text)
+        if bad:
+            from world.ties_check import log_catch
+            log_catch(con, "out of this world", bad, "asked again, or the sentence cut", f"chronicle by {p['name']}")
         third = bool(self_name.search(text))
         wrong = wrong_ties(con, text, fam)
         if not bad and cut <= 1 and not third and not wrong:
