@@ -90,6 +90,7 @@ def fork_file(root: Path) -> Path:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--years", type=int, default=30)
+    ap.add_argument("--until_year", type=int, default=None, help="run until the winter of this year (resumable: a restart continues)")
     ap.add_argument("--db", default="data/world/v1/harness.db")
     ap.add_argument("--fresh", action="store_true", help="start from the seed (genesis), replacing the harness world")
     ap.add_argument("--seed", type=int, default=1717)
@@ -136,11 +137,13 @@ def main() -> None:
         from world.llm import Instruct
         model = {"3B": "Qwen/Qwen2.5-3B-Instruct", "1.5B": "Qwen/Qwen2.5-1.5B-Instruct"}[args.llm]
         ctx["llm"] = Instruct(model, dtype="bfloat16")
+        from world.v1 import writer
+        writer.LLM = ctx["llm"]          # legends and descriptions of shrines, customs, festivals
     if args.interpret:
         from world.llm import Instruct
         ctx["interpreter"] = ctx["llm"] if args.llm == "1.5B" else Instruct(R["interpretation"]["model"], dtype="bfloat16")
     start_year = T.next_time(con)[0]
-    end_year = start_year + args.years
+    end_year = args.until_year if args.until_year is not None else start_year + args.years
     snap = db.with_name(db.stem + "_year1.db")
     while True:
         year, season, tick = T.next_time(con)
@@ -157,7 +160,7 @@ def main() -> None:
               f"{v1['life']['births']} weddings {v1['life']['weddings']} | factions {v1['factions']['active']} | "
               f"plot {fl['plot']['holders']} willing {fl['willing']['holders']} lost {fl['lost']['holders']} | "
               f"{v1['economy']['weather']}, price {v1['economy']['price']} | {v1['after']}", flush=True)
-        if season == "winter" and year == start_year + 1:
+        if season == "winter" and year == 1:
             con.commit()
             shutil.copy(db, snap)
         if season == "winter" and args.chronicle_every and ctx.get("llm") and year % args.chronicle_every == 0:

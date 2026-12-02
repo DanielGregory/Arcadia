@@ -34,7 +34,7 @@ create table if not exists pacts (
 create table if not exists archived_years (year int primary key, shard text, rows int, made text);
 """
 
-V1_COLUMNS = {"people": [("cause_of_death", "text")], "dreams": [("raw", "text")]}
+V1_COLUMNS = {"people": [("cause_of_death", "text")], "dreams": [("raw", "text")], "practices": [("description", "text")]}
 
 # the hot queries: the tick, drives, feelings, recall, promotions, the reports
 INDEXES = [

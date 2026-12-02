@@ -109,8 +109,16 @@ def apply(con, R, items, year, season, r) -> tuple[list, list]:
         n_same += seen.get(key, 0)
         seen[key] = seen.get(key, 0) + 1
         if fam not in HOSTILE_V1 or b is None or b == h["id"]:
-            if n_same >= E["cap"] and fam in ("search", "investigate", "confess", "petition", "bribe"):
-                refused.append((it, f"the same {fam} by the same hand, {n_same + 1} times in {E['window']} seasons", "repeat cap"))
+            # every act is capped, whoever of the house carries it out: the same act at the same target (or place)
+            tries, fails = attempts(con, h["id"], fam, b, p.get("place"), year, season, E["window"])
+            k2 = ("course", h["id"], fam, b, p.get("place") if b is None else None)
+            tries += seen.get(k2, 0)
+            seen[k2] = seen.get(k2, 0) + 1
+            if b is not None and b != h["id"] and fam in OVERTURES and tries >= E["cap"] and fails >= 1:
+                out = change_course(con, R, it, fam, b, tries, fails, year, season, r)
+                (keep if out[0] == "keep" else refused).append(out[1])
+            elif tries >= E["cap_routine"] and fam not in ("withdraw",):
+                refused.append((it, f"House {h['name']} already did this ({fam}) {tries} times in {E['window']} seasons", "repeat cap"))
             else:
                 keep.append(it)
             continue
@@ -143,6 +151,66 @@ def apply(con, R, items, year, season, r) -> tuple[list, list]:
         p["kind"] = NAMES[new]
         keep.append(it)
     return keep, refused
+
+
+OVERTURES = {"alliance", "marriage", "gift", "petition", "bribe", "trade", "mediation", "truce", "feast", "other", "investigate", "confess"}
+
+
+def attempts(con, house, family, target_house_id, place, year, season, window) -> tuple[int, int]:
+    """(tries, failures): this house's proposals of this family at this target house (or, with no target, at this place)
+    in the last `window` seasons, by anyone of the house, whatever came of them."""
+    now = tick_of(year, season)
+    tries = fails = 0
+    for p in rows(con, "select payload, year, season, status from storyteller_proposals where house_id = ? and year >= ?",
+                  house, year - window // 4 - 1):
+        if now - tick_of(p["year"], p["season"]) > window:
+            continue
+        pl = json.loads(p["payload"])
+        if pl.get("family") != family:
+            continue
+        t = target_house(con, pl.get("target"))
+        if target_house_id is not None:
+            if t != target_house_id:
+                continue
+        elif t is not None or (pl.get("place") or "none") != (place or "none"):
+            continue
+        tries += 1
+        fails += p["status"] in ("failed", "rejected")
+    return tries, fails
+
+
+COURSE_NAMES = {"marriage": "propose a marriage to", "gift": "send a peace gift to", "pressure": "make demands of"}
+
+
+def change_course(con, R, it, fam, b, tries, fails, year, season, r):
+    """An overture that keeps failing changes course: a marriage offer or a gift, pressure (into the ladder), giving up,
+    or resentment. Which one comes from the actor's nature."""
+    h, p = it["house"], it["proposal"]
+    a = actor_traits(con, h, p.get("actor"))
+    t = json.loads(a["traits"]) if a.get("traits") else {}
+    grudges = "holds grudges" in t.get("quirks", [])
+    w = {"marriage": (a["warmth"] or 0.5) * (fam != "marriage" and _couple_possible(con, R, year, h["id"], b)),
+         "gift": (a["warmth"] or 0.5) * 0.8 * (fam != "gift" and (h["goods"] or 0) >= 2),
+         "pressure": (a["pride"] or 0.5) * 0.9,
+         "give up": (a["caution"] or 0.5) * 0.9,
+         "resentment": (a["pride"] or 0.5) * 0.5 + (0.8 if grudges else 0.0)}
+    choice = r.choices(list(w), weights=[max(0.01, v) for v in w.values()])[0]
+    p["course"] = {"from": fam, "to": choice, "tries": tries + 1, "failures": fails}
+    other = one(con, "select name from houses where id = ?", b)["name"]
+    if choice in COURSE_NAMES:
+        p["kind_as_proposed"] = p.get("kind")
+        p["kind"] = COURSE_NAMES[choice]
+        if p.get("target") in (None, "none"):
+            p["target"] = f"h{b}"
+        return "keep", it
+    if choice == "resentment":
+        for m in rows(con, "select p.id from people p join house_members m on m.person_id = p.id and m.left_year is null where m.house_id = ? "
+                           "and p.alive = 1 and p.absent = 0 and ? - p.born_year >= 14", h["id"], year):
+            insert(con, "beliefs", year=year, season=season, holder_id=m["id"], subject_type="house", subject_id=str(b),
+                   interpretation=f"House {other} has spurned us again and again.", confidence=0.5, source_type="witnessed",
+                   about_house=b, stance=-0.35)
+        return "refuse", (it, f"after {tries} tries ({fam}), House {h['name']} turned to resentment against House {other}", "turned to resentment")
+    return "refuse", (it, f"after {tries} tries ({fam}), House {h['name']} gave up on House {other}", "gave up")
 
 
 def _couple_possible(con, R, year, a, b) -> bool:

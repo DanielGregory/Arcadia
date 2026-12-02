@@ -102,7 +102,8 @@ life_v1:
   birth_hunger: 0.5
   birth_decay: 0.8             # each child already born makes another a little less likely
   mother_age: [18, 42]
-  max_principals: 30
+  max_principals: 30           # promotions fill up to this
+  hard_cap_principals: 34      # successions may go past it, up to this; beyond, the least active principal steps back
   min_principals_per_house: 2
   promote_after_events: 2
   promotions_per_season: 1
@@ -163,6 +164,7 @@ factions:
 
 escalation:
   window: 8                    # seasons looked back
+  cap_routine: 3               # an act with no target (working the land, a rite, a search of one place): at most this many in the window
   cap: 2                       # the same act by the same hand against the same target, at most this many times in the window
   ladder_after: 2              # after this many hostile acts against a house in the window, a word-level act must move
   weariness: 0.12              # each hostile act in the window makes coming down likelier
@@ -184,7 +186,7 @@ escalation:
 
 culture:
   window: 8                    # seasons
-  min_dreams: 5                # told dreams with the symbol in the window
+  min_dreams: 3                # told dreams with the symbol in the window
   min_believers: 4
   max_per_season: 1
   propose_chance: 0.5
@@ -193,3 +195,15 @@ culture:
   max_festivals: 4             # the city keeps only so many festivals
   work_weights: {shrine: 1.0, festival: 0.8, custom: 1.0, legend: 1.0}
   practice_reinforce: 0.01
+
+lovers:   # Livia and Soren's sealed life (world/v1/lovers.py) and the clues Corva may find (PROPOSED)
+  hardship: 1.3                # their hazard of dying, against Corva's (a hidden life is a harder one)
+  birth_chance: 0.07           # a season, while both live together and she is of age
+  move_chance: 0.015           # a season: they move to another place they could reach
+  ring_sold_chance: 0.01       # a season: hard times, the ring is sold
+  clue_chance: 0.09            # a season: a clue surfaces in Corva
+  weights: {letter: 1.0, sighting: 1.4, ring: 1.2, rumour: 1.0, death: 1.5, return: 0.08}
+  return_after_years: 3
+  letter_true: 0.7             # a letter's hint at the kind of place is right this often
+  sighting_true: 0.3           # a sighting names the right place this often
+  ring_true: 0.6

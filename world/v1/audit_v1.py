@@ -112,6 +112,50 @@ def run(db: Path, snap: Path, tag: str, minutes: float | None = None, settings: 
     sources = defaultdict(Counter)
     for p in q(con, "select year, payload from storyteller_proposals"):
         sources[p["year"]][json.loads(p["payload"]).get("source", "storyteller")] += 1
+    # by who proposed: the storyteller model, the policy, culture
+    by_src = defaultdict(lambda: {"n": 0, "families": Counter(), "status": Counter(), "ladder": 0, "course": Counter(), "seq": defaultdict(list)})
+    for p in q(con, "select house_id, year, season, status, payload, event_id from storyteller_proposals"):
+        pl = json.loads(p["payload"])
+        src = pl.get("source", "storyteller")
+        b = by_src[src]
+        b["n"] += 1
+        b["families"][pl.get("family")] += 1
+        b["status"][p["status"]] += 1
+        b["ladder"] += bool(pl.get("ladder"))
+        if pl.get("course"):
+            b["course"][pl["course"]["to"]] += 1
+        if p["event_id"] is not None:          # repeats are counted among acts that happened
+                b["seq"][(p["house_id"], pl.get("family"), str(pl.get("target")))].append(p["year"] * 4 + ["spring", "summer", "autumn", "winter"].index(p["season"]))
+    src_stats = {}
+    for src, b in by_src.items():
+        worst_key, worst = None, 0
+        for k, ts in b["seq"].items():
+            if not ts:
+                continue
+            m = max(sum(1 for t in ts if t0 <= t < t0 + 8) for t0 in ts)
+            if m > worst:
+                worst_key, worst = k, m
+        src_stats[src] = {"n": b["n"], "families": b["families"].most_common(), "threat_share": round(b["families"]["threaten"] / max(1, b["n"]), 3),
+                        "hostile_share": round(sum(b["families"][f] for f in ("threaten", "accuse", "demand", "insult", "rumor")) / max(1, b["n"]), 3),
+                        "accepted": round((b["status"]["accepted"] + b["status"]["partial"]) / max(1, b["n"]), 2), "status": dict(b["status"]),
+                        "ladder_conversions": b["ladder"], "course_changes": dict(b["course"]),
+                        "worst_repeat_8_seasons": worst,
+                        "worst_repeat": {"house": hname.get(worst_key[0]) if worst_key else None, "family": worst_key[1] if worst_key else None,
+                                         "target": (hname.get(int(worst_key[2][1:])) if worst_key and worst_key[2][:1] == "h" and worst_key[2][1:].isdigit()
+                                                    else worst_key[2] if worst_key else None)}}
+    by_year_src = defaultdict(lambda: Counter())
+    for p in q(con, "select year, payload from storyteller_proposals"):
+        pl = json.loads(p["payload"])
+        if pl.get("source", "storyteller") == "storyteller":
+            by_year_src[p["year"]][pl.get("family")] += 1
+    clues = q(con, "select year, season, text, facts from events where kind = 'clue' order by id")
+    for c in clues:
+        c["type"] = json.loads(c.pop("facts")).get("clue")
+    legends_by_title = defaultdict(list)
+    for l in q(con, "select l.title, l.year, h.name house, l.text from legends l left join houses h on h.id = l.house_id where l.year is not null order by l.id"):
+        legends_by_title[l["title"]].append(l)
+    works = q(con, "select kind, name, symbol, description, founded_year, active from practices where faction_id is null order by founded_year")
+    stepped = q(con, "select year, text from events where kind = 'stepped_back'")
     catches = q(con, "select checker, count(*) n, group_concat(action, '; ') a from checker_catches group by 1")
     scrubbed = q(con, "select year, sum(cast(substr(context, 1, instr(context, ' of') - 1) as int)) n from checker_catches where checker = 'dream scrubber' group by 1")
     data = {
@@ -127,6 +171,8 @@ def run(db: Path, snap: Path, tag: str, minutes: float | None = None, settings: 
         "proposal_sources": {y: dict(c) for y, c in sorted(sources.items())},
         "interpretation": A.lean_and_checks(con), "loops": A.repeats(con), "continuity": A.continuity(con), "checkers": A.checkers(con),
         "catches": catches, "scrubbed_by_year": {r["year"]: r["n"] for r in scrubbed},
+        "by_source": src_stats, "storyteller_families_by_year": {y: dict(c) for y, c in sorted(by_year_src.items())},
+        "clues": clues, "legends_by_title": legends_by_title, "works": works, "stepped_back": stepped,
         "v1": {"flight_by_year": flight_by_year, "flight_conf_by_year": flight_conf, "economy": economy, "ladder": ladder,
                "ladder_up": [ups.get(y, 0) for y in Y], "ladder_down": [downs.get(y, 0) for y in Y], "refused": dict(refused),
                "worst_identical_repeat_in_8_seasons": worst, "top_feuds": top_pairs, "culture": culture, "beliefs": beliefs,
@@ -240,6 +286,33 @@ def markdown(d) -> str:
       + ", ".join(f"{c} {n}" for c, n in v["beliefs"]["by_cause"]) + ".")
     w(f"\nCulture works per year: {v['culture']['by_year']}. Symbols: the ten most frequent: "
       + ", ".join(f"{s} {n}" for s, n in d["dreams"]["top_symbols"]) + ".")
+    w("\n### Who proposed what\n")
+    w("| Source | Proposals | Accepted | Threat share | Hostile words share | Worst identical repeat in 8 seasons | Ladder conversions | Course changes |")
+    w("|---|---:|---:|---:|---:|---|---:|---|")
+    for src, b in sorted(d["by_source"].items(), key=lambda kv: -kv[1]["n"]):
+        wr = b["worst_repeat"]
+        w(f"| {src} | {b['n']} | {b['accepted']:.0%} | {b['threat_share']:.0%} | {b['hostile_share']:.0%} | {b['worst_repeat_8_seasons']} "
+          f"({wr['house']}: {wr['family']} → {wr['target']}) | {b['ladder_conversions']} | {b['course_changes'] or '—'} |")
+    st = d["by_source"].get("storyteller")
+    if st:
+        tot = st["n"]
+        w(f"\nThe storyteller's own action mix ({tot} proposals): " + ", ".join(f"{k} {n / tot:.0%}" for k, n in st["families"][:16]) + ".")
+    w("\n### Clues about the lovers (public: what Corva learned)\n")
+    for c in d["clues"]:
+        w(f"- year {c['year']}, {c['season']} ({c['type']}): {c['text']}")
+    if not d["clues"]:
+        w("- none surfaced.")
+    w("\n### Legends, as each house tells them\n")
+    for title, vs in d["legends_by_title"].items():
+        w(f"**{title}** (year {vs[0]['year']})\n")
+        for v_ in vs:
+            w(f"- *House {v_['house']}:* {v_['text']}")
+        w("")
+    w("### Shrines, customs and festivals, each described\n")
+    for x in d["works"]:
+        w(f"- year {x['founded_year']}, {x['kind']} ({x['symbol']}): {x['description'] or x['name']}")
+    if d["stepped_back"]:
+        w("\nPrincipals who stepped back to keep within the cap: " + "; ".join(f"year {x['year']}: {x['text']}" for x in d["stepped_back"]) + ".")
     w("\n## 3. Continuity and data quality\n")
     c = d["continuity"]
     w(f"- Dead people acting: {len(c['dead_acting'])}; drives of the dead: {c['drives_of_the_dead']}; alive-flag mismatches: {c['alive_flag_mismatch']}.")

@@ -174,6 +174,10 @@ def evidence(con, R, year, season, log, touched, r):
             shift(["lost"], B["storm_lost"], ev, "a storm at sea", (), reach=B["news_reach"] * 0.6)
         elif ev["kind"] == "rumour" and f.get("view"):
             shift([f["view"]], B["rumour"], ev, "a rumour in the town", (), reach=B["news_reach"])
+        elif ev["kind"] == "clue" and f.get("shift"):        # a clue (world/v1/lovers.py): each view it bears on, by its own amount
+            for k, d in f["shift"].items():
+                if k in V:
+                    shift([k], d, ev, f"a clue: {f.get('clue')}", hs, reach=B["news_reach"] if f.get("clue") != "return" else 1.0)
         elif ev["kind"] == "vigil" and f.get("view"):
             shift([f["view"]], B["practice"], ev, "a faction kept its practice", hs, reach=0.25)
 

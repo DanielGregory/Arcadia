@@ -193,6 +193,14 @@ def propose_llm(con, R, llm, clock, houses, year, season, drives_now, mem) -> li
         extra = []
         if relevant:
             extra.append("What Corva remembers that bears on this (any year): " + " ".join(relevant))
+        lately = rows(con, "select year, season, kind, status, payload from storyteller_proposals where house_id = ? order by id desc limit 8", h["id"])
+        if lately:
+            def tgt(pl):
+                t = ES.target_house(con, pl.get("target"))
+                return f" House {one(con, 'select name from houses where id = ?', t)['name']}" if t else ""
+            extra.append("What your house tried lately, and what came of it: " + "; ".join(
+                f"{x['kind']}{tgt(json.loads(x['payload']))} ({x['status']})" for x in lately[::-1])
+                + ". Do not simply repeat what failed: change course.")
         feuds = ES.feud_lines(con, h, year, season)
         if feuds:
             extra.append("Your feuds: " + "; ".join(feuds) + ".")
@@ -359,13 +367,18 @@ def run(con, R, r: random.Random, ctx: dict) -> dict:
             items += propose_llm(con, R, ctx["llm"], clock, asked, year, season, drives_now, mem)
             T.record_calls(con, year, season, "storyteller", ctx["llm"].calls)
         from world.v1 import policy as P
+        failed = {it["house"]["id"] for it in items if it.get("source") == "storyteller" and it.get("proposal") is None}
         for h in houses:
-            if h in asked:
+            if h in asked and h["id"] not in failed:
                 continue
+            src = "policy (fallback)" if h["id"] in failed else "policy"   # the model's reply was unusable: the policy stands in
             for p in P.propose(con, R, h, year, season, drives_now, r):
-                items.append({"house": h, "raw": "", "proposal": p, "strategy": "", "source": "policy"})
+                items.append({"house": h, "raw": "", "proposal": p, "strategy": "", "source": src})
         items += culture_items
         v1["proposals_by_source"] = dict(Counter(it.get("source", "storyteller") for it in items))
+    for it in items:                       # who proposed it travels with the proposal (into storyteller_proposals.payload)
+        if it.get("proposal") is not None:
+            it["proposal"]["source"] = it.get("source", "storyteller")
     with clock.step("validation and events"):
         items, refused = no_couple(con, R, items, year)
         items, refused2 = ES.apply(con, R, items, year, season, r)
@@ -380,6 +393,9 @@ def run(con, R, r: random.Random, ctx: dict) -> dict:
     with clock.step("factions"):
         v1["factions"] = FA.step(con, R, year, season, r)
         v1["faction_practices"] = len(FA.practices(con, R, year, season, tick, r))
+    with clock.step("the lovers (sealed)"):
+        from world.v1 import lovers
+        v1["clue"] = bool(lovers.step(con, R, year, season, r))
     with clock.step("beliefs"):
         v1["beliefs"] = B.step(con, R, year, season, r)
         v1["beliefs"]["coming_of_age_inherited"] = log.n

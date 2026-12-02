@@ -292,6 +292,16 @@ def repeats(con):
 # ---------------------------------------------------------------------------------------------------------------
 # 3. Continuity and data quality
 # ---------------------------------------------------------------------------------------------------------------
+def blood_house(con, pid):
+    """The house a person was born into (their first membership), or None for those who married in (genesis spouses,
+    townsfolk): a wedding of two people born into the same house is a same-house marriage."""
+    p = q(con, "select note, origin from people where id = ?", pid)
+    if not p or (p[0]["note"] or "").startswith("spouse") or p[0]["origin"] == "the town" or "married into" in (p[0]["note"] or ""):
+        return None
+    m = q(con, "select house_id, role from house_members where person_id = ? order by id limit 1", pid)
+    return m[0]["house_id"] if m and m[0]["role"] != "spouse" else None
+
+
 def continuity(con):
     ppl = {p["id"]: p for p in q(con, "select * from people")}
     places = {p["id"] for p in q(con, "select id from places")}
@@ -351,7 +361,13 @@ def continuity(con):
         "married_siblings": sum(1 for a, bs in spouses.items() for b in bs if set(par.get(a, [])) & set(par.get(b, []))) // 2,
         "living_people_with_two_living_spouses": sum(1 for a, bs in spouses.items() if ppl.get(a, {}).get("alive")
                                                      and sum(1 for b in bs if ppl.get(b, {}).get("alive")) > 1),
-        "same_house_marriages": 0,
+        # married within one house BY BLOOD: both born to (or founding members of) the same house; married-in spouses,
+        # townsfolk and those who later became head after a spouse died are not of its blood
+        "same_house_marriages": sum(1 for a, bs in spouses.items() for b in bs if a < b and blood_house(con, a) is not None
+                                    and blood_house(con, a) == blood_house(con, b)),
+        "same_surname_marriages": sum(1 for a, bs in spouses.items() for b in bs if a < b and a in ppl and b in ppl
+                                      and len(ppl[a]["name"].split()) > 1 and ppl[a]["name"].split()[1] == (ppl[b]["name"].split() + [""])[1]
+                                      and ppl[a]["name"].split()[1][0].isupper()),
     }
     # duplicate names (living or dead)
     out["duplicate_names"] = [{"name": r["name"], "n": r["n"]} for r in q(con, "select name, count(*) n from people group by name having n > 1")]

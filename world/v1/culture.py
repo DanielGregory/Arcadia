@@ -14,7 +14,7 @@ season (the whole city mixes: world/v1/beliefs.py contacts); customs are kept by
 from __future__ import annotations
 
 import json
-from collections import defaultdict
+from collections import Counter, defaultdict
 
 from world.db import insert, one, rows
 
@@ -37,15 +37,16 @@ CUSTOM_ACTS = ["leaving a lamp at the door for the {s}", "carving the {s} over t
 
 
 def symbols_of(text: str) -> set[str]:
-    from engine.memory.symbols import extract
-    return set(extract(text or ""))
+    """The distinctive images a dream holds (world/v1/images.py: rare across all dreams, never names or modern things)."""
+    from world.v1.images import candidates
+    return candidates(text)
 
 
 def tally(con, R, year, season) -> dict[str, dict]:
     C = R["culture"]
     order = ["spring", "summer", "autumn", "winter"]
     now = year * 4 + order.index(season)
-    out = defaultdict(lambda: {"dreams": 0, "believers": set(), "houses": defaultdict(set)})
+    out = defaultdict(lambda: {"dreams": 0, "believers": set(), "houses": defaultdict(set), "texts": []})
     house_of = {m["person_id"]: m["house_id"] for m in rows(con, "select person_id, house_id from house_members where left_year is null")}
     alive = {p["id"] for p in rows(con, "select id from people where alive = 1 and absent = 0")}
     told = {}
@@ -55,6 +56,7 @@ def tally(con, R, year, season) -> dict[str, dict]:
         told[d["id"]] = symbols_of(d["text"])
         for s in told[d["id"]]:
             out[s]["dreams"] += 1
+            out[s]["texts"].append(d["text"])
     for b in rows(con, "select holder_id, subject_id from beliefs where subject_type = 'dream' and year >= ?", year - C["window"] // 4 - 1):
         for s in told.get(b["subject_id"], ()):
             if b["holder_id"] in alive:
@@ -74,7 +76,9 @@ def proposals(con, R, year, season, r) -> list[dict]:
     now = year * 4 + order.index(season)
     out = []
     t = tally(con, R, year, season)
-    ranked = sorted(t.items(), key=lambda kv: -(kv[1]["dreams"] + 2 * len(kv[1]["believers"])))
+    from world.v1.images import idf, phrase
+    # TF-IDF-style: recurring now, rare across all dreaming; then how many hold to it
+    ranked = sorted(t.items(), key=lambda kv: -(kv[1]["dreams"] * idf(kv[0]) + 0.5 * len(kv[1]["believers"])))
     for s, x in ranked:
         if len(out) >= C["max_per_season"]:
             break
@@ -109,49 +113,63 @@ def proposals(con, R, year, season, r) -> list[dict]:
         if not adults:
             continue
         actor = max(adults, key=lambda pid: conf.get(pid, 0))
-        place = SHRINE_PLACE.get(s, "the sea temple") if work == "shrine" else ("the harbour" if work == "festival" else "none")
+        place = (SHRINE_PLACE.get(s) or r.choice(["the summit", "the sea temple", "Mount Aetos", "the western gate", "the terraces",
+                                                  "the harbour", "the Theren hills"])) if work == "shrine" else ("the harbour" if work == "festival" else "none")
         out.append({"house": h, "raw": "", "source": "culture", "strategy": f"{len(x['believers'])} people of Corva hold to the {s}",
-                    "culture": {"symbol": s, "work": work, "believers": sorted(x["believers"])},
+                    "culture": {"symbol": s, "work": work, "believers": sorted(x["believers"]), "phrase": phrase(s, x["texts"][-6:])},
                     "proposal": {"kind": WORKS[work][0].format(s=s), "actor": f"p{actor}", "target": "none", "place": place,
                                  "why": f"{x['dreams']} dreams of the {s} were told in two years, and {len(x['believers'])} people hold to them"}})
     return out
 
 
 def effects(con, R, it, outcome, ev, year, season, r) -> None:
-    """An accepted cultural work becomes a place, a practice or a legend; its believers hold a belief about the symbol."""
+    """An accepted cultural work becomes a place, a practice or a legend, each described on its own (world/v1/writer.py);
+    a legend is told by the founding house and by another house that holds to the image, each its own way. Believers
+    come to hold a belief about the image (theirs: the city's meaning lives only in beliefs)."""
+    from world.v1 import writer as W
     c = it.get("culture")
     if not c or outcome == "failure":
         return
     s, work, h = c["symbol"], c["work"], it["house"]
+    ph = c.get("phrase") or f"the {s}"
     name = WORKS[work][1].format(s=s, S=s.title())
-    place_id = None
+    W.LLM_CON = con
+    place_id, desc = None, None
+    pname = it["proposal"].get("place") if it["proposal"].get("place") not in (None, "none") else None
     if work == "shrine":
         place_id = insert(con, "places", year=year, season=season, name=name, kind="shrine", on_island=1, condition="new")
     if work in ("shrine", "festival", "custom"):
-        what = {"shrine": f"keep {name}", "festival": f"hold {name} every {season}",
-                "custom": r.choice(CUSTOM_ACTS).format(s=s)}[work]
-        insert(con, "practices", kind=work, name=what, symbol=s, house_id=h["id"], place_id=place_id or (
+        desc = W.describe(con, h, work, s, ph, pname, season, r)
+        what = {"shrine": f"keep {name}", "festival": f"hold {name} every {season}", "custom": f"keep the custom of {ph}"}[work]
+        insert(con, "practices", kind=work, name=what, symbol=s, house_id=h["id"], description=desc, place_id=place_id or (
             one(con, "select id from places where name = 'the harbour'")["id"] if work == "festival" else None),
             season=season, founded_year=year, founded_season=season, founded_event=ev)
     if work == "legend":
         dreamers = rows(con, "select p.name, d.year from dreams d join people p on p.id = d.dreamer_id where d.shared_with != '[]' and "
-                             "d.text like ? order by d.year limit 2", f"%{s}%")
-        deeds = rows(con, "select text, year from events where houses like ? and kind in ('wedding', 'death', 'succession', 'alliance', "
-                          "'mediation', 'raid', 'duel', 'festival', 'faction_founded') order by id desc limit 1", f"%{h['id']}%")
-        text = (f"As House {h['name']} tells it, the {s} first came to "
-                + (f"{dreamers[0]['name']} in a dream in year {dreamers[0]['year']}" if dreamers else "one of its people in a dream")
-                + f", and after that {len(c['believers'])} people of Corva dreamed of it."
-                + (f" They say it was with them when {deeds[0]['text'][0].lower() + deeds[0]['text'][1:]}" if deeds else ""))
-        insert(con, "legends", year=year, season=season, house_id=h["id"], title=name, text=text, events=[ev], proposed=1)
-    reading = {"shrine": f"The {s} watches over Corva; we keep its shrine.", "festival": f"The {s} is honoured at its festival.",
-               "custom": f"We keep the custom of the {s}.", "legend": f"The {s} is in our house's story."}[work]
+                             "lower(d.text) like ? order by d.year limit 2", f"%{s}%")
+        tellers = [h] + [one(con, "select * from houses where id = ?", hid) for hid, n in Counter(
+            one(con, "select house_id from house_members where person_id = ? and left_year is null", pid)["house_id"] for pid in c["believers"]
+            if one(con, "select 1 from house_members where person_id = ? and left_year is null", pid)).most_common()
+            if hid != h["id"] and n >= 2][:1]
+        versions = []
+        for t in tellers:
+            if not t or not t["land_kind"]:
+                continue
+            deeds = rows(con, "select text, year from events where houses like ? and kind in ('wedding', 'death', 'succession', 'alliance', "
+                              "'mediation', 'raid', 'duel', 'festival', 'faction_founded', 'clue') and year >= ? order by id desc limit 2",
+                         f"%{t['id']}%", year - 4)
+            text = W.legend(con, t, s, ph, dreamers, deeds, len(c["believers"]), versions, r)
+            versions.append(text)
+            insert(con, "legends", year=year, season=season, house_id=t["id"], title=name, text=text, events=[ev], proposed=1)
+    reading = {"shrine": f"{ph[0].upper() + ph[1:]} watches over Corva; we keep its shrine.", "festival": f"We honour {ph} at its festival.",
+               "custom": f"We keep the custom of {ph}.", "legend": f"{ph[0].upper() + ph[1:]} is in our house's story."}[work]
     for pid in c["believers"]:
         if one(con, "select 1 from people where id = ? and alive = 1", pid) and not one(
                 con, "select 1 from beliefs where holder_id = ? and subject_type = 'symbol' and subject_id = ?", pid, s):
             insert(con, "beliefs", year=year, season=season, holder_id=pid, subject_type="symbol", subject_id=s, interpretation=reading,
                    confidence=round(0.5 + 0.2 * r.random(), 2), source_type="practice")
     f = json.loads(one(con, "select facts from events where id = ?", ev)["facts"])
-    f.update({"culture": work, "symbol": s, "name": name})
+    f.update({"culture": work, "symbol": s, "name": name, "phrase": ph, "description": desc})
     con.execute("update events set facts = ?, text = ? where id = ?", (json.dumps(f), _text(it, name, work, outcome), ev))
 
 
@@ -174,7 +192,7 @@ def season_practices(con, R, year, season, r) -> list[int]:
             name = p["name"].replace(f"hold ", "").replace(f" every {season}", "")
             out.append(insert(con, "events", year=year, season=season, kind="festival", place_id=p["place_id"], actors=[], houses=[h["id"]],
                               outcome="success", facts={"practice": p["id"], "symbol": p["symbol"]},
-                              text=f"{name[0].upper() + name[1:]} was held, and the whole city came."))
+                              text=f"{name[0].upper() + name[1:]} was held" + (f": {p['description'].rstrip('.')[:160]}." if p.get("description") else ", and the whole city came.")))
             T.add_loyalty(con, h["id"], R["clients"]["feast_loyalty"])
             T.draw_unattached(con, h["id"], R["clients"]["join_from_unattached"])
         if p["symbol"]:

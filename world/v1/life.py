@@ -25,6 +25,7 @@ from world import traits as TR
 from world.db import insert, one, rows
 from world.life import NAMES, inherit_looks
 
+TOWN_QUARTERS = ["the Quay", "the Terraces", "the Market", "the Western Gate", "the Shipyards", "the Lower Town", "the Hill Road", "the Fishers' Steps"]
 ORDINALS = ["the Younger", "the Third", "the Fourth", "the Fifth", "the Sixth", "the Seventh"]
 SEASONS = ["spring", "summer", "autumn", "winter"]
 
@@ -153,7 +154,27 @@ def succession(con, R, h, dead, year, season, death_ev) -> int | None:
     if heir["tier"] != "principal":
         con.execute("update people set tier = 'principal', promoted_from_crowd = 1 where id = ?", (heir["id"],))
         insert(con, "bio_queue", person_id=heir["id"], occasion="succession", year=year, season=season)
+        make_room(con, R, year, season, keep=heir["id"])
     return ev
+
+
+def make_room(con, R, year, season, keep=None) -> None:
+    """Succession may carry a principal past the cap (heads always lead): above the hard cap, the least active principal
+    who is not a head steps back into the household."""
+    L = R["life_v1"]
+    n = one(con, "select count(*) n from people where tier = 'principal' and alive = 1 and absent = 0")["n"]
+    while n > L["hard_cap_principals"]:
+        cands = rows(con, "select p.id, p.name, h.name house, (select count(*) from events e where e.year >= ? and e.actors like '[' || p.id || '%') acts "
+                          "from people p join house_members m on m.person_id = p.id and m.left_year is null join houses h on h.id = m.house_id "
+                          "where p.tier = 'principal' and p.alive = 1 and p.absent = 0 and m.role != 'head' and p.id != ? order by acts, p.born_year desc",
+                     year - 4, keep or -1)
+        if not cands:
+            return
+        x = cands[0]
+        con.execute("update people set tier = 'side' where id = ?", (x["id"],))
+        insert(con, "events", year=year, season=season, kind="stepped_back", actors=[x["id"]], houses=[], outcome="success",
+               facts={"acts_in_four_years": x["acts"]}, text=f"{x['name']} has stepped back from the affairs of House {x['house']}.")
+        n -= 1
 
 
 # --- marriages ------------------------------------------------------------------------------------------------
@@ -284,7 +305,14 @@ def townsperson(con, R, spouse, year, season, r) -> dict:
     sex = "m" if (spouse["sex"] or sex_of(spouse["name"])) == "f" else "f"
     from world.genesis import FEMALE, MALE
     first = r.choice(FEMALE if sex == "f" else MALE)
-    name = unique_name(con, h["name"], first)
+    # a townsperson keeps their own name, of the quarter they come from (not the house's: a wedding of two "Therens"
+    # was a Theren and a girl of the town; they read as kin)
+    quarter = r.choice(TOWN_QUARTERS)
+    name = f"{first} of {quarter}"
+    k = 2
+    while one(con, "select 1 from people where name = ?", name):
+        name = f"{first} of {quarter} ({ORDINALS[min(k - 2, len(ORDINALS) - 1)]})"
+        k += 1
     a = r.randint(*R["life_v1"]["marrying_age"])
     t = TR.blend(None, None, h["name"], r)
     d = TR.derive(t)
