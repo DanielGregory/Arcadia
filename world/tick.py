@@ -44,7 +44,18 @@ MEMORY_OPENINGS = [("ring", "A gold ring"), ("festival", "The harbour at night,"
 
 
 def load_rules() -> dict:
-    return yaml.safe_load((ROOT / "config/rules.yaml").read_text())
+    """The rules (config/rules.yaml). WORLD_RULES names an overlay file whose sections are merged over them
+    (engine v1's fast-forward harness uses config/rules_v1.yaml); without it, the rules are exactly the file's."""
+    import os
+    R = yaml.safe_load((ROOT / "config/rules.yaml").read_text())
+    extra = os.environ.get("WORLD_RULES")
+    if extra:
+        def merge(a, b):
+            for k, v in b.items():
+                a[k] = merge(a[k], v) if isinstance(v, dict) and isinstance(a.get(k), dict) else v
+            return a
+        R = merge(R, yaml.safe_load((ROOT / extra).read_text()))
+    return R
 
 
 class Clock:

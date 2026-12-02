@@ -53,13 +53,25 @@ REAL_WORLD = [
     "alexander", "caesar", "pericles", "socrates", "plato", "aristotle",
 ]
 
+# religion and calendars of the real world (added after the two-week audit: "In the year of our Lord 1456")
+RELIGION_CALENDAR = [
+    "our lord", "the lord god", "lord god", "god almighty", "almighty god", "christians", "christendom", "church", "churches",
+    "bishop", "bishops", "pope", "cardinal", "saint", "saints", "apostle", "apostles", "gospel", "bible", "amen", "angel",
+    "angels", "satan", "devil", "sabbath", "easter", "christmas", "monk", "monks", "nun", "nuns", "abbey", "cathedral",
+    "anno domini", "a.d.", "century", "centuries", "sunday", "monday", "tuesday", "wednesday", "thursday", "friday",
+    "saturday", "january", "february", "april", "june", "july", "september", "october", "november", "december",
+]
+REAL_WORLD += RELIGION_CALENDAR
+# a calendar year written as a number (Corva counts years from the Flight, and writes them as words)
+YEAR_NUMBER = re.compile(r"(?<![\w-])(1[0-9]{3}|20[0-9]{2})(?![\w-])")
+
 _PATTERNS = [(w, re.compile(r"(?<![\w-])" + re.escape(w) + r"(?![\w-])", re.I)) for w in sorted(set(MODERN + REAL_WORLD), key=len, reverse=True)]
 
 
 def find(text: str) -> list[str]:
     """The out-of-world words in a text (lowercase, each once, in the order of the lists)."""
     t = text or ""
-    return [w for w, pat in _PATTERNS if pat.search(t)]
+    return [w for w, pat in _PATTERNS if pat.search(t)] + YEAR_NUMBER.findall(t)[:1]
 
 
 def strip(text: str) -> str:
