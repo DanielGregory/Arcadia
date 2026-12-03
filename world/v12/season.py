@@ -37,12 +37,22 @@ TAIL = {"success": "", "partial": " It went only half as hoped.", "failure": " I
 DIFF = {"easy": 0.75, "moderate": 0.55, "hard": 0.35}
 
 
+def _stand_in(con, R, h, acted, year):
+    """Someone else of the house to carry out an act whose named actor already acts this season (as in v1)."""
+    sub = T.stand_in(con, R, h, {a for a in acted if isinstance(a, int)}, set(), year)
+    if sub:
+        return sub, sub["id"], None
+    return None, None, "nobody of the house is free to act"
+
+
 def _actor(con, R, h, ref, year, acted):
     kind, row = EF.ref(con, ref)
     if kind == "house":
         key = f"{ref[0]}:{row['id']}"
-        if row["id"] != h["id"] or key in acted:
-            return None, key, "not this house's to command, or it already acted together"
+        if row["id"] != h["id"]:
+            return None, key, "not this house's to command"
+        if key in acted:
+            return _stand_in(con, R, h, acted, year)
         return {"id": None, "name": (f"House {h['name']}" if ref[0] == "h" else f"the clients of House {h['name']}"), "group": True,
                 "pride": 0.5, "warmth": 0.5}, key, None
     if kind != "person":
@@ -54,7 +64,7 @@ def _actor(con, R, h, ref, year, acted):
     if row["house_id"] != h["id"]:
         return None, None, f"{row['name']} is not of House {h['name']}"
     if row["id"] in acted:
-        return None, row["id"], f"{row['name']} already acts this season"
+        return _stand_in(con, R, h, acted, year)
     return row, row["id"], None
 
 
