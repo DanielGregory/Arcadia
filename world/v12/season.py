@@ -1,0 +1,257 @@
+"""One season of engine v1.2: v1's season (world/v1/season.py), with the storyteller and its validation replaced.
+
+  propose    the storyteller writes acts in prose for every house (world/v12/storyteller.py)
+  extract    the reading model translates each house's acts into effect primitives (world/v12/extract.py)
+  validate   the hard rule (no meanings), out-of-world words, the actor (alive, present, of age, of the house, once a
+             season), each effect against the world (world/v12/effects.py), the repeat cap by similarity and the
+             ladder by hostility (world/v12/ladder.py)
+  resolve    a roll (the extractor's difficulty, the actor's nature, their drives); the act's own words become the
+             event, and its effects are applied at the outcome's scale
+  label      afterward, for the audit only: each act's label from its words (world/v12/labels.py)
+Culture's proposals and the policy fallback (a house whose reply was unusable) still go through v1's validation.
+"""
+
+from __future__ import annotations
+
+import json
+import random
+import re
+from collections import Counter
+
+import numpy as np
+
+from world import tick as T
+from world.db import insert, one, rows
+from world.v1 import beliefs as B
+from world.v1 import culture as CU
+from world.v1 import economy as EC
+from world.v1 import escalation as ES
+from world.v1 import factions as FA
+from world.v1 import life as LI
+from world.v1 import schema
+from world.v1 import season as S1
+from world.v12 import effects as EF
+from world.v12 import ladder as LD
+
+TAIL = {"success": "", "partial": " It went only half as hoped.", "failure": " It came to nothing."}
+DIFF = {"easy": 0.75, "moderate": 0.55, "hard": 0.35}
+
+
+def _actor(con, R, h, ref, year, acted):
+    kind, row = EF.ref(con, ref)
+    if kind == "house":
+        key = f"{ref[0]}:{row['id']}"
+        if row["id"] != h["id"] or key in acted:
+            return None, key, "not this house's to command, or it already acted together"
+        return {"id": None, "name": (f"House {h['name']}" if ref[0] == "h" else f"the clients of House {h['name']}"), "group": True,
+                "pride": 0.5, "warmth": 0.5}, key, None
+    if kind != "person":
+        return None, None, f"'{ref}' is not a person or house id"
+    if not row["alive"] or row["absent"]:
+        return None, None, f"{row['name']} is not in Corva"
+    if year - row["born_year"] < R["population"]["adult_age"]:
+        return None, None, f"{row['name']} is too young"
+    if row["house_id"] != h["id"]:
+        return None, None, f"{row['name']} is not of House {h['name']}"
+    if row["id"] in acted:
+        return None, row["id"], f"{row['name']} already acts this season"
+    return row, row["id"], None
+
+
+def resolve(con, R, ctx, items, year, season, tick, r, clock) -> tuple[list, dict]:
+    """The storyteller's prose acts: extract, validate, roll, record, apply."""
+    from engine.memory.embed import embed
+    from world import anachronism
+    V = R["validation"]
+    stats = Counter()
+    results = []
+    acted = set()
+    drives_now = {}
+    for d in rows(con, "select person_id, text from drives where year = ? and season = ?", year, season):
+        drives_now.setdefault(d["person_id"], []).append(d["text"])
+    by_house = {}
+    for it in items:
+        by_house.setdefault(it["house"]["id"], []).append(it)
+    for hid, its in by_house.items():
+        h = one(con, "select * from houses where id = ?", hid)
+        acts = [it for it in its if it.get("act")]
+        if not acts:
+            continue
+        from world.v12.extract import extract
+        ext = extract(con, R, ctx["extractor"], clock, h, acts, acts[0]["ids"], acts[0]["ids"][2])
+        vecs = embed([a["act"]["prose"] for a in acts])
+        for it, x, v in zip(acts, ext, vecs):
+            a = it["act"]
+            prose = a["prose"]
+            payload = {"source": it.get("source", "storyteller"), "actor": a["actor"], "prose": prose, "why": a["why"], "strategy": it.get("strategy", ""),
+                       "extracted": x}
+            status = reason = rule = ev = None
+            actor, key, why_not = _actor(con, R, h, a["actor"], year, acted)
+            target = EF.ref(con, x.get("target"))
+            thouse = EF.house_id_of(*target) if target[0] else None
+            payload["target_house"] = thouse
+            if any(re.search(pat, prose + " " + a["why"], re.I) for pat in V["meaning_patterns"]):
+                status, reason, rule = "rejected", "the act says what something means (the hard rule)", "asserts a meaning"
+            elif anachronism.find(prose):
+                status, reason, rule = "rejected", f"out of this world: {', '.join(anachronism.find(prose))}", "out of this world"
+            elif why_not:
+                status, reason, rule = "rejected", why_not, "actor"
+            else:
+                act = {"house": h, "actor_id": actor.get("id")}
+                lv_rung = LD.rung(R, LD.level(con, h["id"], thouse, year, season, R["v12"]["window"])) if thouse else 0
+                valid, bad = [], []
+                for e in (x.get("effects") or [])[:3]:
+                    e = dict(e)
+                    if e.get("subject") in (None, "none"):
+                        e["subject"] = a["actor"] if a["actor"][0] == "p" else f"h{h['id']}"
+                    ok, why = EF.check(con, R, act, e, year, lv_rung)
+                    (valid.append(ok) if ok else bad.append(f"{e.get('type')}: {why}"))
+                hostility = EF.net_hostility(valid)
+                payload.update({"effects": valid, "effects_refused": bad, "hostility": hostility, "difficulty": x.get("difficulty")})
+                no, rl, rg = LD.check(con, R, h, thouse, hostility, v, year, season, r) if valid else ("nothing in it would change the world", "no effect", 0)
+                payload["rung"] = rg
+                if no:
+                    status, reason, rule = "rejected", no, rl
+                else:
+                    chance = DIFF.get(x.get("difficulty"), 0.55)
+                    trait = (actor.get("pride") or 0.5) if hostility > 0 else (actor.get("warmth") or 0.5)
+                    chance += (trait - 0.5) * 0.3
+                    if actor.get("id") and T.drive_behind(drives_now.get(actor["id"], []), {"kind": prose, "why": a["why"]}, None, None, R):
+                        chance += V.get("drive_bonus", 0)
+                    roll = r.random()
+                    outcome = "success" if roll < chance else "partial" if roll < chance + 0.25 else "failure"
+                    acted.add(key)
+                    actors = ([actor["id"]] if actor.get("id") else []) + ([target[1]["id"]] if target[0] == "person" else [])
+                    ev = insert(con, "events", year=year, season=season, kind="act", actors=actors,
+                                houses=[h["id"]] + ([thouse] if thouse and thouse != h["id"] else []), outcome=outcome,
+                                facts={"chance": round(chance, 2), "roll": round(roll, 2), "hostility": hostility, "rung": rg},
+                                text=prose.rstrip() + ("" if prose.rstrip().endswith((".", "!", "?")) else ".") + TAIL[outcome])
+                    done = EF.apply(con, R, act, valid, outcome, ev, year, season, tick, r)
+                    if hostility > 0 and thouse:
+                        pact = one(con, "select id from pacts where kind in ('truce', 'alliance') and broken_event is null and until_tick >= ? and "
+                                        "((house_a = ? and house_b = ?) or (house_a = ? and house_b = ?))", tick, h["id"], thouse, thouse, h["id"])
+                        if pact:
+                            con.execute("update pacts set broken_event = ? where id = ?", (ev, pact["id"]))
+                            done.append("broke a pact")
+                    f = json.loads(one(con, "select facts from events where id = ?", ev)["facts"])
+                    f["applied"] = done
+                    con.execute("update events set facts = ? where id = ?", (json.dumps(f), ev))
+                    status = {"success": "accepted", "partial": "partial", "failure": "failed"}[outcome]
+                    reason = f"rolled {roll:.2f} against {chance:.2f}"
+                    stats["hostile" if hostility > 0 else "friendly" if hostility < 0 else "neutral"] += 1
+            pid = insert(con, "storyteller_proposals", year=year, season=season, tick=tick, house_id=h["id"], kind="act", payload=payload,
+                         wording=prose, status=status, reason=reason, rule_broken=rule, event_id=ev)
+            con.execute("insert or replace into embeddings (kind, ref_id, vec) values ('act', ?, ?)", (str(pid), np.asarray(v, dtype=np.float32).tobytes()))
+            if ev:
+                con.execute("update events set proposal_id = ? where id = ?", (pid, ev))
+            stats[status] += 1
+            if rule:
+                stats["rule: " + rule] += 1
+            results.append({"house": h["name"], "proposal": a, "family": None, "status": status, "reason": reason, "rule": rule, "event": ev,
+                            "strategy": it.get("strategy", "")})
+    return results, dict(stats)
+
+
+def label_season(con, year, season) -> None:
+    """Afterward, for the audit's charts only: each act's label from its words."""
+    from world.v12.labels import label_all
+    ps = rows(con, "select id, payload from storyteller_proposals where kind = 'act' and year = ? and season = ?", year, season)
+    labels = label_all([json.loads(p["payload"]).get("prose", "") for p in ps])
+    for p, l in zip(ps, labels):
+        con.execute("update storyteller_proposals set payload = json_set(payload, '$.label', ?) where id = ?", (l, p["id"]))
+
+
+def run(con, R, r: random.Random, ctx: dict) -> dict:
+    S1.install(R)
+    schema.ensure(con)
+    B.attach_houses(con, R)
+    year, season, tick = T.next_time(con)
+    clock = S1.QuietClock(con, year, season)
+    v1 = {}
+    with clock.step("economy"):
+        fed = EC.advance(con, R, year, season, tick, r)
+    with clock.step("life"):
+        log = B.Log(con, year, season)
+        died = LI.deaths(con, R, year, season, fed, fed["weather"], r)
+        wed = LI.betrothals(con, R, year, season, r)
+        wed2 = LI.everyday_marriages(con, R, year, season, r)
+        born = LI.births(con, R, year, season, fed, r)
+        grown = LI.coming_of_age(con, R, year, season, log)
+        v1["life"] = {"deaths": len(died), "death_causes": dict(Counter(d["cause"] for d in died)), "weddings": len(wed) + len(wed2),
+                      "births": len(born), "came_of_age": len(grown)}
+    with clock.step("dreams"):
+        dreams, scrubbed = S1.dream_all(con, R, year, season, r, ctx["dreams"])
+        v1["scrubbed_dreams"] = scrubbed
+    with clock.step("recall and sharing"):
+        remembered, shared = T.recall_and_share(con, R, dreams, r, year, season)
+    with clock.step("interpretations"):
+        if ctx.get("interpreter") and ctx.get("interpret_n", 0):
+            I = dict(R["interpretation"])
+            interp = T.interpret(con, {**R, "interpretation": {**I, "max_per_season": ctx["interpret_n"]}}, shared, ctx["interpreter"], clock, year, season)
+            T.record_calls(con, year, season, "interpretation", ctx["interpreter"].calls)
+            interp += S1.placeholder_readings(con, {**R, "interpretation": {**I, "max_per_season": max(0, I["max_per_season"] - ctx["interpret_n"])}},
+                                              [d for d in shared if d["id"] not in {x["dream"]["id"] for x in interp}], year, season, r)
+        else:
+            interp = S1.placeholder_readings(con, R, shared, year, season, r)
+    with clock.step("culture"):
+        held = CU.season_practices(con, R, year, season, r)
+        culture_items = CU.proposals(con, R, year, season, r)
+        v1["festivals_held"] = len(held)
+    with clock.step("drives"):
+        drives_now = S1.drives(con, R, year, season)
+    with clock.step("storyteller proposals"):
+        houses = rows(con, "select * from houses where coalesce(land_kind, '') != '' order by id")
+        from world.v1 import memory as M
+        from world.v12 import storyteller as ST
+        M.index(con)
+        mem = M.Memory(con)
+        acts = ST.propose(con, R, ctx["llm"], clock, houses, year, season, drives_now, mem)
+        T.record_calls(con, year, season, "storyteller", ctx["llm"].calls)
+        failed = {it["house"]["id"] for it in acts if it.get("act") is None}
+        fallback = []
+        from world.v1 import policy as P
+        for h in houses:
+            if h["id"] in failed:
+                for p in P.propose(con, R, h, year, season, drives_now, r):
+                    p["source"] = "policy (fallback)"
+                    fallback.append({"house": h, "raw": "", "proposal": p, "strategy": "", "source": "policy (fallback)"})
+        for it in culture_items:
+            it["proposal"]["source"] = "culture"
+        v1["proposals_by_source"] = {"storyteller": sum(1 for a in acts if a.get("act")), "policy (fallback)": len(fallback), "culture": len(culture_items)}
+    with clock.step("effect extraction and validation"):
+        results, v1["acts"] = resolve(con, R, ctx, [a for a in acts if a.get("act")], year, season, tick, r, clock)
+        T.record_calls(con, year, season, "extractor", ctx["extractor"].calls)
+        old = fallback + culture_items
+        items, refused = S1.no_couple(con, R, old, year)
+        items, refused2 = ES.apply(con, R, items, year, season, r)
+        results += ES.record_refused(con, refused + refused2, year, season, tick)
+        res = T.validate_and_record(con, R, items, year, season, tick, r)
+        v1["after"] = S1.after(con, R, items, res, year, season, r)
+        results += res
+        EF.promises_due(con, R, year, season, tick, r)
+    with clock.step("labels (audit only)"):
+        label_season(con, year, season)
+    with clock.step("promotions"):
+        v1["promoted"] = len(LI.promotions(con, R, year, season))
+        con.execute("delete from bio_queue")
+    with clock.step("factions"):
+        v1["factions"] = FA.step(con, R, year, season, r)
+        v1["faction_practices"] = len(FA.practices(con, R, year, season, tick, r))
+    with clock.step("the lovers (sealed)"):
+        from world.v1 import lovers
+        v1["clue"] = bool(lovers.step(con, R, year, season, r))
+    with clock.step("beliefs"):
+        v1["beliefs"] = B.step(con, R, year, season, r)
+    with clock.step("clients"):
+        EC.update_clients(con, R, year, season, fed, r)
+    stats = T.vital_signs(con, year, season, dreams, remembered, shared, interp, results, clock)
+    v1["flight"] = B.flight_distribution(con, R)
+    v1["factions_active"] = FA.summary(con)
+    v1["economy"] = {"weather": fed["weather"], "blights": fed["blights"], "price": fed["price"],
+                     "houses": {n: {"food": v["food"], "fed": v["fed"]} for n, v in fed["houses"].items()},
+                     "debts_open": one(con, "select count(*) n, round(coalesce(sum(amount), 0), 1) a from debts where settled_year is null")}
+    v1["principals"] = one(con, "select count(*) n from people where tier = 'principal' and alive = 1 and absent = 0")["n"]
+    stats["v1"] = v1
+    con.execute("update vital_signs set stats = ? where year = ? and season = ?", (json.dumps(stats), year, season))
+    con.commit()
+    return {"year": year, "season": season, "tick": tick, "stats": stats}

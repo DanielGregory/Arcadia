@@ -119,13 +119,13 @@ def run(db: Path, snap: Path, tag: str, minutes: float | None = None, settings: 
         src = pl.get("source", "storyteller")
         b = by_src[src]
         b["n"] += 1
-        b["families"][pl.get("family")] += 1
+        b["families"][pl.get("family") or pl.get("label")] += 1      # v1.2's acts carry a label (afterward), not a family
         b["status"][p["status"]] += 1
         b["ladder"] += bool(pl.get("ladder"))
         if pl.get("course"):
             b["course"][pl["course"]["to"]] += 1
         if p["event_id"] is not None:          # repeats are counted among acts that happened
-                b["seq"][(p["house_id"], pl.get("family"), str(pl.get("target")))].append(p["year"] * 4 + ["spring", "summer", "autumn", "winter"].index(p["season"]))
+                b["seq"][(p["house_id"], pl.get("family") or pl.get("label"), str(pl.get("target") or pl.get("target_house")))].append(p["year"] * 4 + ["spring", "summer", "autumn", "winter"].index(p["season"]))
     src_stats = {}
     for src, b in by_src.items():
         worst_key, worst = None, 0

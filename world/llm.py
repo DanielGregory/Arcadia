@@ -74,12 +74,16 @@ class Instruct:
         """Plain text. A repetition penalty above 1 (e.g. 1.12) keeps long prose from going round in circles."""
         return self._generate(system, user, max_new_tokens, repetition_penalty=repetition_penalty)
 
-    def json(self, system: str, user: str, schema: dict, max_new_tokens: int = 300):
+    def json(self, system: str, user: str, schema: dict, max_new_tokens: int = 300, compact: bool = False):
         """A reply that matches the schema (dict), or None if even the forgiving parse fails."""
         from world.tick import parse_json
         if self._tdata is None:
             self._tdata = _tokenizer_data(self.tok)
-        enforcer = TokenEnforcer(self._tdata, JsonSchemaParser(schema))
+        if compact:   # no runs of spaces and newlines: the tokens go to the content (engine v1.2's effect extractor)
+            from lmformatenforcer import CharacterLevelParserConfig
+            enforcer = TokenEnforcer(self._tdata, JsonSchemaParser(schema, config=CharacterLevelParserConfig(max_consecutive_whitespaces=1)))
+        else:
+            enforcer = TokenEnforcer(self._tdata, JsonSchemaParser(schema))
         n_prompt = None
 
         def allowed(batch_id, sent):
