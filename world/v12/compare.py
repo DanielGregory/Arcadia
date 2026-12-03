@@ -55,7 +55,7 @@ def acts(con, version):
         else:
             text = pl.get("prose", "")
             target = pl.get("target_house")
-            hostile = (pl.get("hostility") or 0) > 0
+            hostile = (pl.get("hostility") or 0) > 0.3        # clearly hostile (mild prying, +0.15, is not counted)
             fam = pl.get("label")
         out.append({"house": p["house_id"], "t": p["year"] * 4 + SEASONS.index(p["season"]), "text": text, "target": target,
                     "hostile": hostile, "happened": p["event_id"] is not None, "status": p["status"], "family": fam,

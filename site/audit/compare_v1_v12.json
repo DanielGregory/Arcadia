@@ -1,0 +1,250 @@
+{
+ "v1": {
+  "acts": 803,
+  "seasons": 41,
+  "happened": 485,
+  "distinct_groups": 301,
+  "distinct_per_100": 37.5,
+  "label_entropy_bits": 2.45,
+  "labels": [
+   [
+    "threaten",
+    410
+   ],
+   [
+    "search",
+    121
+   ],
+   [
+    "marriage",
+    70
+   ],
+   [
+    "investigate",
+    68
+   ],
+   [
+    "guard",
+    38
+   ],
+   [
+    "peace",
+    19
+   ],
+   [
+    "rumour",
+    18
+   ],
+   [
+    "travel",
+    16
+   ],
+   [
+    "duel",
+    13
+   ],
+   [
+    "accuse",
+    9
+   ],
+   [
+    "rite",
+    9
+   ],
+   [
+    "build",
+    4
+   ],
+   [
+    "violence",
+    3
+   ],
+   [
+    "law",
+    2
+   ],
+   [
+    "alliance",
+    1
+   ],
+   [
+    "confession",
+    1
+   ],
+   [
+    "bribe",
+    1
+   ]
+  ],
+  "threat_label_share": 0.511,
+  "hostile_share": 0.508,
+  "worst_repeat_8_seasons": 5,
+  "worst_repeat_example": "threaten House Theren: to pressure House Theren into revealing information about the Flight, as they are the only ones who could have",
+  "refused": [
+   [
+    "truce in force",
+    143
+   ],
+   [
+    "no one to marry",
+    44
+   ],
+   [
+    "repeat cap",
+    28
+   ],
+   [
+    "within own house",
+    23
+   ],
+   [
+    "gave up",
+    22
+   ],
+   [
+    "asserts a meaning",
+    21
+   ],
+   [
+    "aimed at own house",
+    16
+   ],
+   [
+    "cannot afford",
+    10
+   ]
+  ],
+  "minutes_per_season": 7.9,
+  "model_minutes_per_season": 7.58,
+  "deaths_by_violence": 3,
+  "sample": [
+   "threaten House Theren: to pressure House Theren into revealing information about the Flight, as they are the only ones who could have",
+   "threaten House Theren: to pressure Theren into revealing information about the Flight",
+   "threaten : House Marcellan seeks to assert their dominance and settle the score with House Severin, who they believe was,",
+   "threaten House Theren : to force a confrontation and to further expose their involvement",
+   "threaten : House Marcellan aims to pressure Soren of the Harbor, who is still under the truce with House Marcellan, to",
+   "threaten House Theren: to maintain the status quo and prevent any further challenges to their right to cut stone and build terraces",
+   "propose a marriage House Theren: House Severin hopes to form an alliance with House Theren through marriage, in exchange for their admission of",
+   "threaten : House Valerius seeks to confront Soren of the Harbor directly, to restore their honor and to hold him and the ",
+   "threaten : House Veyra seeks to assert their honor and clear their name by confronting House Theren and the Avengers of S",
+   "expose House Theren's part in the Flight House Theren: House Valerius believes that by exposing the involvement of House Theren in the Flight, they can restore their",
+   "expose House Theren: House Cassian aims to expose House Theren's involvement in the Flight, which they believe was a calculated",
+   "find out whether they sailed east House Theren: House Cassian aims to gather information about the Flight and its aftermath, as they have been denied access"
+  ]
+ },
+ "v1.2": {
+  "acts": 789,
+  "seasons": 41,
+  "happened": 508,
+  "distinct_groups": 140,
+  "distinct_per_100": 17.7,
+  "label_entropy_bits": 2.53,
+  "labels": [
+   [
+    "search",
+    405
+   ],
+   [
+    "investigate",
+    82
+   ],
+   [
+    "travel",
+    60
+   ],
+   [
+    "guard",
+    58
+   ],
+   [
+    "threaten",
+    55
+   ],
+   [
+    "accuse",
+    36
+   ],
+   [
+    "rumour",
+    34
+   ],
+   [
+    "confession",
+    18
+   ],
+   [
+    "rite",
+    12
+   ],
+   [
+    "alliance",
+    12
+   ],
+   [
+    "work",
+    9
+   ],
+   [
+    "peace",
+    4
+   ],
+   [
+    "feast",
+    1
+   ],
+   [
+    "marriage",
+    1
+   ],
+   [
+    "violence",
+    1
+   ],
+   [
+    "law",
+    1
+   ]
+  ],
+  "threat_label_share": 0.07,
+  "hostile_share": 0.198,
+  "worst_repeat_8_seasons": 3,
+  "worst_repeat_example": "Kael Veyra, the head of House Veyra, decides to send his clients to the northern and eastern regions to gather more information about Livia and Soren's possible",
+  "refused": [
+   [
+    "similar act repeated",
+    232
+   ],
+   [
+    "the quarrel must move",
+    38
+   ],
+   [
+    "no effect",
+    7
+   ],
+   [
+    "alliance in force",
+    4
+   ]
+  ],
+  "minutes_per_season": 19.06,
+  "model_minutes_per_season": 19.05,
+  "deaths_by_violence": 0,
+  "sample": [
+   "Marius Corvane, head of House Corvane, gathers his kin to discuss the Flight and its implications.",
+   "Galen Theren, the head of House Theren, will confront the townsfolk and clients to gather information about Livia and Soren's possible journey and whether they were accompanied by House Theren. It cam",
+   "p23 Quintus Severin, the heir of House Severin, meets privately with his father Aldric to discuss the Flight and Theren's role, hoping to find a way to expose them.",
+   "Silvan Solenne, the head of House Solenne, uses his connections among the townsfolk to gather more information about the Flight, hoping to learn more about the details of the escape.",
+   "rise in standing in the council by standing with the Defenders of the Open Gate and using their information to challenge the Oath of the Broken Ring's claims.",
+   "Veyra will confront the townsfolk and clients again, this time with a more direct approach, hoping to gather evidence and confront the factions that accuse Livia and Soren of the Harbor's disappearanc",
+   "Decimus Corvane, a kin of Marius, confronts the Theren household, hoping to gather evidence and expose Theren's part in the Flight, including Livia's disappearance. He is met with resistance and the T",
+   "Aldric Severin, the head of House Severin, secretly meets with his clients to gather evidence and plan a public confrontation with House Theren in the winter market hall. The clients, impressed by his",
+   "Decimus Corvane, a kin of Marius, travels to the Theren estate to confront them, but finds the Theren household unresponsive and the evidence they seek elusive. He decides to seek allies among the The",
+   "Iola Aurelian, the kin of House Aurelian, will seek to find out whether Livia and Soren sailed east, settling the old score with House There. She will also question the townsfolk and clients about the",
+   "House Severin's heir Quintus Severin, driven by his desire for honor and faith, decides to find out whether House Theren took the northern road, hoping to gather evidence and expose Theren's involveme",
+   "The townsfolk and clients, wary of House Valerius' intentions, may provide conflicting or vague information, complicating the investigation. Gaius Valerius, the head of House Valerius, will stand with"
+  ],
+  "mean_net_hostility": 0.22,
+  "friendly_share": 0.013
+ }
+}
