@@ -90,7 +90,7 @@ def resolve(con, R, ctx, items, year, season, tick, r, clock) -> tuple[list, dic
             target = EF.ref(con, x.get("target"))
             thouse = EF.house_id_of(*target) if target[0] else None
             payload["target_house"] = thouse
-            if any(re.search(pat, prose + " " + a["why"], re.I) for pat in V["meaning_patterns"]):
+            if any(re.search(pat, prose + " " + a["why"], re.I) for pat in R["v12"]["meaning_patterns"]):
                 status, reason, rule = "rejected", "the act says what something means (the hard rule)", "asserts a meaning"
             elif anachronism.find(prose):
                 status, reason, rule = "rejected", f"out of this world: {', '.join(anachronism.find(prose))}", "out of this world"
@@ -104,8 +104,20 @@ def resolve(con, R, ctx, items, year, season, tick, r, clock) -> tuple[list, dic
                     e = dict(e)
                     if e.get("subject") in (None, "none"):
                         e["subject"] = a["actor"] if a["actor"][0] == "p" else f"h{h['id']}"
+                    if e.get("type") == "move" and e.get("place") in (None, "none"):
+                        continue                              # a move with nowhere named is just how the act is told
+                    if e.get("type") == "evidence" and e.get("view") in (None, "none", ""):
+                        e["type"] = "learn"                   # bearing on the Flight, but no view named: finding things out
                     ok, why = EF.check(con, R, act, e, year, lv_rung)
                     (valid.append(ok) if ok else bad.append(f"{e.get('type')}: {why}"))
+                # consistency: an act that only gives cannot sour the other side, and one that takes or harms cannot warm it
+                gives = any(e["type"] in ("bond", "promise") or (e["type"] == "transfer" and e["from"] == h["id"]) for e in valid)
+                takes = any(e["type"] == "harm" or (e["type"] == "transfer" and e["to"] == h["id"]) or e.get("damage") for e in valid)
+                for e in valid:
+                    if e["type"] == "relation" and gives and not takes and e["amount"] < 0 or e["type"] == "relation" and takes and not gives and e["amount"] > 0:
+                        e["amount"] = -e["amount"]
+                        e["hostility"] = max(0.0, -e["amount"]) - max(0.0, e["amount"]) * 0.6
+                        e["sign_corrected"] = True
                 hostility = EF.net_hostility(valid)
                 payload.update({"effects": valid, "effects_refused": bad, "hostility": hostility, "difficulty": x.get("difficulty")})
                 no, rl, rg = LD.check(con, R, h, thouse, hostility, v, year, season, r) if valid else ("nothing in it would change the world", "no effect", 0)

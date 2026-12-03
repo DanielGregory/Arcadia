@@ -19,12 +19,22 @@ SYSTEM = (
     "spread about the object house, text what is said, amount -0.5 to 0.5), object (an object changes hands: text the "
     "object), harm (the object person is hurt: text 'injury' or 'death'), place (text what is built, or 'damaged'), "
     "promise (subject promises object something: text what, amount in seasons), standing (subject house's standing with "
-    "its own clients: amount -0.08 to 0.08). Give 1 to 3 effects per act, only what the words say would follow. "
+    "its own clients: amount -0.08 to 0.08; gathering and rallying one's own people or clients is standing), learn (subject "
+    "tries to find something out: from the object person or house, or at a place). Give 1 to 3 effects per act, only what "
+    "the words say would follow. Leave out a move unless the act names a place. "
     "difficulty: easy, moderate or hard. target: the main house or person the act is aimed at (never the actor's own house), "
-    "or none. subject is who does or gives; object is who receives or is affected. A transfer always names its resource.\n"
-    "Example. Act: \"p4 sends ten sacks of grain to House Veyra to win their friendship\" -> "
+    "or none. A transfer goes FROM subject TO object: in a gift the giver is subject; in a theft or raid the house robbed is "
+    "subject and the thief's house is object. A relation is how the OTHER house comes to feel about the acting house: "
+    "positive for kindness, negative for harm. Examples, with the acting house h2:\n"
+    "\"p4 sends ten sacks of grain to House Veyra to win their friendship\" -> "
     '{"target":"h9","difficulty":"easy","effects":[{"type":"transfer","subject":"h2","object":"h9","amount":5,"resource":"food"},'
-    '{"type":"relation","subject":"h9","object":"h2","amount":0.3}]}')
+    '{"type":"relation","subject":"h9","object":"h2","amount":0.3}]}\n'
+    "\"p4's men break into House Theren's storehouse and carry off its grain, wounding a guard\" -> "
+    '{"target":"h3","difficulty":"hard","effects":[{"type":"transfer","subject":"h3","object":"h2","amount":6,"resource":"food"},'
+    '{"type":"harm","subject":"h2","object":"p31","text":"injury","amount":0},{"type":"relation","subject":"h3","object":"h2","amount":-0.5}]}\n'
+    "\"p4 stands up in the council hall and accuses House Cassian of hiding the lovers\" -> "
+    '{"target":"h6","difficulty":"moderate","effects":[{"type":"claim","subject":"h2","object":"h6","amount":-0.4,"text":"Cassian hid the lovers"},'
+    '{"type":"relation","subject":"h6","object":"h2","amount":-0.3}]}')
 
 
 def schema(ids, places, views, n):

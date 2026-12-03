@@ -218,3 +218,7 @@ v12:   # engine v1.2: effects, not actions (world/v12/)
   pact_holds: 0.7              # a hostile act against a house under truce or alliance is refused this often
   kill_rung: 3                 # killing only at blood
   death_chance: 0.5            # a killing that works still fails to kill this often
+  # the hard rule on prose (v0's patterns were made for short fields: "by any means" and "the fate of Livia" are not
+  # meanings): an act may not say what anything MEANS
+  meaning_patterns: ["\\bomens?\\b", "\\bportents?\\b", "\\ba sign (that|of|from)\\b", "\\bthe gods (want|will|demand|wish|sent|send)",
+                     "\\bdestined\\b", "\\bprophec", "\\bcursed?\\b", "\\bblessed by\\b", "\\bwhat it means\\b", "\\bmeant to be\\b"]

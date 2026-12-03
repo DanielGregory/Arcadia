@@ -18,6 +18,9 @@ failed hostile attempt still sours the target a little: they know what was tried
   place      a place is built (costs materials) or damaged
   promise    an obligation from one house to another, due in a few seasons; kept or broken later, by the promiser's honour
   standing   a house's standing with its clients (loyalty), up or down; capped
+  learn      the acting house tries to find something out, from someone or somewhere: if it works, a person who holds a
+             private truth may let some of it slip to the actor (privately, never printed), and the house grows surer of
+             what it already believed about the Flight (a little); prying into another house sours it slightly
 
 Net hostility of an act = what it costs or harms its target (taking, harm, cold relations, hostile claims, damage) minus
 what it gives (gifts, warm relations, bonds, promises). The escalation ladder (world/v12/ladder.py) runs on it.
@@ -29,7 +32,7 @@ import json
 
 from world.db import insert, one, rows
 
-TYPES = ["transfer", "move", "relation", "bond", "evidence", "claim", "object", "harm", "place", "promise", "standing"]
+TYPES = ["transfer", "move", "relation", "bond", "evidence", "claim", "object", "harm", "place", "promise", "standing", "learn"]
 RESOURCES = ["food", "goods", "materials"]
 BONDS = ["betrothal", "alliance", "truce", "friendship", "rivalry"]
 HARMS = ["injury", "death"]
@@ -163,6 +166,10 @@ def check(con, R, act, e, year, level) -> tuple[dict | None, str | None]:
         if b is None or b == h["id"]:
             return None, "a promise within one house"
         return {**e, "to": b, "due": max(1, min(8, int(e.get("amount") or 2))), "hostility": -0.3}, None
+    if t == "learn":
+        who = o if ok == "person" and alive(ok, o) else None
+        other = house_id_of(ok, o) if o else None
+        return {**e, "from_person": who["id"] if who else None, "hostility": 0.15 if other not in (None, h["id"]) else 0.0}, None
     if t == "standing":
         hh = house_id_of(sk, s) if s else h["id"]
         d = max(-CAP["standing"], min(CAP["standing"], float(e.get("amount") or 0)))
@@ -265,6 +272,24 @@ def apply(con, R, act, effects, outcome, ev, year, season, tick, r) -> list[str]
         elif t == "promise":
             insert(con, "pacts", kind="promise", house_a=h["id"], house_b=e["to"], from_tick=tick, until_tick=tick + e["due"], event_id=ev)
             done.append(f"promise to h{e['to']}")
+        elif t == "learn":
+            if k_e < 1:
+                continue
+            if e.get("from_person") and act.get("actor_id"):
+                for m in rows(con, "select * from memories where person_id = ? and private = 1", e["from_person"]):
+                    if r.random() < 0.35:
+                        insert(con, "memories", year=year, season=season, person_id=act["actor_id"], source_type="told_by",
+                               source_id=m["source_id"], told_by=e["from_person"], text=m["text"], vividness=0.7, private=1)
+            fid = B.flight_id(con)
+            log = B.Log(con, year, season)
+            key_of = {v["text"]: k for k, v in B.views(R).items()}
+            for m in rows(con, "select p.id from people p join house_members m on m.person_id = p.id and m.left_year is null where m.house_id = ? "
+                               "and p.alive = 1 and p.absent = 0", h["id"]):
+                b = one(con, "select interpretation, confidence from beliefs where holder_id = ? and subject_type = 'event' and subject_id = ? "
+                             "order by confidence desc limit 1", m["id"], fid)
+                if b and b["interpretation"] in key_of:
+                    B.set_view(con, R, log, m["id"], key_of[b["interpretation"]], b["confidence"] + 0.03, "what the house found out", year, season, fid, ev)
+            done.append("learned")
         elif t == "standing":
             T.add_loyalty(con, e["house"], e["amount"] * k_e)
             done.append(f"standing h{e['house']} {e['amount'] * k_e:+.2f}")

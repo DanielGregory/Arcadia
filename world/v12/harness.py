@@ -85,9 +85,9 @@ def main() -> None:
         from world.v1 import writer
         writer.LLM = ctx["llm"]          # legends and descriptions of shrines, customs, festivals
     from world.llm import Instruct
-    ctx["extractor"] = Instruct(R["interpretation"]["model"], dtype="bfloat16")   # the effect extractor (and the reader)
+    ctx["extractor"] = ctx["llm"]          # the effect extractor: the storyteller's model (the 1.5B mixed up ids and signs)
     if args.interpret:
-        ctx["interpreter"] = ctx["extractor"]
+        ctx["interpreter"] = Instruct(R["interpretation"]["model"], dtype="bfloat16")
     start_year = T.next_time(con)[0]
     end_year = args.until_year if args.until_year is not None else start_year + args.years
     snap = db.with_name(db.stem + "_year1.db")
