@@ -279,7 +279,8 @@ def wash_prompts(con, candidates: int = 4, only: list[int] | None = None, varian
             if a.get("status") != "proposed" or len(a.get("face", "")) > 40:   # a face written by hand wins too
                 face = a["face"] + ", " + face.split(", ", 5)[-1]
             prompt = f"{', '.join(aged.split(', ')[:2]) if age >= 55 else aged.split(',')[0]}, {face}"
-            prompt_2 = (f"{aged.split(',')[0]}, half-length portrait, holding {prop}, {mood}, fully clothed in {clothing}; "
+            prompt_2 = (f"{aged.split(',')[0]}, close head and shoulders portrait, the face large in frame, {mood}, "
+                        f"fully clothed in {clothing}; "
                         + WASH_STYLE.format(colours=HOUSE_DRESS[p["house"]][0]))
         negative = (CARD_NEGATIVE + (", " + YOUNG_NEGATIVE if age < 40 else "") + (", " + OLD_NEGATIVE if age >= 55 else "")
                     + (", dark hair, brown hair, black hair" if age >= 65 else ""))
