@@ -43,10 +43,10 @@ SYSTEM = (
     "or 'damaged'), promise (text what, amount in seasons), standing (your house with its clients), evidence (view of the "
     "Flight), learn (only for acts that just ask questions). Prefer concrete consequences; 1 to 3 effects.\n"
     "\"why\" is the goal (\"settle the old score with House Valerius\"); \"act\" is a deed toward it, never the goal again. "
-    "Example, for House Theren (h3), actor p7: {\"actor\":\"p7\",\"why\":\"settle the old score with House Valerius\","
+    "Example, for House Theren (h3), actor p7: {{\"actor\":\"p7\",\"why\":\"settle the old score with House Valerius\","
     "\"act\":\"Corin Theren's men drive the Valerius mules off the hill road at Melissa and keep the olive oil they carry.\","
-    "\"target\":\"h2\",\"difficulty\":\"moderate\",\"effects\":[{\"type\":\"transfer\",\"subject\":\"h2\",\"object\":\"h3\","
-    "\"amount\":4,\"resource\":\"goods\"},{\"type\":\"relation\",\"subject\":\"h2\",\"object\":\"h3\",\"amount\":-0.4}]}")
+    "\"target\":\"h2\",\"difficulty\":\"moderate\",\"effects\":[{{\"type\":\"transfer\",\"subject\":\"h2\",\"object\":\"h3\","
+    "\"amount\":4,\"resource\":\"goods\"}},{{\"type\":\"relation\",\"subject\":\"h2\",\"object\":\"h3\",\"amount\":-0.4}}]}}")
 
 
 def schema(actor_ids, ids, places, views, n):
