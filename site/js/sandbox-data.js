@@ -25,6 +25,8 @@ export async function table(name, query = "select=*") {
 }
 
 export const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+import { locate } from "./locations.js";
+
 const SEASONS = ["spring", "summer", "autumn", "winter"];
 const cap = s => (s ? s[0].toUpperCase() + s.slice(1) : "");
 
@@ -83,6 +85,9 @@ export function makeWorld(T) {
   W.nowLabel = () => `${cap(W.now.season)}, year ${W.now.year}`;
   W.seasonOrder = s => SEASONS.indexOf(s);
   W.personName = id => P.get(id)?.name || "someone";
+  // where someone is this season (site/js/locations.js: an act, else their routine place, else home)
+  let located = null;
+  W.where = id => (located ||= locate(W)).get(Number(id)) || null;
 
   // a crest (placeholder): a shield in the house's colour with its initial and a band by its kind of land
   W.crest = (h, size = 44) => {
@@ -130,7 +135,7 @@ function natureHtml(p, W) {
 // One person, in full: portrait, house, family links, patron, recent actions, public beliefs, dream gallery.
 // Shared by the Codex entry and the 3D island's character panel (same words, same data).
 export function personHtml(W, p, { codexLink = true, maxDreams = 12 } = {}) {
-  const h = W.house(p.house_id), place = W.place(p.place_id), age = W.age(p);
+  const h = W.house(p.house_id), place = W.where(p.id)?.now || W.place(p.place_id), age = W.age(p);
   const fam = W.family(p.id), patron = W.patron(p);
   const link = q => `<a href="${W.codexLink(q)}" data-person="${q.id}">${esc(q.name)}</a>`;
   // spouses first, then parents and children; "kin" only for those not already named

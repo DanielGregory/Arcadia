@@ -69,6 +69,20 @@
   #sbPanel .dream-card figcaption { padding: 6px 9px; font-style: italic; font-size: 13px; }
   #sbPanel .dream-card small { display: block; font-style: normal; color: var(--muted); font-size: 11px; }
   @media (max-width: 520px) { #sbPanel { top: auto; bottom: 70px; max-height: 62vh; } }
+  #sbPeople { position: fixed; top: max(44px, calc(env(safe-area-inset-top) + 36px)); left: 16px; width: min(300px, calc(100vw - 32px)); z-index: 6;
+              background: var(--glass); border: 1px solid var(--line); border-radius: 12px; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+  #sbPeople .toggle { font: inherit; color: var(--ink); background: none; border: 0; padding: 8px 12px; cursor: pointer; width: 100%; text-align: left;
+                      letter-spacing: .12em; text-transform: uppercase; font-size: 11px; }
+  #sbPeople .body { padding: 0 8px 8px; }
+  #sbPeople input { width: 100%; box-sizing: border-box; font: inherit; color: var(--ink); background: rgba(0,0,0,.3); border: 1px solid var(--line);
+                    border-radius: 8px; padding: 7px 9px; }
+  #sbPeople ul { list-style: none; margin: 6px 0 0; padding: 0; max-height: min(52vh, 420px); overflow: auto; }
+  #sbPeople li button { font: inherit; color: var(--ink); background: none; border: 0; padding: 5px 6px; width: 100%; text-align: left; cursor: pointer; border-radius: 6px; }
+  #sbPeople li button:hover, #sbPeople li button:focus-visible { background: rgba(246, 234, 210, .12); }
+  #sbPeople li i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 7px; }
+  #sbPeople li small { display: block; margin-left: 16px; color: var(--muted); font-size: 11px; }
+  #sbPeople li.none { color: var(--muted); padding: 6px; font-style: italic; }
+  @media (max-width: 520px) { #sbPeople { width: calc(100vw - 32px); } #sbPeople ul { max-height: 34vh; } }
   noscript, .fallback { position: fixed; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; }
 </style>
 </head>

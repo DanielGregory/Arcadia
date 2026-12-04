@@ -30,6 +30,25 @@ from world.v1.harness import chronicles, fork_file, seed_from_fork  # noqa: E402
 
 
 
+def seed_from_bundle(con, path: Path) -> int:
+    """The seed people's traits, looks and bios (world/v12/seed_bundle.py made it from the v0 timeline; no sealed facts)."""
+    import json as _j
+    n = 0
+    for name, p in _j.loads(path.read_text()).items():
+        n += con.execute("update people set traits = ?, appearance = ?, bio = ?, bio_status = ?, sex = ?, portrait = ?, portrait_ref = ? "
+                         "where name = ? and year = 0", (p.get("traits"), p.get("appearance"), p.get("bio"), p.get("bio_status"), p.get("sex"),
+                                                         p.get("portrait"), p.get("portrait_ref"), name)).rowcount
+    from world.backfill_people import do_traits
+    from world.traits import derive
+    do_traits(con)
+    for pid, t in con.execute("select id, traits from people where traits is not null").fetchall():
+        d = derive(_j.loads(t))
+        con.execute("update people set openness = ?, caution = ?, warmth = ?, pride = ?, piety = ?, dream_temperament = ? where id = ?",
+                    (d["openness"], d["caution"], d["warmth"], d["pride"], d["piety"], d["dream_temperament"], pid))
+    con.commit()
+    return n
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--years", type=int, default=30)
@@ -37,7 +56,10 @@ def main() -> None:
     ap.add_argument("--db", default="data/world/v1/harness.db")
     ap.add_argument("--fresh", action="store_true", help="start from the seed (genesis), replacing the harness world")
     ap.add_argument("--seed", type=int, default=1717)
-    ap.add_argument("--llm", choices=["none", "3B", "1.5B"], default="none", help="the storyteller model for a sample of houses")
+    ap.add_argument("--llm", choices=["none", "3B", "1.5B", "7B"], default="none", help="the storyteller model (7B: 4-bit, on a GPU)")
+    ap.add_argument("--device", default=None, help="cuda on a GPU (Kaggle's T4); default the CPU")
+    ap.add_argument("--seed_bundle", default="", help="the seed people's traits, looks and bios as JSON (no sealed facts), instead of the v0 fork")
+    ap.add_argument("--data", default="data/world/v1", help="where the dream corpus and word lists are")
     ap.add_argument("--llm_houses", type=int, default=1, help="houses asked of the model each season (the rest: the policy)")
     ap.add_argument("--interpret", type=int, default=0, help="dreams read by the 1.5B model each season (the rest: placeholders)")
     ap.add_argument("--llm_every", type=int, default=1, help="ask the storyteller model every Nth season only")
@@ -72,22 +94,27 @@ def main() -> None:
         G.create = lambda path=db: W.create(db)
         genesis(args.seed)
         con = connect(db)
-        n = seed_from_fork(con, fork_file(root))
+        if args.seed_bundle:      # Kaggle: the people's records only; genesis drew its own sealed truth
+            n = seed_from_bundle(con, Path(args.seed_bundle))
+        else:
+            n = seed_from_fork(con, fork_file(root))
         print(f"seeded {n} people from the v0 timeline's records", flush=True)
     con = connect(db)
     schema.ensure(con)
-    ctx = {"dreams": S.PlaceholderDreams(root / "data/world/v1/dream_corpus.json"), "llm_houses": args.llm_houses,
+    ctx = {"dreams": S.PlaceholderDreams(root / args.data / "dream_corpus.json"), "llm_houses": args.llm_houses,
            "interpret_n": args.interpret}
     if args.llm != "none":
         from world.llm import Instruct
-        model = {"3B": "Qwen/Qwen2.5-3B-Instruct", "1.5B": "Qwen/Qwen2.5-1.5B-Instruct"}[args.llm]
-        ctx["llm"] = Instruct(model, dtype="bfloat16")
+        model = {"3B": "Qwen/Qwen2.5-3B-Instruct", "1.5B": "Qwen/Qwen2.5-1.5B-Instruct", "7B": "Qwen/Qwen2.5-7B-Instruct"}[args.llm]
+        dt = "float16" if args.device else "bfloat16"
+        ctx["llm"] = Instruct(model, dtype=dt, device=args.device, load_4bit=(args.llm == "7B"))
+        print(f"storyteller {model}{' (4-bit)' if args.llm == '7B' else ''} loaded in {ctx['llm'].load_seconds:.0f} s on {args.device or 'cpu'}", flush=True)
         from world.v1 import writer
         writer.LLM = ctx["llm"]          # legends and descriptions of shrines, customs, festivals
     from world.llm import Instruct
     ctx["extractor"] = ctx["llm"]          # the effect extractor: the storyteller's model (the 1.5B mixed up ids and signs)
     if args.interpret:
-        ctx["interpreter"] = Instruct(R["interpretation"]["model"], dtype="bfloat16")
+        ctx["interpreter"] = Instruct(R["interpretation"]["model"], dtype="float16" if args.device else "bfloat16", device=args.device)
     start_year = T.next_time(con)[0]
     end_year = args.until_year if args.until_year is not None else start_year + args.years
     snap = db.with_name(db.stem + "_year1.db")
@@ -131,7 +158,8 @@ def main() -> None:
     if args.audit:
         from world.v1 import audit_v1
         audit_v1.run(db, snap, args.tag or f"{args.years}y", minutes=round((time.time() - t0) / 60, 1),
-                     settings={"llm": args.llm, "llm_houses": args.llm_houses, "interpret": args.interpret, "seed": args.seed})
+                     settings={"llm": args.llm, "llm_houses": args.llm_houses, "interpret": args.interpret, "seed": args.seed,
+                               "device": args.device or "cpu"})
 
 
 if __name__ == "__main__":

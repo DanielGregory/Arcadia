@@ -75,7 +75,7 @@ def resolve(con, R, ctx, items, year, season, tick, r, clock) -> tuple[list, dic
     V = R["validation"]
     stats = Counter()
     results = []
-    acted = set()
+    acted = ctx.setdefault("_acted", set())     # across both passes of the season: each person acts once
     drives_now = {}
     for d in rows(con, "select person_id, text from drives where year = ? and season = ?", year, season):
         drives_now.setdefault(d["person_id"], []).append(d["text"])
@@ -87,14 +87,17 @@ def resolve(con, R, ctx, items, year, season, tick, r, clock) -> tuple[list, dic
         acts = [it for it in its if it.get("act")]
         if not acts:
             continue
-        from world.v12.extract import extract
-        ext = extract(con, R, ctx["extractor"], clock, h, acts, acts[0]["ids"], acts[0]["ids"][2])
+        if all(it.get("extracted") for it in acts):      # effects came with the acts (one call): no extractor
+            ext = [it["extracted"] for it in acts]
+        else:
+            from world.v12.extract import extract
+            ext = extract(con, R, ctx["extractor"], clock, h, acts, acts[0]["ids"], acts[0]["ids"][2])
         vecs = embed([a["act"]["prose"] for a in acts])
         for it, x, v in zip(acts, ext, vecs):
             a = it["act"]
             prose = a["prose"]
             payload = {"source": it.get("source", "storyteller"), "actor": a["actor"], "prose": prose, "why": a["why"], "strategy": it.get("strategy", ""),
-                       "extracted": x}
+                       "extracted": x, "raw_act": a.get("raw"), "repairs": a.get("repairs"), "second_try": it.get("second_try", False)}
             status = reason = rule = ev = None
             actor, key, why_not = _actor(con, R, h, a["actor"], year, acted)
             target = EF.ref(con, x.get("target"))
@@ -129,8 +132,15 @@ def resolve(con, R, ctx, items, year, season, tick, r, clock) -> tuple[list, dic
                         e["hostility"] = max(0.0, -e["amount"]) - max(0.0, e["amount"]) * 0.6
                         e["sign_corrected"] = True
                 hostility = EF.net_hostility(valid)
-                payload.update({"effects": valid, "effects_refused": bad, "hostility": hostility, "difficulty": x.get("difficulty")})
-                no, rl, rg = LD.check(con, R, h, thouse, hostility, v, year, season, r) if valid else ("nothing in it would change the world", "no effect", 0)
+                inquiry = bool(valid) and all(e["type"] in ("learn", "move") for e in valid)
+                payload.update({"effects": valid, "effects_refused": bad, "hostility": hostility, "difficulty": x.get("difficulty"), "inquiry": inquiry})
+                from world.v12.storyteller import inquiry_this_year
+                if inquiry and (inquiry_this_year(con, h["id"], year) or h["id"] in ctx.setdefault("_inquired", set())):
+                    no, rl, rg = "your house has already made its inquiry this year: do something", "one inquiry a year", 0
+                else:
+                    no, rl, rg = LD.check(con, R, h, thouse, hostility, v, year, season, r) if valid else ("nothing in it would change the world", "no effect", 0)
+                    if not no and inquiry:
+                        ctx["_inquired"].add(h["id"])
                 payload["rung"] = rg
                 if no:
                     status, reason, rule = "rejected", no, rl
@@ -241,7 +251,20 @@ def run(con, R, r: random.Random, ctx: dict) -> dict:
             it["proposal"]["source"] = "culture"
         v1["proposals_by_source"] = {"storyteller": sum(1 for a in acts if a.get("act")), "policy (fallback)": len(fallback), "culture": len(culture_items)}
     with clock.step("effect extraction and validation"):
+        ctx["_inquired"], ctx["_acted"] = set(), set()
         results, v1["acts"] = resolve(con, R, ctx, [a for a in acts if a.get("act")], year, season, tick, r, clock)
+        if R["v12"].get("ask_again"):      # refused acts: one more try this season, told why
+            again = []
+            for h in houses:
+                ref = rows(con, "select wording, reason from storyteller_proposals where house_id = ? and year = ? and season = ? and kind = 'act' "
+                                "and status = 'rejected' and rule_broken not in ('actor')", h["id"], year, season)
+                built = next((a.get("built") for a in acts if a["house"]["id"] == h["id"] and a.get("built")), None)
+                if ref and built:
+                    again += ST.ask_again(con, R, ctx["llm"], clock, h, built, [(x["wording"] or "", x["reason"] or "") for x in ref][:2])
+            T.record_calls(con, year, season, "storyteller", ctx["llm"].calls)
+            res2, st2 = resolve(con, R, ctx, [a for a in again if a.get("act")], year, season, tick, r, clock)
+            results += res2
+            v1["acts_second_try"] = st2
         T.record_calls(con, year, season, "extractor", ctx["extractor"].calls)
         old = fallback + culture_items
         items, refused = S1.no_couple(con, R, old, year)

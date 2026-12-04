@@ -90,15 +90,15 @@ def worst_repeat(A, vecs, thr=0.82):
     return worst, ex
 
 
-def run(v1db: Path, v12db: Path) -> dict:
+def run(v1db: Path, v12db: Path, labels=("v1", "v1.2"), kinds=("v1", "v12"), name="v1_v12") -> dict:
     from engine.memory.embed import embed
     from world.v12.labels import label_all
     out = {}
-    for ver, db in (("v1", v1db), ("v1.2", v12db)):
+    for ver, db, kind in ((labels[0], v1db, kinds[0]), (labels[1], v12db, kinds[1])):
         con = ro(db)
-        A = acts(con, "v1" if ver == "v1" else "v12")
+        A = acts(con, kind)
         vecs = embed([a["text"] for a in A]) if A else np.zeros((0, 384))
-        labels = label_all([a["text"] for a in A])          # the same label prototypes for both
+        labs = label_all([a["text"] for a in A])          # the same label prototypes for both
         seasons = con.execute("select count(*) from vital_signs").fetchone()[0]
         rt = {r["step"]: r["s"] for r in con.execute("select step, sum(seconds) s from runtimes group by 1")}
         total = sum(rt.values())
@@ -107,8 +107,8 @@ def run(v1db: Path, v12db: Path) -> dict:
         out[ver] = {
             "acts": len(A), "seasons": seasons, "happened": sum(a["happened"] for a in A),
             "distinct_groups": clusters(list(vecs)), "distinct_per_100": round(100 * clusters(list(vecs)) / max(1, len(A)), 1),
-            "label_entropy_bits": entropy(Counter(labels)), "labels": Counter(labels).most_common(),
-            "threat_label_share": round(sum(l == "threaten" for l in labels) / max(1, len(A)), 3),
+            "label_entropy_bits": entropy(Counter(labs)), "labels": Counter(labs).most_common(),
+            "threat_label_share": round(sum(l == "threaten" for l in labs) / max(1, len(A)), 3),
             "hostile_share": round(sum(a["hostile"] for a in A) / max(1, len(A)), 3),
             "worst_repeat_8_seasons": w, "worst_repeat_example": ex[:160],
             "refused": Counter(a["rule"] for a in A if a["rule"]).most_common(8),
@@ -117,16 +117,23 @@ def run(v1db: Path, v12db: Path) -> dict:
                                               "or cause_of_death like '%duel%'").fetchone()[0],
             "sample": [a["text"][:200] for a in A[:: max(1, len(A) // 12)]][:12],
         }
-        if ver == "v1.2":
+        effects = Counter()
+        for p in con.execute("select payload from storyteller_proposals where kind = 'act' and event_id is not null"):
+            for e in json.loads(p["payload"]).get("effects") or []:
+                effects[e.get("type")] += 1
+        out[ver]["effect_mix"] = effects.most_common()
+        out[ver]["second_tries"] = con.execute("select count(*) from storyteller_proposals where payload like '%\"second_try\": true%'").fetchone()[0]
+        out[ver]["repaired"] = con.execute("select count(*) from storyteller_proposals where payload like '%\"repairs\": [\"%'").fetchone()[0]
+        if kind == "v12":
             hs = [a["hostility"] for a in A if a["hostility"] is not None]
             out[ver]["mean_net_hostility"] = round(sum(hs) / max(1, len(hs)), 2)
             out[ver]["friendly_share"] = round(sum(1 for x in hs if x < 0) / max(1, len(A)), 3)
-    (ROOT / "site/audit/compare_v1_v12.json").write_text(json.dumps(out, indent=1, default=str))
-    L = ["# Engine v1 vs v1.2: 10 years with the full storyteller", "",
+    (ROOT / f"site/audit/compare_{name}.json").write_text(json.dumps(out, indent=1, default=str))
+    L = [f"# {labels[0]} vs {labels[1]}: the full storyteller", "",
          "*`world/v12/compare.py`, read-only. Only the storyteller's own acts. Labels come from the same prototypes for both "
          "(world/v12/labels.py), assigned afterward; v1.2's storyteller never saw a category.*", "",
-         "| | v1 (labelled actions) | v1.2 (prose acts, effects) |", "|---|---:|---:|"]
-    a, b = out["v1"], out["v1.2"]
+         f"| | {labels[0]} | {labels[1]} |", "|---|---:|---:|"]
+    a, b = out[labels[0]], out[labels[1]]
     rows_ = [("Storyteller acts", "acts"), ("…that happened", "happened"), ("Distinct acts (embedding groups)", "distinct_groups"),
              ("Distinct per 100 acts", "distinct_per_100"), ("Spread of labels (bits)", "label_entropy_bits"),
              ("Worst repeat: alike acts, one house at one target, 8 seasons", "worst_repeat_8_seasons"),
@@ -137,20 +144,28 @@ def run(v1db: Path, v12db: Path) -> dict:
         fa, fb = a.get(k), b.get(k)
         f = (lambda x: f"{x:.0%}") if k.endswith("share") else str
         L.append(f"| {label} | {f(fa)} | {f(fb)} |")
-    L += ["", f"v1.2: mean net hostility of an act {b.get('mean_net_hostility')}; friendly acts {b.get('friendly_share', 0):.0%}.", "",
-          "**Labels (afterward):**", "", f"- v1: " + ", ".join(f"{k} {n}" for k, n in a["labels"][:12]),
-          f"- v1.2: " + ", ".join(f"{k} {n}" for k, n in b["labels"][:12]), "",
-          "**Refused, and why:**", "", f"- v1: {a['refused']}", f"- v1.2: {b['refused']}", "",
-          f"**Worst repeat.** v1: \"{a['worst_repeat_example']}\". v1.2: \"{b['worst_repeat_example']}\".", "",
-          "**A sample of v1.2's acts, verbatim:**", ""] + [f"- {s}" for s in b["sample"]]
-    (ROOT / "docs/compare_v1_v12.md").write_text("\n".join(L) + "\n")
-    print("wrote docs/compare_v1_v12.md")
+    L += ["", f"{labels[1]}: mean net hostility of an act {b.get('mean_net_hostility')}; friendly acts {b.get('friendly_share', 0):.0%}.",
+          f"Effect mix (effects of acts that happened): {labels[0]}: {a['effect_mix']}; {labels[1]}: {b['effect_mix']}.",
+          f"Second tries after a refusal: {a['second_tries']} / {b['second_tries']}; acts repaired (ids to names, outcomes cut): {a['repaired']} / {b['repaired']}.", "",
+          "**Labels (afterward):**", "", f"- {labels[0]}: " + ", ".join(f"{k} {n}" for k, n in a["labels"][:12]),
+          f"- {labels[1]}: " + ", ".join(f"{k} {n}" for k, n in b["labels"][:12]), "",
+          "**Refused, and why:**", "", f"- {labels[0]}: {a['refused']}", f"- {labels[1]}: {b['refused']}", "",
+          f"**Worst repeat.** {labels[0]}: \"{a['worst_repeat_example']}\". {labels[1]}: \"{b['worst_repeat_example']}\".", "",
+          f"**A sample of {labels[0]}'s acts, verbatim:**", ""] + [f"- {s}" for s in a["sample"]] + [
+          "", f"**A sample of {labels[1]}'s acts, verbatim:**", ""] + [f"- {s}" for s in b["sample"]]
+    (ROOT / f"docs/compare_{name}.md").write_text("\n".join(L) + "\n")
+    print(f"wrote docs/compare_{name}.md")
     return out
 
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("--v1", default="data/world/v1/full10_merged.db")
-    ap.add_argument("--v12", default="data/world/v12/full10_merged.db")
+    ap.add_argument("--a", "--v1", dest="a", default="data/world/v1/full10_merged.db")
+    ap.add_argument("--b", "--v12", dest="b", default="data/world/v12/full10_merged.db")
+    ap.add_argument("--a_label", default="v1")
+    ap.add_argument("--b_label", default="v1.2")
+    ap.add_argument("--a_kind", default="v1")
+    ap.add_argument("--b_kind", default="v12")
+    ap.add_argument("--name", default="v1_v12")
     a = ap.parse_args()
-    run(ROOT / a.v1, ROOT / a.v12)
+    run(ROOT / a.a, ROOT / a.b, (a.a_label, a.b_label), (a.a_kind, a.b_kind), a.name)

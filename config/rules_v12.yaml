@@ -222,3 +222,5 @@ v12:   # engine v1.2: effects, not actions (world/v12/)
   # meanings): an act may not say what anything MEANS
   meaning_patterns: ["\\bomens?\\b", "\\bportents?\\b", "\\ba sign (that|of|from)\\b", "\\bthe gods (want|will|demand|wish|sent|send)",
                      "\\bdestined\\b", "\\bprophec", "\\bcursed?\\b", "\\bblessed by\\b", "\\bwhat it means\\b", "\\bmeant to be\\b"]
+  ask_again: true               # refused acts: one more try in the same season, told why
+  max_new_tokens: 520           # acts and their effects in one reply

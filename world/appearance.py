@@ -66,6 +66,98 @@ ROLE_MARKS = {"Cassian": "stone-cut scars across the knuckles", "Veyra": "a weat
               "Theren": "sun-browned forearms", "Damaris": "hands that smell of rosemary and myrrh"}
 
 
+# --- the face, feature by feature (PROPOSED) ---------------------------------------------------------------------
+# One phrase per person ("a square jaw") left most faces to the painting model's default face, so many read alike.
+# Each person now gets one of each feature below, by a seeded pick on their name; a child takes one or two
+# features after a parent (family resemblance runs only along a lineage), and the rest are their own.
+# Skin runs across the Mediterranean range, light to dark, and a child's skin is a parent's, a step either way.
+FACE_SHAPE = ["a long narrow face", "a broad square face", "a round full face", "a heart-shaped face with a pointed chin",
+              "a gaunt angular face with hollow cheeks", "an oval face", "a wide flat face with high cheekbones",
+              "a heavy rectangular face", "a small sharp-featured face"]
+NOSE = ["a straight Grecian nose", "a strong hooked nose", "a broad flat nose", "a short snub nose", "a long thin nose",
+        "a fleshy bulbous nose", "an aquiline beak of a nose", "a small upturned nose", "a wide nose with flared nostrils"]
+JAW = ["a heavy square jaw", "a narrow pointed chin", "a soft rounded jaw", "a cleft chin", "a weak receding chin",
+       "a jutting chin", "a sharp angular jawline", "a double chin", "a long lantern jaw"]
+BROW = ["thick straight brows", "heavy brows nearly meeting", "thin arched brows", "a low heavy brow ridge",
+        "sparse faint brows", "bushy wild brows", "high surprised brows", "brows drawn in a permanent frown"]
+LIPS = ["full lips", "thin tight lips", "a wide mouth", "a small pursed mouth", "a downturned mouth",
+        "a prominent upper lip", "a crooked half-smile", "a heavy lower lip"]
+EYE_SHAPE = ["deep-set", "wide-set", "close-set", "heavy-lidded", "large round", "narrow hooded", "almond-shaped",
+             "slightly protruding", "small bright"]
+SKIN_RANGE = ["fair and freckled", "pale olive", "light olive", "olive", "warm olive", "deep olive", "tan",
+              "golden brown", "warm brown", "deep brown"]
+HAIR_TEXTURE = ["straight", "wavy", "tightly curled", "coarse and springy", "fine and thin", "thick and glossy"]
+FACIAL_HAIR = ["clean-shaven", "dark stubble", "a short neat beard", "a full curly beard", "a long forked beard",
+               "a heavy moustache and shaven chin", "a pointed goatee", "thick sideburns, shaven chin"]
+FACE_MARKS = ["pockmarked cheeks", "a scar across the chin", "a birthmark at the temple", "a broken front tooth",
+              "heavy freckles", "a drooping eyelid", "a notched ear", "a mole above the lip", "a white scar through one brow",
+              "ruddy wind-chapped cheeks", "none", "none", "none"]
+INHERITED = ["face_shape", "nose", "jaw", "brow", "lips", "eye_shape"]   # what a child may take after a parent
+
+
+def features(name: str, sex: str, parent: dict | None = None) -> dict:
+    """The face, one feature each, seeded on the name; with a parent's features, one or two of them carry over."""
+    f = {"face_shape": pick(FACE_SHAPE, name, "f-shape"), "nose": pick(NOSE, name, "f-nose"), "jaw": pick(JAW, name, "f-jaw"),
+         "brow": pick(BROW, name, "f-brow"), "lips": pick(LIPS, name, "f-lips"), "eye_shape": pick(EYE_SHAPE, name, "f-eyes"),
+         "skin": pick(SKIN_RANGE, name, "f-skin"), "hair_texture": pick(HAIR_TEXTURE, name, "f-hair"),
+         "face_mark": pick(FACE_MARKS, name, "f-mark")}
+    if sex == "m":
+        f["facial_hair"] = pick(FACIAL_HAIR, name, "f-beard")
+    if parent:
+        n = 1 + pick([0, 1], name, "f-n")
+        first = INHERITED.index(pick(INHERITED, name, "f-from"))
+        taken = [INHERITED[(first + 2 * i) % len(INHERITED)] for i in range(n)]
+        for k in taken:
+            if parent.get(k):
+                f[k] = parent[k]
+        f["takes_after_parent"] = taken
+        if parent.get("skin") in SKIN_RANGE:   # skin: the parent's, or a step lighter or darker
+            i = SKIN_RANGE.index(parent["skin"]) + pick([-1, 0, 0, 1], name, "f-skin-step")
+            f["skin"] = SKIN_RANGE[max(0, min(len(SKIN_RANGE) - 1, i))]
+        if parent.get("hair_texture"):
+            f["hair_texture"] = parent["hair_texture"]
+        if f["face_mark"] == parent.get("face_mark") and f["face_mark"] != "none":   # marks are not inherited
+            f["face_mark"] = FACE_MARKS[(FACE_MARKS.index(f["face_mark"]) + 1) % len(FACE_MARKS)]
+    return f
+
+
+def all_features(con, have: dict | None = None) -> dict[int, dict]:
+    """Everyone's features, eldest first so parents come before children. A person whose appearance.yaml entry
+    already has `features` (edited by hand) keeps them, and their children inherit from those."""
+    have = have if have is not None else load_yaml()
+    people = rows(con, "select id, name, born_year from people order by born_year, id")
+    parents = {}
+    for l in rows(con, "select parent_id, child_id from lineage"):
+        parents.setdefault(l["child_id"], l["parent_id"])
+    by_name = {}
+    for k, v in have.items():
+        by_name[k] = v
+    out = {}
+    for p in people:
+        rec = by_name.get(p["name"]) or by_name.get(f"{p['name']} (p{p['id']})") or {}
+        sex = rec.get("sex") or sex_of(p["name"])
+        out[p["id"]] = rec.get("features") or features(p["name"], sex, out.get(parents.get(p["id"])))
+    return out
+
+
+def face_words(f: dict, sex: str, age: int, eyes: str, hair: str, natural: str | None = None) -> str:
+    """The face as a prompt: shape, nose, jaw, brow, mouth, eyes, skin, hair, beard and one mark. The hair's colour
+    follows their age now (the record's hair may describe them years younger)."""
+    nat = natural or hair.split(",")[0].replace(" going grey", "")
+    hair_col = "white" if age >= 65 else f"grey-streaked {nat}" if age >= 50 else nat
+    beard = f.get("facial_hair") if sex == "m" and age >= 18 else None
+    if beard and age >= 60 and beard != "clean-shaven":
+        beard = beard.replace("dark ", "") + " gone grey"
+    skin = f"skin {f['skin']}" if "," in f["skin"] else f"{f['skin']} skin"
+    parts = [f["face_shape"], f["nose"], f["jaw"], f["brow"], f["lips"], f"{f['eye_shape']} {eyes} eyes",
+             skin, f"{f['hair_texture']} {hair_col} hair"]
+    if beard:
+        parts.append(beard)
+    if f.get("face_mark") and f["face_mark"] != "none":
+        parts.append(f["face_mark"])
+    return ", ".join(parts)
+
+
 def pick(seq, key: str, salt: str):
     return seq[int(hashlib.sha1((key + salt).encode()).hexdigest(), 16) % len(seq)]
 
@@ -164,5 +256,26 @@ def load() -> None:
     print(f"{n} descriptions on their people's records")
 
 
+def write_features() -> None:
+    """Add `features` to every appearance.yaml entry that lacks one (drafts, to edit like the rest)."""
+    con = connect()
+    have = load_yaml()
+    F = all_features(con, have)
+    ids = {r["name"]: r["id"] for r in rows(con, "select id, name from people")}
+    import re
+    n = 0
+    for key, rec in have.items():
+        m = re.search(r"\(p(\d+)\)$", key)
+        pid = int(m.group(1)) if m else ids.get(key)
+        if pid in F and not rec.get("features"):
+            rec["features"] = {k: v for k, v in F[pid].items() if k != "takes_after_parent"}
+            if F[pid].get("takes_after_parent"):
+                rec["features"]["takes_after_parent"] = F[pid]["takes_after_parent"]
+            n += 1
+    head = PATH.read_text(encoding="utf-8").split("\n\n", 1)[0] + "\n# features: the face, feature by feature (world/appearance.py: features); a child takes one or two after a parent.\n\n"
+    PATH.write_text(head + yaml.safe_dump(have, sort_keys=False, allow_unicode=True, width=120), encoding="utf-8")
+    print(f"features drafted for {n} people")
+
+
 if __name__ == "__main__":
-    {"draft": draft, "load": load}[sys.argv[1]]()
+    {"draft": draft, "load": load, "features": write_features}[sys.argv[1]]()

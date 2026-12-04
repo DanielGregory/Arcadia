@@ -5,8 +5,12 @@
 //
 //   estates   each house's land: a coloured ring draped on the ground, and its name. The positions
 //             are PROPOSED (world/placements.py), so every estate label says so.
-//   lanterns  one per person who is on the island, at the place the engine says they are now,
-//             in their house's colour. Tap one: name, house, latest dream, beliefs about the Flight.
+//   lanterns  one per person who is on the island, at where they are now (site/js/locations.js: an act this
+//             season, else their routine place for the season by role and house, else home), in their
+//             house's colour. Tap one: the character panel, with their home, routine and where they are now.
+//   paths     whoever moved since last season: a dotted line on the ground from where they were to where they
+//             are, with a spark running along it.
+//   people    a searchable list of everyone on the island (top left): pick a name to fly to their lantern.
 //   season    the engine's current season sets the light (a pale spring sun, a hard summer one, a
 //             low amber autumn, a grey winter) and the colour of the leaves and grass.
 //   events    what happened this season, where it happened: guards with torches at a gate, a
@@ -142,24 +146,58 @@ export function makeSandbox(data, { onFly } = {}) {
                   pick: () => showHouse(h) });
   }
 
-  // lanterns: everyone on the island, at their place (a little scatter so a household isn't one dot)
-  const present = people.filter(p => !p.absent && p.alive && p.place_id != null && placeById.get(p.place_id)?.x != null);
+  // lanterns: everyone on the island, at where the location model puts them now (a little scatter, so a
+  // household or a crowd at the market isn't one dot)
+  const where = new Map(people.map(p => [p.id, W.where(p.id)]).filter(x => x[1]));
+  const present = people.filter(p => where.has(p.id));
   const atPlace = new Map();
   const pos = [], col = [], lit = [];
   const c = new THREE.Color();
+  const spot = (pl, k, id) => {   // the k-th person at a place: a sunflower spiral round it
+    const city = Math.hypot(pl.x, pl.z) < 400;                  // inside Corva everything is close together
+    const a = k * 2.399 + hash(id) * 0.6, rr = (city ? 2.2 : 9) * Math.sqrt(k + 0.5);
+    const x = pl.x + Math.cos(a) * rr, z = pl.z + Math.sin(a) * rr;
+    return new THREE.Vector3(x, Math.max(heightAt(x, z), 0.5) + 2.4, z);
+  };
   for (const p of present) {
-    const pl = placeById.get(p.place_id);
+    const pl = where.get(p.id).now;
     const k = atPlace.get(pl.id) || 0;
     atPlace.set(pl.id, k + 1);
-    const city = Math.hypot(pl.x, pl.z) < 400;                  // inside Corva everything is close together
-    const a = k * 2.399 + hash(p.id) * 0.6, rr = (city ? 2.2 : 9) * Math.sqrt(k + 0.5);
-    const x = pl.x + Math.cos(a) * rr, z = pl.z + Math.sin(a) * rr;
-    const y = Math.max(heightAt(x, z), 0.5) + 2.4;
-    pos.push(x, y, z);
+    const at = spot(pl, k, p.id);
+    pos.push(at.x, at.y, at.z);
     c.set(color(p.house_id));
     col.push(c.r, c.g, c.b);
-    lit.push({ p, v: new THREE.Vector3(x, y, z) });
+    lit.push({ p, v: at });
   }
+  const litById = new Map(lit.map(l => [l.p.id, l]));
+
+  // travel paths: from last season's place to this season's, for whoever moved; draped on the ground
+  const paths = [];
+  const fromCount = new Map();
+  for (const l of lit) {
+    const w = where.get(l.p.id);
+    if (!w.moved) continue;
+    const k = fromCount.get(w.prev.id) || 0;
+    fromCount.set(w.prev.id, k + 1);
+    const a = spot(w.prev, k, l.p.id), b = l.v;
+    const n = Math.max(12, Math.min(160, Math.round(a.distanceTo(b) / 12))), pts = [];
+    for (let i = 0; i <= n; i++) {
+      const t = i / n, x = a.x + (b.x - a.x) * t, z = a.z + (b.z - a.z) * t;
+      pts.push(new THREE.Vector3(x, Math.max(heightAt(x, z), 0.3) + 1.6 + Math.sin(t * Math.PI) * Math.min(30, n * 0.4), z));
+    }
+    const g = new THREE.BufferGeometry().setFromPoints(pts);
+    const line = new THREE.Line(g, new THREE.LineDashedMaterial({ color: color(l.p.house_id), dashSize: 4, gapSize: 3,
+                                                                    transparent: true, opacity: 0.7, depthWrite: false }));
+    line.computeLineDistances();
+    line.renderOrder = 4;
+    group.add(line);
+    paths.push({ pts, phase: hash(l.p.id), p: l.p });
+  }
+  const sparkGeo = new THREE.BufferGeometry();
+  sparkGeo.setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array(paths.length * 3), 3));
+  const sparkCol = [];
+  for (const q of paths) { c.set(color(q.p.house_id)); sparkCol.push(c.r, c.g, c.b); }
+  sparkGeo.setAttribute("color", new THREE.Float32BufferAttribute(sparkCol, 3));
   const lg = new THREE.BufferGeometry();
   lg.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
   lg.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
@@ -168,6 +206,10 @@ export function makeSandbox(data, { onFly } = {}) {
   const lanterns = new THREE.Points(lg, lanternMat);
   lanterns.renderOrder = 5;
   group.add(lanterns);
+  const sparks = new THREE.Points(sparkGeo, new THREE.PointsMaterial({ size: 7, sizeAttenuation: false, map: lanternMat.map, vertexColors: true,
+                                                                       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  sparks.renderOrder = 5;
+  if (paths.length) group.add(sparks);
 
   // this season's events, where they happened
   const latest = events.filter(e => e.year === world.year && e.season === world.season);
@@ -243,11 +285,25 @@ export function makeSandbox(data, { onFly } = {}) {
 
   // the full character panel (shared with the Codex entry): portrait, house, family, patron, recent actions,
   // public beliefs, every dream (with its painting if one was made), and a link to the Codex
-  function showPerson(p) {
+  function whereHtml(p) {
+    const w = where.get(p.id);
+    if (!w) return "";
+    const why = w.why === "act" ? (w.event ? `here for what they did: ${esc(w.event.text.split(/[.;]/)[0].slice(0, 90))}` : esc(w.doing))
+                                : esc(w.doing);
+    return `<h4>Where <small>this season (the routine is proposed)</small></h4>
+      <p class="sub">Now: <b>${esc(w.now.name)}</b> · ${why}</p>
+      <p class="sub">Home: ${esc(w.home.name)} · Routine this season: ${esc(w.routine.name)}</p>
+      ${w.moved ? `<p class="sub">Last season: ${esc(w.prev.name)} → came to ${esc(w.now.name)}</p>` : ""}`;
+  }
+  function showPerson(p, fly = false) {
     show(personHtml(W, p, { codexLink: true, maxDreams: 24 }));
+    const head = panel.querySelector(".person-head");
+    (head || panel.firstElementChild).insertAdjacentHTML("afterend", whereHtml(p));
+    const l = litById.get(p.id);
+    if (fly && l) onFly?.({ x: l.v.x, z: l.v.z, dist: Math.hypot(l.v.x, l.v.z) < 400 ? 70 : 220, el: 0.5 });
     panel.querySelectorAll("[data-person]").forEach(a => a.addEventListener("click", ev => {
       const q = W.person(a.dataset.person);
-      if (q && !q.absent && lit.some(l => l.p.id === q.id)) { ev.preventDefault(); showPerson(q); }   // stay on the island if they're here
+      if (q && !q.absent && litById.has(q.id)) { ev.preventDefault(); showPerson(q, true); }   // stay on the island if they're here
     }));
   }
   function showHouse(h) {
@@ -269,6 +325,33 @@ export function makeSandbox(data, { onFly } = {}) {
       <p class="sub">${esc(e.season)}, year ${e.year} · ${esc(e.outcome || "")}${names.length ? " · " + esc(names.join(", ")) : ""}</p>
       <p class="dream">${esc(e.text)}</p>`);
   }
+
+  // --- the people list: search by name (or house, or place), pick one to fly to their lantern --------------
+  const list = document.createElement("div");
+  list.id = "sbPeople";
+  list.innerHTML = `<button class="toggle" aria-expanded="false">People · ${present.length}</button>
+    <div class="body" hidden><input type="search" placeholder="Search a name, house or place" aria-label="Search people"><ul></ul></div>`;
+  document.body.append(list);
+  const ul = list.querySelector("ul"), input = list.querySelector("input"), body = list.querySelector(".body"), toggle = list.querySelector(".toggle");
+  const sorted = present.slice().sort((a, b) => (a.tier === "principal" ? 0 : 1) - (b.tier === "principal" ? 0 : 1) || a.name.localeCompare(b.name));
+  function renderList() {
+    const q = input.value.trim().toLowerCase();
+    const hits = sorted.filter(p => !q || `${p.name} ${houseById.get(p.house_id)?.name || ""} ${where.get(p.id).now.name}`.toLowerCase().includes(q));
+    ul.innerHTML = hits.slice(0, 120).map(p => `<li><button data-id="${p.id}"><i style="background:${esc(color(p.house_id))}"></i>${esc(p.name)}
+      <small>${esc(houseById.get(p.house_id)?.name || "")} · ${esc(where.get(p.id).now.name)}${where.get(p.id).moved ? " ↝" : ""}</small></button></li>`).join("")
+      || `<li class="none">No one by that name on the island</li>`;
+  }
+  input.addEventListener("input", renderList);
+  input.addEventListener("keydown", ev => { if (ev.key === "Enter") ul.querySelector("button")?.click(); });
+  ul.addEventListener("click", ev => {
+    const b = ev.target.closest("button[data-id]");
+    if (b) showPerson(W.person(b.dataset.id), true);
+  });
+  toggle.addEventListener("click", () => {
+    body.hidden = !body.hidden;
+    toggle.setAttribute("aria-expanded", String(!body.hidden));
+    if (!body.hidden) { renderList(); input.focus(); }
+  });
 
   // tap a lantern: the nearest one on screen within a finger's width
   const v = new THREE.Vector3();
@@ -299,6 +382,15 @@ export function makeSandbox(data, { onFly } = {}) {
     lanternMat.size = (11 + 5 * state.night) * Math.min(devicePixelRatio || 1, 2);
     lanternMat.opacity = 0.75 + 0.25 * state.night;
     for (const f of flames) f.scale.y = 0.85 + 0.25 * Math.sin(time * 9 + f.position.x);
+    if (paths.length) {   // a spark runs along each path, from last season's place to this one's, over and over
+      const arr = sparkGeo.attributes.position.array;
+      paths.forEach((q, i) => {
+        const t = ((time * 0.12 + q.phase) % 1) * (q.pts.length - 1), j = Math.floor(t), f = t - j;
+        const a = q.pts[j], b = q.pts[Math.min(j + 1, q.pts.length - 1)];
+        arr[i * 3] = a.x + (b.x - a.x) * f; arr[i * 3 + 1] = a.y + (b.y - a.y) * f + 0.6; arr[i * 3 + 2] = a.z + (b.z - a.z) * f;
+      });
+      sparkGeo.attributes.position.needsUpdate = true;
+    }
     const w = innerWidth, h = innerHeight, placed = [];
     for (const l of labels) {
       v.set(l.x, l.y, l.z);
@@ -320,6 +412,7 @@ export function makeSandbox(data, { onFly } = {}) {
     }
   }
 
-  const title = `Sandbox · ${world.season[0].toUpperCase() + world.season.slice(1)}, year ${world.year} · ${present.length} people`;
+  const moved = paths.length;
+  const title = `Sandbox · ${world.season[0].toUpperCase() + world.season.slice(1)}, year ${world.year} · ${present.length} people · ${moved} on the move`;
   return { group, update, tap, light, title, season: world.season };
 }
