@@ -123,6 +123,7 @@ def run(v1db: Path, v12db: Path, labels=("v1", "v1.2"), kinds=("v1", "v12"), nam
                 effects[e.get("type")] += 1
         out[ver]["effect_mix"] = effects.most_common()
         out[ver]["second_tries"] = con.execute("select count(*) from storyteller_proposals where payload like '%\"second_try\": true%'").fetchone()[0]
+        out[ver]["fallback_extracts"] = con.execute("select count(*) from storyteller_proposals where payload like '%\"fallback_extract\": true%'").fetchone()[0]
         out[ver]["repaired"] = con.execute("select count(*) from storyteller_proposals where payload like '%\"repairs\": [\"%'").fetchone()[0]
         if kind == "v12":
             hs = [a["hostility"] for a in A if a["hostility"] is not None]
@@ -146,7 +147,7 @@ def run(v1db: Path, v12db: Path, labels=("v1", "v1.2"), kinds=("v1", "v12"), nam
         L.append(f"| {label} | {f(fa)} | {f(fb)} |")
     L += ["", f"{labels[1]}: mean net hostility of an act {b.get('mean_net_hostility')}; friendly acts {b.get('friendly_share', 0):.0%}.",
           f"Effect mix (effects of acts that happened): {labels[0]}: {a['effect_mix']}; {labels[1]}: {b['effect_mix']}.",
-          f"Second tries after a refusal: {a['second_tries']} / {b['second_tries']}; acts repaired (ids to names, outcomes cut): {a['repaired']} / {b['repaired']}.", "",
+          f"Second tries after a refusal: {a['second_tries']} / {b['second_tries']}; acts whose own effects were unusable and were read again by the extractor: {a.get('fallback_extracts', 0)} / {b.get('fallback_extracts', 0)}; acts repaired (ids to names, outcomes cut): {a['repaired']} / {b['repaired']}.", "",
           "**Labels (afterward):**", "", f"- {labels[0]}: " + ", ".join(f"{k} {n}" for k, n in a["labels"][:12]),
           f"- {labels[1]}: " + ", ".join(f"{k} {n}" for k, n in b["labels"][:12]), "",
           "**Refused, and why:**", "", f"- {labels[0]}: {a['refused']}", f"- {labels[1]}: {b['refused']}", "",

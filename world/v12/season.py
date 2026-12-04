@@ -112,17 +112,37 @@ def resolve(con, R, ctx, items, year, season, tick, r, clock) -> tuple[list, dic
             else:
                 act = {"house": h, "actor_id": actor.get("id")}
                 lv_rung = LD.rung(R, LD.level(con, h["id"], thouse, year, season, R["v12"]["window"])) if thouse else 0
-                valid, bad = [], []
-                for e in (x.get("effects") or [])[:3]:
-                    e = dict(e)
-                    if e.get("subject") in (None, "none"):
-                        e["subject"] = a["actor"] if a["actor"][0] == "p" else f"h{h['id']}"
-                    if e.get("type") == "move" and e.get("place") in (None, "none"):
-                        continue                              # a move with nowhere named is just how the act is told
-                    if e.get("type") == "evidence" and e.get("view") in (None, "none", ""):
-                        e["type"] = "learn"                   # bearing on the Flight, but no view named: finding things out
-                    ok, why = EF.check(con, R, act, e, year, lv_rung)
-                    (valid.append(ok) if ok else bad.append(f"{e.get('type')}: {why}"))
+                def validate(x):
+                    valid, bad, seen = [], [], set()
+                    for e in (x.get("effects") or [])[:3]:
+                        e = dict(e)
+                        if e.get("subject") in (None, "none"):
+                            e["subject"] = a["actor"] if a["actor"][0] == "p" else f"h{h['id']}"
+                        k = (e.get("type"), e.get("subject"), e.get("object"), e.get("resource"))
+                        if k in seen:                         # the same effect twice is once
+                            continue
+                        seen.add(k)
+                        if e.get("type") == "move" and e.get("place") in (None, "none"):
+                            continue                          # a move with nowhere named is just how the act is told
+                        if e.get("type") == "evidence" and e.get("view") in (None, "none", ""):
+                            e["type"] = "learn"               # bearing on the Flight, but no view named: finding things out
+                        ok, why = EF.check(con, R, act, e, year, lv_rung)
+                        (valid.append(ok) if ok else bad.append(f"{e.get('type')}: {why}"))
+                    return valid, bad
+                valid, bad = validate(x)
+                if not valid and it.get("extracted"):
+                    # the effects written with the act are unusable: read the act once more, on its own, with the
+                    # separate extractor (the fallback; counted, so the cost of the one-call design stays visible)
+                    from world.v12.extract import extract
+                    x2 = extract(con, R, ctx["extractor"], clock, h, [it], it["ids"], it["ids"][2])[0]
+                    v2, b2 = validate(x2)
+                    payload["fallback_extract"] = True
+                    if v2:
+                        x, valid, bad = x2, v2, b2
+                        payload["extracted"] = x2
+                        target = EF.ref(con, x.get("target"))
+                        thouse = EF.house_id_of(*target) if target[0] else thouse
+                        payload["target_house"] = thouse
                 # consistency: an act that only gives cannot sour the other side, and one that takes or harms cannot warm it
                 gives = any(e["type"] in ("bond", "promise") or (e["type"] == "transfer" and e["from"] == h["id"]) for e in valid)
                 takes = any(e["type"] == "harm" or (e["type"] == "transfer" and e["to"] == h["id"]) or e.get("damage") for e in valid)
