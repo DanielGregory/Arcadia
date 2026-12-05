@@ -1,0 +1,1976 @@
+{
+ "kind": "v1_harness",
+ "tag": "k3_3B",
+ "settings": {
+  "llm": "3B",
+  "llm_houses": 10,
+  "interpret": 1,
+  "seed": 1717,
+  "device": "cuda"
+ },
+ "minutes": 63.6,
+ "last_year": 3,
+ "state": "after the winter of year 3",
+ "timeline": [
+  {
+   "year": 1,
+   "events": [
+    {
+     "season": "spring",
+     "kind": "death",
+     "outcome": "success",
+     "text": "Seraphine Solenne died of old age, at 72."
+    },
+    {
+     "season": "spring",
+     "kind": "succession",
+     "outcome": "success",
+     "text": "Silvan Solenne became head of House Solenne after Seraphine Solenne."
+    },
+    {
+     "season": "spring",
+     "kind": "wedding",
+     "outcome": "success",
+     "text": "Irene Veyra and Tiberon Theren were married."
+    },
+    {
+     "season": "spring",
+     "kind": "wedding",
+     "outcome": "success",
+     "text": "Milo Marcellan and Clio Valerius were married."
+    },
+    {
+     "season": "spring",
+     "kind": "coming_of_age",
+     "outcome": "success",
+     "text": "Rhea Marcellan came of age."
+    },
+    {
+     "season": "spring",
+     "kind": "promotion",
+     "outcome": "success",
+     "text": "Isidor Solenne has risen to prominence in House Solenne."
+    },
+    {
+     "season": "spring",
+     "kind": "faction_founded",
+     "outcome": "success",
+     "text": "Rufus Cassian gathered 20 people of 9 houses who say \"House Theren arranged the escape to humiliate Valerius.\": they call themselves the Watch of the Olive Thorn."
+    },
+    {
+     "season": "spring",
+     "kind": "rumour",
+     "outcome": "success",
+     "text": "A maid of House Corvane said Livia had been packing a cloak for days before the festival."
+    },
+    {
+     "season": "summer",
+     "kind": "death",
+     "outcome": "success",
+     "text": "Daphne died lost at sea, at 61."
+    },
+    {
+     "season": "summer",
+     "kind": "death",
+     "outcome": "success",
+     "text": "Lysandra Theren died of a fever, at 12."
+    },
+    {
+     "season": "summer",
+     "kind": "wedding",
+     "outcome": "success",
+     "text": "Lavinia and Silvan Solenne were married."
+    },
+    {
+     "season": "summer",
+     "kind": "wedding",
+     "outcome": "success",
+     "text": "Ione Marcellan and Silas Aurelian were married."
+    },
+    {
+     "season": "autumn",
+     "kind": "death",
+     "outcome": "success",
+     "text": "Maia Theren died of a sickness of the chest, at 43."
+    },
+    {
+     "season": "autumn",
+     "kind": "wedding",
+     "outcome": "success",
+     "text": "Laurent Veyra and Zoe Theren were married."
+    },
+    {
+     "season": "autumn",
+     "kind": "wedding",
+     "outcome": "success",
+     "text": "Bion and Selene Veyra were married."
+    },
+    {
+     "season": "autumn",
+     "kind": "faction_founded",
+     "outcome": "success",
+     "text": "Kael Veyra gathered 29 people of 7 houses who say \"Livia left of her own will; she chose him.\": they call themselves the Circle of the Free Heart."
+    },
+    {
+     "season": "autumn",
+     "kind": "rumour",
+     "outcome": "success",
+     "text": "Wreckage washed up below the cliffs, and the harbour said it was from a small boat lost in the autumn storms."
+    },
+    {
+     "season": "winter",
+     "kind": "wedding",
+     "outcome": "success",
+     "text": "Zoe and Decimus Corvane were married."
+    },
+    {
+     "season": "winter",
+     "kind": "wedding",
+     "outcome": "success",
+     "text": "Varro Damaris and Elara Corvane were married."
+    },
+    {
+     "season": "winter",
+     "kind": "birth",
+     "outcome": "success",
+     "text": "A child, Selene Solenne, was born to Lavinia and Silvan Solenne."
+    },
+    {
+     "season": "winter",
+     "kind": "promotion",
+     "outcome": "success",
+     "text": "Lavinia has risen to prominence in House Marcellan."
+    }
+   ],
+   "feud": [],
+   "threats": 0,
+   "searches": 0,
+   "searches_found": 0,
+   "failed_marriage_offers": 0
+  },
+  {
+   "year": 2,
+   "events": [
+    {
+     "season": "spring",
+     "kind": "wedding",
+     "outcome": "success",
+     "text": "Rhea and Titus were married."
+    },
+    {
+     "season": "spring",
+     "kind": "wedding",
+     "outcome": "success",
+     "text": "Cyra and Corvin were married."
+    },
+    {
+     "season": "spring",
+     "kind": "birth",
+     "outcome": "success",
+     "text": "A child, Aelia Theren, was born to Aelia Veyra and Corin Theren."
+    },
+    {
+     "season": "spring",
+     "kind": "promotion",
+     "outcome": "success",
+     "text": "Aelia Veyra has risen to prominence in House Veyra."
+    },
+    {
+     "season": "spring",
+     "kind": "promotion",
+     "outcome": "success",
+     "text": "Cyra has risen to prominence in House Cassian."
+    },
+    {
+     "season": "spring",
+     "kind": "faction_founded",
+     "outcome": "success",
+     "text": "Gaius Valerius gathered 20 people of 8 houses who say \"Soren of the Harbor carried Livia off against her will.\": they call themselves the Broken Ring Avengers."
+    },
+    {
+     "season": "summer",
+     "kind": "blight",
+     "outcome": "success",
+     "text": "A fever went through the upper city."
+    },
+    {
+     "season": "summer",
+     "kind": "death",
+     "outcome": "success",
+     "text": "Hesper died after a fall, at 46."
+    },
+    {
+     "season": "summer",
+     "kind": "wedding",
+     "outcome": "success",
+     "text": "Kleon and Ysolde Veyra were married."
+    },
+    {
+     "season": "summer",
+     "kind": "wedding",
+     "outcome": "success",
+     "text": "Junius Theren and Lysandra Veyra were married."
+    },
+    {
+     "season": "summer",
+     "kind": "birth",
+     "outcome": "success",
+     "text": "A child, Thalia Marcellan, was born to Drusilla Valerius and Orin Marcellan."
+    },
+    {
+     "season": "summer",
+     "kind": "birth",
+     "outcome": "success",
+     "text": "A child, Irene Solenne, was born to Lavinia and Silvan Solenne."
+    },
+    {
+     "season": "autumn",
+     "kind": "death",
+     "outcome": "success",
+     "text": "Julia died of a wasting sickness, at 43."
+    },
+    {
+     "season": "autumn",
+     "kind": "wedding",
+     "outcome": "success",
+     "text": "Nikias Marcellan and Neria were married."
+    },
+    {
+     "season": "autumn",
+     "kind": "wedding",
+     "outcome": "success",
+     "text": "Elara Cassian and Laurent of the Western Gate were married."
+    },
+    {
+     "season": "winter",
+     "kind": "death",
+     "outcome": "success",
+     "text": "Calla Aurelian died after a fall, at 61."
+    },
+    {
+     "season": "winter",
+     "kind": "wedding",
+     "outcome": "success",
+     "text": "Lysias Marcellan and Iola Aurelian were married."
+    },
+    {
+     "season": "winter",
+     "kind": "wedding",
+     "outcome": "success",
+     "text": "Daphne Marcellan and Lysias of the Hill Road were married."
+    },
+    {
+     "season": "winter",
+     "kind": "birth",
+     "outcome": "success",
+     "text": "A child, Sabina Theren, was born to Ysolde Veyra and Kleon."
+    },
+    {
+     "season": "winter",
+     "kind": "promotion",
+     "outcome": "success",
+     "text": "Lysandra Veyra has risen to prominence in House Veyra."
+    }
+   ],
+   "feud": [],
+   "threats": 0,
+   "searches": 0,
+   "searches_found": 0,
+   "failed_marriage_offers": 0
+  },
+  {
+   "year": 3,
+   "events": [
+    {
+     "season": "spring",
+     "kind": "birth",
+     "outcome": "success",
+     "text": "A child, Otho Veyra, was born to Zoe Theren and Laurent Veyra."
+    },
+    {
+     "season": "spring",
+     "kind": "coming_of_age",
+     "outcome": "success",
+     "text": "Xanthos Valerius came of age."
+    },
+    {
+     "season": "summer",
+     "kind": "death",
+     "outcome": "success",
+     "text": "Philo died of old age, at 71."
+    },
+    {
+     "season": "summer",
+     "kind": "wedding",
+     "outcome": "success",
+     "text": "Varro Theren and Lavinia of the Fishers' Steps were married."
+    },
+    {
+     "season": "summer",
+     "kind": "festival",
+     "outcome": "success",
+     "text": "The Festival of the Island was held: In the heart of Summer, House Cassian holds its grand festival where they light bonfires on the highest terraces, facing the direction that warms them best towa."
+    },
+    {
+     "season": "summer",
+     "kind": "promotion",
+     "outcome": "success",
+     "text": "Rhea Marcellan has risen to prominence in House Marcellan."
+    },
+    {
+     "season": "autumn",
+     "kind": "wedding",
+     "outcome": "success",
+     "text": "Brenna Cassian and Isidor of the Quay were married."
+    },
+    {
+     "season": "winter",
+     "kind": "death",
+     "outcome": "success",
+     "text": "Clio Veyra died of old age, at 72."
+    },
+    {
+     "season": "winter",
+     "kind": "wedding",
+     "outcome": "success",
+     "text": "Rhea Marcellan and Corvin of the Terraces were married."
+    },
+    {
+     "season": "winter",
+     "kind": "promotion",
+     "outcome": "success",
+     "text": "Irene Veyra has risen to prominence in House Veyra."
+    }
+   ],
+   "feud": [],
+   "threats": 0,
+   "searches": 0,
+   "searches_found": 0,
+   "failed_marriage_offers": 0
+  }
+ ],
+ "flight": {
+  "views_year1": {
+   "House Theren arranged the escape to humiliate Valerius.": 32,
+   "Livia left of her own will; she chose him.": 45,
+   "Soren of the Harbor carried Livia off against her will.": 29,
+   "They sailed east.": 12,
+   "They took the northern road.": 42,
+   "They were lost at sea; they will not come back.": 20
+  },
+  "views_now": {
+   "House Theren arranged the escape to humiliate Valerius.": 36,
+   "Livia left of her own will; she chose him.": 56,
+   "Soren of the Harbor carried Livia off against her will.": 32,
+   "They sailed east.": 12,
+   "They took the northern road.": 43,
+   "They were lost at sea; they will not come back.": 8
+  },
+  "known_in_world": true,
+  "sealed_events": 0,
+  "searches": 0,
+  "searches_found_trace": 0,
+  "confessions": 0,
+  "public_hits": 0,
+  "sealed_years": []
+ },
+ "factions": {
+  "built": true,
+  "count_by_year": [
+   2,
+   3,
+   3
+  ],
+  "members_by_year": [
+   52,
+   72,
+   75
+  ],
+  "list": [
+   {
+    "name": "the Watch of the Olive Thorn",
+    "belief": "House Theren arranged the escape to humiliate Valerius.",
+    "leader": "Rufus Cassian",
+    "founded_year": 1,
+    "dissolved_year": null,
+    "end_reason": null,
+    "members_now": 25,
+    "members_ever": 25,
+    "parent_id": null,
+    "merged_into": null,
+    "practice": "gathers evidence against House Theren and presses it before the city"
+   },
+   {
+    "name": "the Circle of the Free Heart",
+    "belief": "Livia left of her own will; she chose him.",
+    "leader": "Kael Veyra",
+    "founded_year": 1,
+    "dissolved_year": null,
+    "end_reason": null,
+    "members_now": 29,
+    "members_ever": 33,
+    "parent_id": null,
+    "merged_into": null,
+    "practice": "speaks in the market for Livia's right to choose"
+   },
+   {
+    "name": "the Broken Ring Avengers",
+    "belief": "Soren of the Harbor carried Livia off against her will.",
+    "leader": "Gaius Valerius",
+    "founded_year": 2,
+    "dissolved_year": null,
+    "end_reason": null,
+    "members_now": 21,
+    "members_ever": 22,
+    "parent_id": null,
+    "merged_into": null,
+    "practice": "meets in the council hall to demand that House Theren answer"
+   }
+  ],
+  "events": {
+   "faction_founded": [
+    2,
+    1,
+    0
+   ],
+   "faction_ended": [
+    0,
+    0,
+    0
+   ],
+   "faction_merged": [
+    0,
+    0,
+    0
+   ],
+   "vigil": [
+    2,
+    2,
+    2
+   ]
+  }
+ },
+ "feelings_now": {
+  "Corvane>Valerius": null,
+  "Corvane>Theren": -0.7,
+  "Corvane>Aurelian": null,
+  "Corvane>Marcellan": -0.5,
+  "Corvane>Cassian": null,
+  "Corvane>Severin": null,
+  "Corvane>Damaris": -0.15,
+  "Corvane>Veyra": -0.73,
+  "Corvane>Solenne": -0.36,
+  "Valerius>Corvane": -0.08,
+  "Valerius>Theren": -0.73,
+  "Valerius>Aurelian": -0.4,
+  "Valerius>Marcellan": null,
+  "Valerius>Cassian": null,
+  "Valerius>Severin": null,
+  "Valerius>Damaris": -0.24,
+  "Valerius>Veyra": null,
+  "Valerius>Solenne": null,
+  "Theren>Corvane": -0.29,
+  "Theren>Valerius": -0.59,
+  "Theren>Aurelian": -0.21,
+  "Theren>Marcellan": null,
+  "Theren>Cassian": null,
+  "Theren>Severin": -0.58,
+  "Theren>Damaris": -0.3,
+  "Theren>Veyra": null,
+  "Theren>Solenne": -0.72,
+  "Aurelian>Corvane": -0.15,
+  "Aurelian>Valerius": null,
+  "Aurelian>Theren": -0.64,
+  "Aurelian>Marcellan": null,
+  "Aurelian>Cassian": null,
+  "Aurelian>Severin": null,
+  "Aurelian>Damaris": null,
+  "Aurelian>Veyra": null,
+  "Aurelian>Solenne": null,
+  "Marcellan>Corvane": -0.18,
+  "Marcellan>Valerius": null,
+  "Marcellan>Theren": -0.72,
+  "Marcellan>Aurelian": null,
+  "Marcellan>Cassian": 0.05,
+  "Marcellan>Severin": 0.28,
+  "Marcellan>Damaris": null,
+  "Marcellan>Veyra": -0.7,
+  "Marcellan>Solenne": null,
+  "Cassian>Corvane": -0.15,
+  "Cassian>Valerius": null,
+  "Cassian>Theren": -0.75,
+  "Cassian>Aurelian": null,
+  "Cassian>Marcellan": -0.52,
+  "Cassian>Severin": -0.47,
+  "Cassian>Damaris": null,
+  "Cassian>Veyra": null,
+  "Cassian>Solenne": null,
+  "Severin>Corvane": null,
+  "Severin>Valerius": null,
+  "Severin>Theren": -0.72,
+  "Severin>Aurelian": null,
+  "Severin>Marcellan": null,
+  "Severin>Cassian": null,
+  "Severin>Damaris": null,
+  "Severin>Veyra": null,
+  "Severin>Solenne": null,
+  "Damaris>Corvane": -0.15,
+  "Damaris>Valerius": null,
+  "Damaris>Theren": -0.67,
+  "Damaris>Aurelian": null,
+  "Damaris>Marcellan": null,
+  "Damaris>Cassian": null,
+  "Damaris>Severin": null,
+  "Damaris>Veyra": null,
+  "Damaris>Solenne": null,
+  "Veyra>Corvane": -0.58,
+  "Veyra>Valerius": null,
+  "Veyra>Theren": -0.51,
+  "Veyra>Aurelian": null,
+  "Veyra>Marcellan": null,
+  "Veyra>Cassian": null,
+  "Veyra>Severin": null,
+  "Veyra>Damaris": null,
+  "Veyra>Solenne": null,
+  "Solenne>Corvane": -0.63,
+  "Solenne>Valerius": -0.2,
+  "Solenne>Theren": -0.65,
+  "Solenne>Aurelian": null,
+  "Solenne>Marcellan": null,
+  "Solenne>Cassian": null,
+  "Solenne>Severin": null,
+  "Solenne>Damaris": null,
+  "Solenne>Veyra": null
+ },
+ "feelings_year1": {
+  "Corvane>Valerius": null,
+  "Corvane>Theren": -0.76,
+  "Corvane>Aurelian": null,
+  "Corvane>Marcellan": -0.42,
+  "Corvane>Cassian": null,
+  "Corvane>Severin": null,
+  "Corvane>Damaris": -0.15,
+  "Corvane>Veyra": -0.8,
+  "Corvane>Solenne": -0.08,
+  "Valerius>Corvane": -0.09,
+  "Valerius>Theren": -0.7,
+  "Valerius>Aurelian": null,
+  "Valerius>Marcellan": null,
+  "Valerius>Cassian": null,
+  "Valerius>Severin": null,
+  "Valerius>Damaris": -0.3,
+  "Valerius>Veyra": null,
+  "Valerius>Solenne": null,
+  "Theren>Corvane": -0.15,
+  "Theren>Valerius": -0.48,
+  "Theren>Aurelian": null,
+  "Theren>Marcellan": null,
+  "Theren>Cassian": null,
+  "Theren>Severin": -0.4,
+  "Theren>Damaris": null,
+  "Theren>Veyra": null,
+  "Theren>Solenne": -0.55,
+  "Aurelian>Corvane": -0.15,
+  "Aurelian>Valerius": null,
+  "Aurelian>Theren": -0.68,
+  "Aurelian>Marcellan": null,
+  "Aurelian>Cassian": null,
+  "Aurelian>Severin": null,
+  "Aurelian>Damaris": null,
+  "Aurelian>Veyra": null,
+  "Aurelian>Solenne": null,
+  "Marcellan>Corvane": -0.15,
+  "Marcellan>Valerius": null,
+  "Marcellan>Theren": -0.71,
+  "Marcellan>Aurelian": null,
+  "Marcellan>Cassian": -0.6,
+  "Marcellan>Severin": 0.28,
+  "Marcellan>Damaris": null,
+  "Marcellan>Veyra": null,
+  "Marcellan>Solenne": null,
+  "Cassian>Corvane": -0.15,
+  "Cassian>Valerius": null,
+  "Cassian>Theren": -0.75,
+  "Cassian>Aurelian": null,
+  "Cassian>Marcellan": -0.39,
+  "Cassian>Severin": -0.47,
+  "Cassian>Damaris": null,
+  "Cassian>Veyra": null,
+  "Cassian>Solenne": null,
+  "Severin>Corvane": null,
+  "Severin>Valerius": null,
+  "Severin>Theren": -0.75,
+  "Severin>Aurelian": null,
+  "Severin>Marcellan": null,
+  "Severin>Cassian": null,
+  "Severin>Damaris": null,
+  "Severin>Veyra": null,
+  "Severin>Solenne": null,
+  "Damaris>Corvane": -0.15,
+  "Damaris>Valerius": null,
+  "Damaris>Theren": -0.6,
+  "Damaris>Aurelian": null,
+  "Damaris>Marcellan": null,
+  "Damaris>Cassian": null,
+  "Damaris>Severin": null,
+  "Damaris>Veyra": null,
+  "Damaris>Solenne": null,
+  "Veyra>Corvane": -0.61,
+  "Veyra>Valerius": null,
+  "Veyra>Theren": -0.48,
+  "Veyra>Aurelian": null,
+  "Veyra>Marcellan": null,
+  "Veyra>Cassian": null,
+  "Veyra>Severin": null,
+  "Veyra>Damaris": null,
+  "Veyra>Solenne": null,
+  "Solenne>Corvane": -0.56,
+  "Solenne>Valerius": -0.2,
+  "Solenne>Theren": -0.66,
+  "Solenne>Aurelian": null,
+  "Solenne>Marcellan": null,
+  "Solenne>Cassian": null,
+  "Solenne>Severin": null,
+  "Solenne>Damaris": null,
+  "Solenne>Veyra": null
+ },
+ "clients": {
+  "Corvane": {
+   "0": {
+    "count": 25,
+    "loyalty": 0.71
+   },
+   "1": {
+    "count": 21,
+    "loyalty": 0.81
+   },
+   "2": {
+    "count": 21,
+    "loyalty": 0.84
+   },
+   "3": {
+    "count": 19,
+    "loyalty": 0.71
+   }
+  },
+  "Valerius": {
+   "0": {
+    "count": 23,
+    "loyalty": 0.74
+   },
+   "1": {
+    "count": 21,
+    "loyalty": 0.81
+   },
+   "2": {
+    "count": 23,
+    "loyalty": 0.84
+   },
+   "3": {
+    "count": 22,
+    "loyalty": 0.82
+   }
+  },
+  "Theren": {
+   "0": {
+    "count": 16,
+    "loyalty": 0.72
+   },
+   "1": {
+    "count": 18,
+    "loyalty": 0.81
+   },
+   "2": {
+    "count": 20,
+    "loyalty": 0.84
+   },
+   "3": {
+    "count": 21,
+    "loyalty": 0.85
+   }
+  },
+  "Aurelian": {
+   "0": {
+    "count": 17,
+    "loyalty": 0.75
+   },
+   "1": {
+    "count": 17,
+    "loyalty": 0.82
+   },
+   "2": {
+    "count": 19,
+    "loyalty": 0.84
+   },
+   "3": {
+    "count": 19,
+    "loyalty": 0.83
+   }
+  },
+  "Marcellan": {
+   "0": {
+    "count": 21,
+    "loyalty": 0.78
+   },
+   "1": {
+    "count": 20,
+    "loyalty": 0.74
+   },
+   "2": {
+    "count": 18,
+    "loyalty": 0.63
+   },
+   "3": {
+    "count": 15,
+    "loyalty": 0.59
+   }
+  },
+  "Cassian": {
+   "0": {
+    "count": 18,
+    "loyalty": 0.78
+   },
+   "1": {
+    "count": 16,
+    "loyalty": 0.71
+   },
+   "2": {
+    "count": 16,
+    "loyalty": 0.62
+   },
+   "3": {
+    "count": 16,
+    "loyalty": 0.64
+   }
+  },
+  "Severin": {
+   "0": {
+    "count": 12,
+    "loyalty": 0.78
+   },
+   "1": {
+    "count": 13,
+    "loyalty": 0.83
+   },
+   "2": {
+    "count": 14,
+    "loyalty": 0.84
+   },
+   "3": {
+    "count": 15,
+    "loyalty": 0.85
+   }
+  },
+  "Damaris": {
+   "0": {
+    "count": 10,
+    "loyalty": 0.78
+   },
+   "1": {
+    "count": 12,
+    "loyalty": 0.83
+   },
+   "2": {
+    "count": 13,
+    "loyalty": 0.84
+   },
+   "3": {
+    "count": 14,
+    "loyalty": 0.85
+   }
+  },
+  "Veyra": {
+   "0": {
+    "count": 10,
+    "loyalty": 0.79
+   },
+   "1": {
+    "count": 14,
+    "loyalty": 0.83
+   },
+   "2": {
+    "count": 15,
+    "loyalty": 0.84
+   },
+   "3": {
+    "count": 17,
+    "loyalty": 0.85
+   }
+  },
+  "Solenne": {
+   "0": {
+    "count": 8,
+    "loyalty": 0.74
+   },
+   "1": {
+    "count": 10,
+    "loyalty": 0.81
+   },
+   "2": {
+    "count": 10,
+    "loyalty": 0.84
+   },
+   "3": {
+    "count": 10,
+    "loyalty": 0.8
+   }
+  },
+  "(unattached)": {
+   "0": {
+    "count": 41,
+    "loyalty": 0
+   },
+   "1": {
+    "count": 43,
+    "loyalty": 0
+   },
+   "2": {
+    "count": 38,
+    "loyalty": 0
+   },
+   "3": {
+    "count": 39,
+    "loyalty": 0
+   }
+  }
+ },
+ "dreams": {
+  "top_dreams": [
+   {
+    "dreamer": "Irene Veyra",
+    "year": 1,
+    "season": "spring",
+    "told_to": 3,
+    "readings": 4,
+    "start": "The ships in the harbour, now vanished, and the weather lay in a full deep boat, and not far on shore."
+   },
+   {
+    "dreamer": "Aelia Veyra",
+    "year": 1,
+    "season": "summer",
+    "told_to": 3,
+    "readings": 4,
+    "start": "I think that my heart I did not speak,\nSince she had forced my deep slumber;\nThe sweet tears the dew I cast from me,\nAnd the gentle blood was of love."
+   },
+   {
+    "dreamer": "Petros Theren",
+    "year": 1,
+    "season": "winter",
+    "told_to": 3,
+    "readings": 4,
+    "start": "I was in a room which was a labyrinth, but it was an old chick."
+   },
+   {
+    "dreamer": "Calla Aurelian",
+    "year": 2,
+    "season": "spring",
+    "told_to": 3,
+    "readings": 4,
+    "start": "The wharves at dawn, in order to rebuke the people from ancients of the a harbour over the sea, and to cut off their ships against the ships, if they could be\u2026"
+   },
+   {
+    "dreamer": "Rhea Marcellan",
+    "year": 2,
+    "season": "spring",
+    "told_to": 3,
+    "readings": 4,
+    "start": "The quarry under the ridge, the bridge was a lake-circass, and a level plain, where the enemy could, I say, was precipitously decked with white satin of\u2026"
+   }
+  ],
+  "top_symbols": [
+   [
+    "sea",
+    388
+   ],
+   [
+    "island",
+    365
+   ],
+   [
+    "harbour",
+    364
+   ],
+   [
+    "shore",
+    306
+   ],
+   [
+    "night",
+    254
+   ],
+   [
+    "ship",
+    233
+   ],
+   [
+    "crowd",
+    229
+   ],
+   [
+    "house",
+    203
+   ],
+   [
+    "sun",
+    167
+   ],
+   [
+    "mountain",
+    155
+   ]
+  ],
+  "symbols_by_year": [
+   {
+    "year": 1,
+    "dreams": 392,
+    "new": 95,
+    "reuse": 0,
+    "with_symbols": 370,
+    "reuse_share": 0.0
+   },
+   {
+    "year": 2,
+    "dreams": 385,
+    "new": 1,
+    "reuse": 367,
+    "with_symbols": 367,
+    "reuse_share": 0.95
+   },
+   {
+    "year": 3,
+    "dreams": 386,
+    "new": 1,
+    "reuse": 372,
+    "with_symbols": 372,
+    "reuse_share": 0.96
+   }
+  ],
+  "legends": 14,
+  "legends_since_year1": 3,
+  "symbol_became": "none (nothing in the engine turns a symbol into a shrine, custom or legend)"
+ },
+ "population": [
+  {
+   "year": 0,
+   "principals": 23,
+   "side": 74,
+   "absent": 2,
+   "townsfolk": 200,
+   "births": 0,
+   "deaths": 0,
+   "promotions": 0,
+   "weddings": 2,
+   "comings_of_age": 0
+  },
+  {
+   "year": 1,
+   "principals": 24,
+   "side": 70,
+   "absent": 2,
+   "townsfolk": 200,
+   "births": 1,
+   "deaths": 4,
+   "promotions": 2,
+   "weddings": 8,
+   "comings_of_age": 1
+  },
+  {
+   "year": 2,
+   "principals": 27,
+   "side": 70,
+   "absent": 2,
+   "townsfolk": 200,
+   "births": 4,
+   "deaths": 3,
+   "promotions": 3,
+   "weddings": 8,
+   "comings_of_age": 0
+  },
+  {
+   "year": 3,
+   "principals": 29,
+   "side": 70,
+   "absent": 2,
+   "townsfolk": 200,
+   "births": 1,
+   "deaths": 2,
+   "promotions": 2,
+   "weddings": 3,
+   "comings_of_age": 1
+  }
+ ],
+ "proposals": [
+  {
+   "year": 0,
+   "count": 10,
+   "acceptance": 0.8,
+   "status": {
+    "accepted": 5,
+    "failed": 2,
+    "partial": 3
+   },
+   "families": {
+    "other": 10
+   }
+  },
+  {
+   "year": 1,
+   "count": 65,
+   "acceptance": 0.38,
+   "status": {
+    "accepted": 20,
+    "failed": 3,
+    "rejected": 37,
+    "partial": 5
+   },
+   "families": {
+    "other": 63,
+    "festival_found": 1,
+    "custom": 1
+   }
+  },
+  {
+   "year": 2,
+   "count": 74,
+   "acceptance": 0.26,
+   "status": {
+    "rejected": 52,
+    "accepted": 14,
+    "failed": 3,
+    "partial": 5
+   },
+   "families": {
+    "other": 70,
+    "custom": 1,
+    "shrine": 1,
+    "legend": 2
+   }
+  },
+  {
+   "year": 3,
+   "count": 68,
+   "acceptance": 0.37,
+   "status": {
+    "rejected": 40,
+    "accepted": 18,
+    "partial": 7,
+    "failed": 3
+   },
+   "families": {
+    "other": 64,
+    "festival_found": 1,
+    "custom": 1,
+    "shrine": 2
+   }
+  }
+ ],
+ "proposal_sources": {
+  "0": {
+   "storyteller": 10
+  },
+  "1": {
+   "storyteller": 63,
+   "culture": 2
+  },
+  "2": {
+   "storyteller": 70,
+   "culture": 4
+  },
+  "3": {
+   "storyteller": 64,
+   "culture": 4
+  }
+ },
+ "interpretation": {
+  "lean": [
+   {
+    "year": 0,
+    "house": "Cassian",
+    "n": 1,
+    "own": 0,
+    "own_stance": null,
+    "other_stance": -0.95
+   },
+   {
+    "year": 0,
+    "house": "Marcellan",
+    "n": 1,
+    "own": 0,
+    "own_stance": null,
+    "other_stance": -0.92
+   },
+   {
+    "year": 1,
+    "house": "Aurelian",
+    "n": 1,
+    "own": 0,
+    "own_stance": null,
+    "other_stance": -0.84
+   },
+   {
+    "year": 1,
+    "house": "Theren",
+    "n": 2,
+    "own": 0,
+    "own_stance": null,
+    "other_stance": -0.62
+   },
+   {
+    "year": 1,
+    "house": "Veyra",
+    "n": 3,
+    "own": 1,
+    "own_stance": null,
+    "other_stance": -0.6
+   },
+   {
+    "year": 2,
+    "house": "Aurelian",
+    "n": 2,
+    "own": 0,
+    "own_stance": null,
+    "other_stance": -0.85
+   },
+   {
+    "year": 2,
+    "house": "Cassian",
+    "n": 1,
+    "own": 0,
+    "own_stance": null,
+    "other_stance": -0.97
+   },
+   {
+    "year": 2,
+    "house": "Corvane",
+    "n": 1,
+    "own": 0,
+    "own_stance": null,
+    "other_stance": -1.0
+   },
+   {
+    "year": 2,
+    "house": "Severin",
+    "n": 1,
+    "own": 0,
+    "own_stance": null,
+    "other_stance": -0.97
+   },
+   {
+    "year": 2,
+    "house": "Theren",
+    "n": 1,
+    "own": 0,
+    "own_stance": null,
+    "other_stance": -0.72
+   },
+   {
+    "year": 3,
+    "house": "Damaris",
+    "n": 1,
+    "own": 0,
+    "own_stance": null,
+    "other_stance": -0.8
+   },
+   {
+    "year": 3,
+    "house": "Marcellan",
+    "n": 2,
+    "own": 0,
+    "own_stance": null,
+    "other_stance": -0.94
+   },
+   {
+    "year": 3,
+    "house": "Severin",
+    "n": 1,
+    "own": 0,
+    "own_stance": null,
+    "other_stance": -0.99
+   },
+   {
+    "year": 3,
+    "house": "Solenne",
+    "n": 1,
+    "own": 0,
+    "own_stance": null,
+    "other_stance": -0.91
+   },
+   {
+    "year": 3,
+    "house": "Valerius",
+    "n": 2,
+    "own": 0,
+    "own_stance": null,
+    "other_stance": -0.92
+   },
+   {
+    "year": 3,
+    "house": "Veyra",
+    "n": 1,
+    "own": 1,
+    "own_stance": null,
+    "other_stance": null
+   }
+  ],
+  "readings": [
+   {
+    "year": 0,
+    "n": 5,
+    "none": 3
+   },
+   {
+    "year": 1,
+    "n": 16,
+    "none": 10
+   },
+   {
+    "year": 2,
+    "n": 16,
+    "none": 10
+   },
+   {
+    "year": 3,
+    "n": 16,
+    "none": 8
+   }
+  ],
+  "checks": [
+   {
+    "year": 1,
+    "caught": 1,
+    "cut": 0,
+    "interpreted": 16,
+    "remembered": 172,
+    "dreamed": 392
+   },
+   {
+    "year": 2,
+    "caught": 0,
+    "cut": 0,
+    "interpreted": 16,
+    "remembered": 173,
+    "dreamed": 385
+   },
+   {
+    "year": 3,
+    "caught": 0,
+    "cut": 0,
+    "interpreted": 16,
+    "remembered": 182,
+    "dreamed": 386
+   }
+  ]
+ },
+ "loops": [],
+ "continuity": {
+  "dead_acting": [],
+  "events_missing_person": 0,
+  "events_missing_place": 0,
+  "events_missing_house": 0,
+  "drives_of_the_dead": 0,
+  "alive_flag_mismatch": 0,
+  "dead_named_in_later_chronicles": 0,
+  "ages": {
+   "oldest_alive": 77,
+   "youngest_alive": 0,
+   "over_100": 0,
+   "negative": 0,
+   "parent_under_15": [],
+   "mother_over_50": [],
+   "principals_age_now": [
+    77,
+    74,
+    70,
+    64,
+    62
+   ]
+  },
+  "ties": {
+   "more_than_two_parents": [],
+   "own_parent": 0,
+   "married_to_parent_or_child": 0,
+   "married_siblings": 0,
+   "living_people_with_two_living_spouses": 0,
+   "same_house_marriages": 0,
+   "same_surname_marriages": 9
+  },
+  "duplicate_names": [
+   {
+    "name": "Julia",
+    "n": 2
+   },
+   {
+    "name": "Lavinia",
+    "n": 2
+   }
+  ],
+  "betrothals": [],
+  "chronicle_leaks": {
+   "beliefs_from_chronicles": 0,
+   "memories_from_chronicles": 0,
+   "drives_from_chronicles": 0
+  },
+  "drives_not_drives": {
+   "n": 0,
+   "of": 1192,
+   "by_source": {},
+   "by_year": {}
+  }
+ },
+ "checkers": {
+  "chronicles": [
+   {
+    "year": 0,
+    "ties_left": 0,
+    "words_left": 0,
+    "words": []
+   },
+   {
+    "year": 3,
+    "ties_left": 0,
+    "words_left": 0,
+    "words": []
+   }
+  ],
+  "bios_ties_left": 0,
+  "bios_words_left": 0,
+  "chronicles_with_calendar_years": 0
+ },
+ "catches": [
+  {
+   "checker": "dream scrubber",
+   "n": 13,
+   "a": "replaced 232 names; replaced 211 names; replaced 217 names; replaced 239 names; replaced 260 names; replaced 222 names; replaced 246 names; replaced 204 names; replaced 265 names; replaced 193 names; replaced 235 names; replaced 271 names; replaced 216 names"
+  }
+ ],
+ "scrubbed_by_year": {
+  "0": 80,
+  "1": 267,
+  "2": 266,
+  "3": 260
+ },
+ "by_source": {
+  "storyteller": {
+   "n": 207,
+   "families": [
+    [
+     "search",
+     116
+    ],
+    [
+     "travel",
+     48
+    ],
+    [
+     "investigate",
+     13
+    ],
+    [
+     "peace",
+     12
+    ],
+    [
+     "rumour",
+     8
+    ],
+    [
+     "rite",
+     8
+    ],
+    [
+     "marriage",
+     1
+    ],
+    [
+     "guard",
+     1
+    ]
+   ],
+   "threat_share": 0.0,
+   "hostile_share": 0.0,
+   "accepted": 0.33,
+   "status": {
+    "accepted": 50,
+    "failed": 9,
+    "partial": 19,
+    "rejected": 129
+   },
+   "ladder_conversions": 0,
+   "course_changes": {},
+   "worst_repeat_8_seasons": 4,
+   "worst_repeat": {
+    "house": "Valerius",
+    "family": "search",
+    "target": "3"
+   }
+  },
+  "culture": {
+   "n": 10,
+   "families": [
+    [
+     "custom",
+     3
+    ],
+    [
+     "shrine",
+     3
+    ],
+    [
+     "festival_found",
+     2
+    ],
+    [
+     "legend",
+     2
+    ]
+   ],
+   "threat_share": 0.0,
+   "hostile_share": 0.0,
+   "accepted": 0.8,
+   "status": {
+    "accepted": 7,
+    "failed": 2,
+    "partial": 1
+   },
+   "ladder_conversions": 0,
+   "course_changes": {},
+   "worst_repeat_8_seasons": 2,
+   "worst_repeat": {
+    "house": "Veyra",
+    "family": "legend",
+    "target": "none"
+   }
+  }
+ },
+ "storyteller_families_by_year": {
+  "0": {
+   "null": 10
+  },
+  "1": {
+   "null": 63
+  },
+  "2": {
+   "null": 70
+  },
+  "3": {
+   "null": 64
+  }
+ },
+ "clues": [
+  {
+   "year": 3,
+   "season": "spring",
+   "text": "A letter in Livia Corvane's hand reached House Corvane, unsigned and with no place on it: she wrote of hearing the sea at night, and that she was well.",
+   "type": "letter"
+  }
+ ],
+ "legends_by_title": {
+  "The Legend of the Star": [
+   {
+    "title": "The Legend of the Star",
+    "year": 2,
+    "house": "Veyra",
+    "text": "As House Veyra tells it, long before the days of the ships that brought them here, our ancestors watched the skies with keen eyesight. They saw the 'star' appear first to Ismene in her dreams, marking the path they should follow up the mountain. This was not just any star but one that guided them through the cold and darkness.\n\nIn those early times, there were whispers among us that the star had a special favoritism. Some said it shone brighter towards House Corvane, while others claimed it warmed more towards House Valerius. Our hearts beat faster at these tales, each hinting at secrets we could never fully grasp.\n\nThe stories grew even more intriguing after the wedding of Junius Theren and Lysandra Veyra."
+   }
+  ],
+  "The Legend of the Wind": [
+   {
+    "title": "The Legend of the Wind",
+    "year": 2,
+    "house": "Veyra",
+    "text": "As House Veyra tells it, long before the ships arrived, our ancestors watched over these mountains with eyes sharp and hearts strong. A cold wind used to blow from the east, colder than any other time of day, said to be sent by the wrathful spirits of House Corvane. But one night, a young man named Varro Theren saw this wind in his dreams, warmer yet still chilling, coming from the direction of House Valerius.\n\nNine decades ago, Varro\u2019s daughter, Lysandra, was wed to Junius Theren, while his son, Kleon, took Ysolde Veyra as his wife. Each couple had a child who also heard the wind in their dreams\u2014first a girl, then another boy."
+   },
+   {
+    "title": "The Legend of the Wind",
+    "year": 2,
+    "house": "Valerius",
+    "text": "As House Valerius tells it, the city was on the brink of burning down during its very first summer. Our ancestor, Soren of the Harbor, stood firm against the raiders that threatened to engulf us all. For his bravery, the founders bestowed upon him the ships he commanded, making him the mightiest among us.\n\nThe tale goes that this brave man saw a vision one night\u2014a cold wind sweeping across the desert, protecting us from harm. Ever since, seven others have claimed to see this same wind, each time whispering tales of how it saved us. But some say it\u2019s just a trick of the mind, a way to keep alive the memory of those who fought so hard."
+   }
+  ]
+ },
+ "works": [
+  {
+   "kind": "festival",
+   "name": "hold the Festival of the Island every summer",
+   "symbol": "island",
+   "description": "In the heart of Summer, House Cassian holds its grand festival where they light bonfires on the highest terraces, facing the direction that warms them best towards House Veyra.",
+   "founded_year": 1,
+   "active": 1
+  },
+  {
+   "kind": "custom",
+   "name": "keep the custom of the gentle blood",
+   "symbol": "blood",
+   "description": "In the heart of winter, when the winds howl cold and the snows blanket the land, House Theren holds a grand ceremony called 'The Gathering'. They light fires to mimic the sun's warmth that carries the seeds of life across the seas, then plant new olive saplings with great care, symbolizing hope and strength for all Corvans.",
+   "founded_year": 1,
+   "active": 1
+  },
+  {
+   "kind": "shrine",
+   "name": "keep the Shrine of the Lake",
+   "symbol": "lake",
+   "description": "The shrine House Cassian built on the Theren Hills stands tall with its white marble walls reflecting the sun warmly during the day, a stark contrast against the cold winds that blow from House Theren. Many come here nightly to gaze upon the 'Deep Lake' carved into the hillside, imagining its beauty just as they dream of water so pure and serene.",
+   "founded_year": 2,
+   "active": 1
+  },
+  {
+   "kind": "custom",
+   "name": "keep the custom of the topmost stone descending",
+   "symbol": "stone",
+   "description": "The custom 'the topmost stone descending' was a ritual where every winter's solstice, all citizens gathered at the highest point overlooking the harbor to watch the largest boulder from their lands roll down the hillside into the sea. This symbolized the founding families bringing wealth and prosperity to Corva through trade and commerce. Many dreamt of seeing this spectacle, feeling connected to the past and hopeful for future growth.",
+   "founded_year": 3,
+   "active": 1
+  },
+  {
+   "kind": "shrine",
+   "name": "keep the Shrine of the Light",
+   "symbol": "light",
+   "description": "The shrine House Marcellan built stands tall by the sea, with walls made from rough-hewn stones that glow faintly under moonlight. Many dream of 'the first lights', a statue said to bring good fortune. People gather there nightly, offering prayers and small gifts, hoping for guidance or blessings. Near this place, the air feels warmer towards House Severin's lands, while colder winds blow from House Theren\u2019s direction.",
+   "founded_year": 3,
+   "active": 1
+  },
+  {
+   "kind": "shrine",
+   "name": "keep the Shrine of the Ghost",
+   "symbol": "ghost",
+   "description": "The shrine House Veyra built stands tall by the sea, with pillars carved from dark grey stone that seem to whisper tales under the moonlight. Many dream there, some pray while others meditate, feeling the cool breeze shift towards House Valerius and warmth drift away from House Corvane.",
+   "founded_year": 3,
+   "active": 1
+  }
+ ],
+ "stepped_back": [],
+ "v1": {
+  "flight_by_year": {
+   "force": [
+    28,
+    28,
+    30
+   ],
+   "willing": [
+    42,
+    42,
+    49
+   ],
+   "plot": [
+    32,
+    35,
+    36
+   ],
+   "east": [
+    11,
+    11,
+    11
+   ],
+   "north": [
+    41,
+    40,
+    39
+   ],
+   "lost": [
+    20,
+    19,
+    7
+   ],
+   "hidden": [
+    0,
+    0,
+    0
+   ],
+   "mainland": [
+    0,
+    0,
+    0
+   ]
+  },
+  "flight_conf_by_year": {
+   "force": [
+    0.59,
+    0.62,
+    0.61
+   ],
+   "willing": [
+    0.57,
+    0.61,
+    0.58
+   ],
+   "plot": [
+    0.62,
+    0.6,
+    0.63
+   ],
+   "east": [
+    0.39,
+    0.38,
+    0.39
+   ],
+   "north": [
+    0.29,
+    0.33,
+    0.36
+   ],
+   "lost": [
+    0.11,
+    0.1,
+    0.09
+   ],
+   "hidden": [
+    0,
+    0,
+    0
+   ],
+   "mainland": [
+    0,
+    0,
+    0
+   ]
+  },
+  "economy": {
+   "hunger": [
+    0,
+    0,
+    0
+   ],
+   "blights": [
+    0,
+    1,
+    0
+   ],
+   "storms": [
+    1,
+    0,
+    0
+   ],
+   "price": [
+    0.5,
+    0.5,
+    0.54
+   ],
+   "food_made": [
+    141,
+    152,
+    139
+   ],
+   "food_need": [
+    153,
+    156,
+    160
+   ],
+   "food_bought": [
+    7,
+    21,
+    29
+   ],
+   "debts_made": [
+    0,
+    0,
+    0
+   ],
+   "debts_overdue": [
+    0,
+    0,
+    0
+   ],
+   "houses_fed_share": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "townsfolk": [
+    205,
+    207,
+    207
+   ]
+  },
+  "ladder": {
+   "threaten": [
+    0,
+    0,
+    0
+   ],
+   "accuse": [
+    0,
+    0,
+    0
+   ],
+   "sanction": [
+    0,
+    0,
+    0
+   ],
+   "lawsuit": [
+    0,
+    0,
+    0
+   ],
+   "raid": [
+    0,
+    0,
+    0
+   ],
+   "duel": [
+    0,
+    0,
+    0
+   ],
+   "mediation": [
+    0,
+    0,
+    0
+   ],
+   "truce": [
+    0,
+    0,
+    0
+   ]
+  },
+  "ladder_up": [
+   0,
+   0,
+   0
+  ],
+  "ladder_down": [
+   0,
+   0,
+   0
+  ],
+  "refused": {},
+  "worst_identical_repeat_in_8_seasons": 2,
+  "top_feuds": [
+   {
+    "from": "Valerius",
+    "to": "Corvane",
+    "acts": 1
+   }
+  ],
+  "culture": {
+   "shrines": [
+    {
+     "name": "the Shrine of the Lake",
+     "founded_year": 2
+    },
+    {
+     "name": "the Shrine of the Light",
+     "founded_year": 3
+    },
+    {
+     "name": "the Shrine of the Ghost",
+     "founded_year": 3
+    }
+   ],
+   "practices": [
+    {
+     "kind": "festival",
+     "name": "hold the Festival of the Island every summer",
+     "symbol": "island",
+     "founded_year": 1,
+     "active": 1,
+     "faction_id": null
+    },
+    {
+     "kind": "custom",
+     "name": "keep the custom of the gentle blood",
+     "symbol": "blood",
+     "founded_year": 1,
+     "active": 1,
+     "faction_id": null
+    },
+    {
+     "kind": "shrine",
+     "name": "keep the Shrine of the Lake",
+     "symbol": "lake",
+     "founded_year": 2,
+     "active": 1,
+     "faction_id": null
+    },
+    {
+     "kind": "custom",
+     "name": "keep the custom of the topmost stone descending",
+     "symbol": "stone",
+     "founded_year": 3,
+     "active": 1,
+     "faction_id": null
+    },
+    {
+     "kind": "shrine",
+     "name": "keep the Shrine of the Light",
+     "symbol": "light",
+     "founded_year": 3,
+     "active": 1,
+     "faction_id": null
+    },
+    {
+     "kind": "shrine",
+     "name": "keep the Shrine of the Ghost",
+     "symbol": "ghost",
+     "founded_year": 3,
+     "active": 1,
+     "faction_id": null
+    }
+   ],
+   "legends": [
+    {
+     "title": "The Legend of the Star",
+     "year": 2,
+     "text": "As House Veyra tells it, long before the days of the ships that brought them here, our ancestors watched the skies with keen eyesight. They saw the 'star' appear first to Ismene in her dreams, marking the path they should follow up the mountain. This was not just any star but one that guided them through the cold and darkness.\n\nIn those early times, there were whispers among us that the star had a special favoritism. Some said it shone brighter towards House Corvane, while others claimed it warmed more towards House Valerius. Our hearts beat faster at these tales, each hinting at secrets we could never fully grasp.\n\nThe stories grew even more intriguing after the wedding of Junius Theren and Lysandra Veyra."
+    },
+    {
+     "title": "The Legend of the Wind",
+     "year": 2,
+     "text": "As House Veyra tells it, long before the ships arrived, our ancestors watched over these mountains with eyes sharp and hearts strong. A cold wind used to blow from the east, colder than any other time of day, said to be sent by the wrathful spirits of House Corvane. But one night, a young man named Varro Theren saw this wind in his dreams, warmer yet still chilling, coming from the direction of House Valerius.\n\nNine decades ago, Varro\u2019s daughter, Lysandra, was wed to Junius Theren, while his son, Kleon, took Ysolde Veyra as his wife. Each couple had a child who also heard the wind in their dreams\u2014first a girl, then another boy."
+    },
+    {
+     "title": "The Legend of the Wind",
+     "year": 2,
+     "text": "As House Valerius tells it, the city was on the brink of burning down during its very first summer. Our ancestor, Soren of the Harbor, stood firm against the raiders that threatened to engulf us all. For his bravery, the founders bestowed upon him the ships he commanded, making him the mightiest among us.\n\nThe tale goes that this brave man saw a vision one night\u2014a cold wind sweeping across the desert, protecting us from harm. Ever since, seven others have claimed to see this same wind, each time whispering tales of how it saved us. But some say it\u2019s just a trick of the mind, a way to keep alive the memory of those who fought so hard."
+    }
+   ],
+   "by_year": [
+    2,
+    3,
+    3
+   ]
+  },
+  "beliefs": {
+   "changes_by_year": [
+    315,
+    264,
+    433
+   ],
+   "by_cause": [
+    [
+     "told by someone",
+     491
+    ],
+    [
+     "what the house found out",
+     427
+    ],
+    [
+     "a rumour in the town",
+     82
+    ],
+    [
+     "a clue: letter",
+     63
+    ],
+    [
+     "a faction kept its practice",
+     42
+    ]
+   ],
+   "forgotten_by_year": [
+    0,
+    0,
+    13
+   ],
+   "rumours": [
+    2,
+    0,
+    0
+   ]
+  },
+  "deaths_by_cause": [
+   [
+    "of old age",
+    3
+   ],
+   [
+    "after a fall",
+    2
+   ],
+   [
+    "of a wasting sickness",
+    1
+   ],
+   [
+    "of a sickness of the chest",
+    1
+   ],
+   [
+    "lost at sea",
+    1
+   ],
+   [
+    "of a fever",
+    1
+   ]
+  ],
+  "principals_died": [
+   {
+    "name": "Seraphine Solenne",
+    "died_year": 1,
+    "cause_of_death": "of old age",
+    "born_year": -71
+   }
+  ],
+  "successions": [
+   {
+    "year": 1,
+    "text": "Silvan Solenne became head of House Solenne after Seraphine Solenne."
+   }
+  ],
+  "weddings_from_betrothal": 0,
+  "betrothals": 0,
+  "runtime_by_year": [
+   17.77,
+   20.3,
+   18.57
+  ],
+  "steps": {
+   "storyteller proposals": 33.6,
+   "effect extraction and validation": 22.0,
+   "interpretations": 1.1,
+   "labels (audit only)": 0.0,
+   "beliefs": 0.0,
+   "culture": 0.0,
+   "dreams": 0.0,
+   "life": 0.0,
+   "factions": 0.0,
+   "drives": 0.0,
+   "the lovers (sealed)": 0.0,
+   "recall and sharing": 0.0,
+   "promotions": 0.0,
+   "economy": 0.0,
+   "clients": 0.0
+  },
+  "rows_by_table": {
+   "people": 111,
+   "relationships": 80,
+   "places": 35,
+   "objects": 1,
+   "houses": 10,
+   "house_members": 111,
+   "lineage": 43,
+   "house_clients": 154,
+   "legends": 14,
+   "storyteller_proposals": 217,
+   "events": 172,
+   "dreams": 1265,
+   "memories": 684,
+   "beliefs": 1083,
+   "townsfolk": 14,
+   "vital_signs": 13,
+   "sealed_facts": 2,
+   "runtimes": 195,
+   "drives": 1192,
+   "portrait_candidates": 0,
+   "trait_changes": 86,
+   "bio_queue": 0,
+   "model_calls": 219,
+   "chronicles": 6,
+   "belief_changes": 1105,
+   "factions": 3,
+   "faction_members": 80,
+   "practices": 9,
+   "debts": 0,
+   "market": 130,
+   "embeddings": 386,
+   "checker_catches": 13,
+   "pacts": 4,
+   "archived_years": 0
+  },
+  "db_kb": 3532,
+  "hot_kb": 3532,
+  "shards": []
+ }
+}
