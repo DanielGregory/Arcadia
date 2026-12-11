@@ -130,6 +130,10 @@ def main() -> int:
     print(f"plantings: {planted} planted this run, {found} found; refused: {refused.get('reason')!r}; stranger: {stranger.get('person')}; "
           f"dreamer: {dream.get('dreamer')}; same week again: {again}; strange events by year: {strange}")
     ok = (llm.reasks == 0 or second > 0) and searches > 0 and shifts > 0 and sealed_public == 0 and placed == searches
+    songs = q("select count(*) from legend_songs") if q("select count(*) from sqlite_master where name = 'legend_songs'") else 0
+    legends = q("select count(*) from legends where year is not null")
+    print(f"legends {legends}, songs {songs}")
+    ok = ok and songs == legends
     ok = ok and planted == 1 and found == 1 and refused["status"] == "refused" and stranger["status"] == "planted" and \
         dream["status"] == "planted" and again is None and all(n <= R["strange"]["max_per_year"] for _y, n in strange)
     print("ok" if ok else "FAILED")

@@ -324,6 +324,11 @@ def run(con, R, r: random.Random, ctx: dict) -> dict:
         v1["beliefs"] = B.step(con, R, year, season, r)
     with clock.step("clients"):
         EC.update_clients(con, R, year, season, fed, r)
+    with clock.step("songs"):      # a song for each new legend, by run 5 (world/v12/songs.py)
+        from world.v12 import songs as SONGS
+        sung = SONGS.sing(con, R, ctx.get("dreams"), year, season, r)
+        if sung:
+            v1["songs"] = len(sung)
     stats = T.vital_signs(con, year, season, dreams, remembered, shared, interp, results, clock)
     v1["flight"] = B.flight_distribution(con, R)
     v1["factions_active"] = FA.summary(con)

@@ -58,6 +58,14 @@ def write(con, docs: Path, year: int, season: str, tick: int, stats: dict) -> Pa
             lines += [f"Planted: a {pl['kind']}" + (f" at {pl['place']}" if pl.get("place") else "") + (f" ({who})" if who else "") + "."]
         else:
             lines += [f"Not planted: {pl.get('reason')}. Nothing went into the world; fix it in world/plantings.yaml for next week."]
+    songs = rows(con, "select s.text, l.title, h.name house from legend_songs s join legends l on l.id = s.legend_id "
+                      "left join houses h on h.id = l.house_id where s.year = ? and s.season = ? order by s.id", year, season) \
+        if one(con, "select 1 from sqlite_master where name = 'legend_songs'") else []
+    if songs:      # run 5's verses for the season's new legends
+        lines += ["", "## Songs of the new legends", ""]
+        for sg in songs:
+            lines += [f"**{sg['title']}**" + (f" (as House {sg['house']} sings it)" if sg["house"] else ""), ""]
+            lines += [f"> {ln}" if ln.strip() else ">" for ln in sg["text"].splitlines()] + [""]
     lines += ["", "## Each house's strategy about the Flight", ""]
     seen = set()
     for p in props:

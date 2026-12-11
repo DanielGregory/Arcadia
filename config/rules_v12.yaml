@@ -229,3 +229,6 @@ strange:   # rare natural events, the strangeness budget (world/v12/strange.py; 
   per_year: 2                  # expected per year (a chance of per_year / 4 each season)
   max_per_year: 3              # never more in one year; never two seasons running
   vividness: 0.8               # how strongly everyone on the island remembers it
+
+songs:     # a song for each new legend, by run 5 in its <poem> voice (world/v12/songs.py)
+  enabled: true
