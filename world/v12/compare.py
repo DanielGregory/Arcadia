@@ -122,9 +122,9 @@ def run(v1db: Path, v12db: Path, labels=("v1", "v1.2"), kinds=("v1", "v12"), nam
             for e in json.loads(p["payload"]).get("effects") or []:
                 effects[e.get("type")] += 1
         out[ver]["effect_mix"] = effects.most_common()
-        out[ver]["second_tries"] = con.execute("select count(*) from storyteller_proposals where payload like '%\"second_try\": true%'").fetchone()[0]
-        out[ver]["fallback_extracts"] = con.execute("select count(*) from storyteller_proposals where payload like '%\"fallback_extract\": true%'").fetchone()[0]
-        out[ver]["repaired"] = con.execute("select count(*) from storyteller_proposals where payload like '%\"repairs\": [\"%'").fetchone()[0]
+        out[ver]["second_tries"] = con.execute("select count(*) from storyteller_proposals where json_extract(payload, '$.second_try') = 1").fetchone()[0]
+        out[ver]["fallback_extracts"] = con.execute("select count(*) from storyteller_proposals where json_extract(payload, '$.fallback_extract') = 1").fetchone()[0]
+        out[ver]["repaired"] = con.execute("select count(*) from storyteller_proposals where json_array_length(json_extract(payload, '$.repairs')) > 0").fetchone()[0]
         if kind == "v12":
             hs = [a["hostility"] for a in A if a["hostility"] is not None]
             out[ver]["mean_net_hostility"] = round(sum(hs) / max(1, len(hs)), 2)

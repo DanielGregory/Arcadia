@@ -24,15 +24,20 @@ def _write(user: str, max_new: int, context: str) -> str | None:
     from world import anachronism
     from world.report import finish
     from world.ties_check import log_catch
+    from world.v1 import fit
     note = ""
     for _ in range(2):
         text = finish(LLM.chat(SYSTEM, user + note, max_new_tokens=max_new, repetition_penalty=1.12))
         bad = anachronism.find(text)
-        if not bad:
+        drift = fit.problems(LLM_CON, text, allow=user)
+        if not bad and not drift:
             return text.strip()
-        log_catch(LLM_CON, "out of this world", bad, "asked again, or the sentence cut", context)
-        note = f"\n(Write it again without: {', '.join(bad)}. Corva has no such things.)"
-    return anachronism.strip(text) or None
+        if bad:
+            log_catch(LLM_CON, "out of this world", bad, "asked again, or the sentence cut", context)
+        if drift:
+            log_catch(LLM_CON, "does not fit Corva", drift, "asked again, or the sentence cut", context)
+        note = (f"\n(Write it again without: {', '.join(bad)}. Corva has no such things.)" if bad else "") + (fit.note(drift) if drift else "")
+    return fit.strip(LLM_CON, anachronism.strip(text), allow=user) or None
 
 
 LLM_CON = None

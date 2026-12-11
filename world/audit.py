@@ -97,7 +97,9 @@ def flight(con, con1):
               + q(con, "select payload || coalesce(wording, '') t from storyteller_proposals")]
     hits = sum(1 for t in public for p in probes if p in (t or "").lower())
     sealed_events = q(con, "select count(*) n from events where sealed = 1")[0]["n"]
-    searches = q(con, "select count(*) n, sum(outcome = 'success') ok from events where kind = 'search'")[0]
+    searches = q(con, "select count(*) n, sum(sealed = 1) ok from events where kind = 'search' "
+                     "or (kind = 'act' and json_extract(facts, '$.found') is not null)")[0]     # v0 searches and v1.2 search effects
+    searches["ok"] = (searches["ok"] or 0) + q(con, "select count(*) n from events where kind = 'trace' and sealed = 1")[0]["n"]   # v1.2: the trace is its own sealed event
     return {"views_year1": views(con1), "views_now": views(con), "known_in_world": bool(hits or sealed_events),
             "sealed_events": sealed_events, "searches": searches["n"], "searches_found_trace": searches["ok"] or 0,
             "confessions": q(con, "select count(*) n from events where kind = 'confess'")[0]["n"]}

@@ -21,6 +21,10 @@ failed hostile attempt still sours the target a little: they know what was tried
   learn      the acting house tries to find something out, from someone or somewhere: if it works, a person who holds a
              private truth may let some of it slip to the actor (privately, never printed), and the house grows surer of
              what it already believed about the Flight (a little); prying into another house sours it slightly
+  search     the acting house sends people to search one place for Livia and Soren. It costs food whatever comes of it (twice
+             as much off the island). Only a full success at the place where they really are (the sealed location) can turn
+             up a trace, and a trace is sealed: the finder knows, privately, and it is never printed or published. The city
+             hears "no trace" either way, and its views of where they went shift (world/v1/beliefs.py)
 
 Net hostility of an act = what it costs or harms its target (taking, harm, cold relations, hostile claims, damage) minus
 what it gives (gifts, warm relations, bonds, promises). The escalation ladder (world/v12/ladder.py) runs on it.
@@ -32,12 +36,12 @@ import json
 
 from world.db import insert, one, rows
 
-TYPES = ["transfer", "move", "relation", "bond", "evidence", "claim", "object", "harm", "place", "promise", "standing", "learn"]
+TYPES = ["transfer", "move", "relation", "bond", "evidence", "claim", "object", "harm", "place", "promise", "standing", "learn", "search"]
 RESOURCES = ["food", "goods", "materials"]
 BONDS = ["betrothal", "alliance", "truce", "friendship", "rivalry"]
 HARMS = ["injury", "death"]
 CAP = {"transfer_give": 8.0, "transfer_take_share": 0.25, "transfer_take": 6.0, "relation": 0.5, "claim": 0.6, "evidence": 0.12,
-       "standing": 0.08, "place_cost": 3.0}
+       "standing": 0.08, "place_cost": 3.0, "search_cost": 2.0}
 
 
 def ref(con, s):
@@ -170,6 +174,17 @@ def check(con, R, act, e, year, level) -> tuple[dict | None, str | None]:
         who = o if ok == "person" and alive(ok, o) else None
         other = house_id_of(ok, o) if o else None
         return {**e, "from_person": who["id"] if who else None, "hostility": 0.15 if other not in (None, h["id"]) else 0.0}, None
+    if t == "search":
+        place = one(con, "select * from places where name = ?", e.get("place"))
+        if not place or place["kind"] == "house":
+            return None, f"no such place to search: {e.get('place')}"
+        if place["kind"] == "sea":
+            return None, "no one can search the open sea"
+        cost = CAP["search_cost"] * (1 if place["on_island"] else 2)
+        food = (one(con, "select food v from houses where id = ?", h["id"]) or {}).get("v") or 0
+        if food < cost:
+            return None, f"House {h['name']} cannot feed searchers ({cost:.0f} food)"
+        return {**e, "place_id": place["id"], "cost": cost, "hostility": 0.0}, None
     if t == "standing":
         hh = house_id_of(sk, s) if s else h["id"]
         d = max(-CAP["standing"], min(CAP["standing"], float(e.get("amount") or 0)))
@@ -192,6 +207,9 @@ def apply(con, R, act, effects, outcome, ev, year, season, tick, r) -> list[str]
     hostile_attempt = net_hostility(effects) > 0
     for e in effects:
         t = e["type"]
+        if t == "search":         # spent and told whatever the outcome
+            done.append(search(con, R, act, e, k, ev, year, season, r))
+            continue
         if k == 0:
             if t in ("relation", "claim") and e["amount"] < 0:       # a failed hostile attempt: they know what was tried
                 k_e = 0.3
@@ -294,6 +312,36 @@ def apply(con, R, act, effects, outcome, ev, year, season, tick, r) -> list[str]
             T.add_loyalty(con, e["house"], e["amount"] * k_e)
             done.append(f"standing h{e['house']} {e['amount'] * k_e:+.2f}")
     return done
+
+
+def search(con, R, act, e, k, ev, year, season, r) -> str:
+    """One search of one place for the lovers (v0's rule: world/tick.py, family "search"). The food is spent whatever
+    happens. Only a full success at the sealed location can find a trace, with v0's chance. What Corva hears is the same
+    either way: the searchers came back with no trace (the act's event, public; world/v1/beliefs.py moves the city's views
+    from it), because whoever found one tells no one. The trace itself is a separate sealed event and a private memory
+    of the finder: never printed or published, so neither a report nor the site can tell a lucky search from the rest."""
+    from world.v1 import lovers
+    h = act["house"]
+    con.execute("update houses set food = max(0, food - ?) where id = ?", (e["cost"], h["id"]))
+    V = R["validation"]
+    base = V.get("kinds", {}).get("search", {}).get("base", 0.5)
+    right = e["place_id"] == lovers.load(con)["place_id"]
+    found = right and k == 1 and r.random() < V["search_find_chance"] / base
+    ev_row = one(con, "select facts, text from events where id = ?", ev)
+    facts = json.loads(ev_row["facts"] or "{}")
+    facts["found"] = "no trace"          # what the searchers told the city
+    con.execute("update events set facts = ?, text = ?, place_id = ? where id = ?",
+                (json.dumps(facts), ev_row["text"].rstrip() + " They found no trace of them.", e["place_id"], ev))
+    if found:
+        finder = act.get("actor_id")
+        insert(con, "events", year=year, season=season, kind="trace", place_id=e["place_id"], actors=[finder] if finder else [],
+               houses=[h["id"]], outcome="success", facts={"found": "a trace", "search_event": ev}, sealed=1,
+               text="A searcher found a trace of Livia and Soren and told no one.")
+        if finder:
+            place = one(con, "select name from places where id = ?", e["place_id"])
+            insert(con, "memories", year=year, season=season, person_id=finder, source_type="event", source_id=str(ev),
+                   text=f"At {place['name']} I found a trace of Livia and Soren, and told no one.", vividness=0.95, private=1)
+    return f"searched place {e['place_id']}"
 
 
 def promises_due(con, R, year, season, tick, r) -> list[int]:

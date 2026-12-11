@@ -151,7 +151,7 @@ def evidence(con, R, year, season, log, touched, r):
     for ev in evs:
         f = json.loads(ev["facts"] or "{}")
         hs = json.loads(ev["houses"] or "[]")
-        if ev["kind"] == "search" and "no trace" in ev["text"]:
+        if ev["kind"] in ("search", "act") and ev["place_id"] and "no trace" in ev["text"]:   # v0 searches and v1.2 search effects
             pname = places.get(ev["place_id"], "")
             keys = [k for k, v in V.items() if pname in v.get("places", [])]
             if keys:

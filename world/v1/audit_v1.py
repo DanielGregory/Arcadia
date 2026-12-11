@@ -76,7 +76,7 @@ def run(db: Path, snap: Path, tag: str, minutes: float | None = None, settings: 
     ladder = {k: ev(k) for k in ("threaten", "accuse", "sanction", "lawsuit", "raid", "duel", "mediation", "truce")}
     ups = defaultdict(int)
     downs = defaultdict(int)
-    for p in q(con, "select year, payload from storyteller_proposals where payload like '%\"ladder\"%'"):
+    for p in q(con, "select year, payload from storyteller_proposals where json_extract(payload, '$.ladder') is not null"):
         L = json.loads(p["payload"]).get("ladder") or {}
         (ups if L.get("to") in ("sanction", "lawsuit", "raid", "duel") else downs)[p["year"]] += 1
     refused = Counter(r["rule_broken"] for r in q(con, "select rule_broken from storyteller_proposals where rule_broken in "
@@ -97,7 +97,7 @@ def run(db: Path, snap: Path, tag: str, minutes: float | None = None, settings: 
     culture = {"shrines": [dict(r) for r in q(con, "select p.name, x.founded_year from places p left join practices x on x.place_id = p.id and x.kind = 'shrine' where p.kind = 'shrine'")],
                "practices": [dict(r) for r in q(con, "select kind, name, symbol, founded_year, active, faction_id from practices where faction_id is null order by founded_year")],
                "legends": [dict(r) for r in q(con, "select title, year, text from legends where year is not null order by year")],
-               "by_year": by_year(con, "select year, count(*) n from events where facts like '%\"culture\"%' and year >= 1 group by 1", last)}
+               "by_year": by_year(con, "select year, count(*) n from events where json_extract(facts, '$.culture') is not null and year >= 1 group by 1", last)}
     beliefs = {"changes_by_year": by_year(con, "select year, count(*) n from belief_changes where year >= 1 group by 1", last),
                "by_cause": Counter(), "forgotten_by_year": by_year(con, "select year, count(*) n from belief_changes where cause like '%forgotten%' and year >= 1 group by 1", last),
                "rumours": ev("rumour")}
@@ -197,7 +197,7 @@ def public_hits(con) -> int:
     """Has the hidden place become known in-world: a PUBLIC event that a trace was found, or a revelation? (A rumour or a
     belief that happens to name the right place is a guess, not knowledge; it is not tested, so this audit never says
     which guess is right.)"""
-    return q(con, "select count(*) n from events where sealed = 0 and (facts like '%\"found\": \"a trace\"%' or kind = 'revelation')")[0]["n"]
+    return q(con, "select count(*) n from events where sealed = 0 and (json_extract(facts, '$.found') = 'a trace' or kind = 'revelation')")[0]["n"]
 
 
 def A_rules():
