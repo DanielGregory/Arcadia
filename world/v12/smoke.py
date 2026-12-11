@@ -100,7 +100,10 @@ def main() -> int:
     schema.ensure(con)
     R = T.load_rules()
     llm = StubStoryteller()
-    ctx = {"dreams": Dreams(), "llm_houses": 99, "interpret_n": 0, "llm": llm, "extractor": llm}
+    import datetime as _dt
+    today = _dt.date(2026, 12, 16)
+    ctx = {"dreams": Dreams(), "llm_houses": 99, "interpret_n": 0, "llm": llm, "extractor": llm, "today": today,
+           "plantings": [{"week": "2026-12-14", "kind": "object", "what": "A bronze key with seven teeth, green with sea-rust", "where": "the harbour"}]}
     for _ in range(args.seasons):
         y, s, tick = T.next_time(con)
         out = S12.run(con, R, random.Random(tick), ctx)
@@ -114,7 +117,21 @@ def main() -> int:
     placed = q("select count(*) from events where kind = 'act' and json_extract(facts, '$.found') is not null and place_id is not null")
     print(f"re-asks {llm.reasks}, second tries stored {second}; searches {searches} (a trace, if any, is sealed and not shown), "
           f"belief shifts from fruitless searches {shifts}; public traces {sealed_public}; searches placed on the map {placed}")
+    from world.v12 import plantings as PL
+    planted = q("select count(*) from creator_plantings where status = 'planted'")
+    found = q("select count(*) from events where kind = 'found' and json_extract(facts, '$.planting') = 1")
+    y, s_, _t = T.next_time(con)
+    rr = random.Random(5)
+    refused = PL.plant(con, R, {"week": "2026-12-21", "kind": "object", "what": "an omen of the war to come"}, y, s_, rr)
+    stranger = PL.plant(con, R, {"week": "2026-12-28", "kind": "stranger", "what": "a tall woman with a rope of shells", "name": "Teodora"}, y, s_, rr)
+    dream = PL.plant(con, R, {"week": "2027-01-04", "kind": "dream", "what": "A white bull swims out of the sea and lies down in the market."}, y, s_, rr)
+    again = PL.due(con, ctx["plantings"], today)
+    strange = [tuple(x) for x in con.execute("select year, count(*) from events where kind = 'strange' group by year")]
+    print(f"plantings: {planted} planted this run, {found} found; refused: {refused.get('reason')!r}; stranger: {stranger.get('person')}; "
+          f"dreamer: {dream.get('dreamer')}; same week again: {again}; strange events by year: {strange}")
     ok = (llm.reasks == 0 or second > 0) and searches > 0 and shifts > 0 and sealed_public == 0 and placed == searches
+    ok = ok and planted == 1 and found == 1 and refused["status"] == "refused" and stranger["status"] == "planted" and \
+        dream["status"] == "planted" and again is None and all(n <= R["strange"]["max_per_year"] for _y, n in strange)
     print("ok" if ok else "FAILED")
     return 0 if ok else 1
 

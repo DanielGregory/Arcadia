@@ -121,6 +121,10 @@ const EVENT_LOOK = {
   rumor: { n: 9, form: "scatter", verb: "Rumours" },
   flee: { n: 2, form: "line", torches: 1, verb: "A flight" },
   confess: { n: 4, form: "crowd", verb: "A confession" },
+  act: { n: 5, form: "crowd", verb: "What a house did" },
+  found: { n: 4, form: "crowd", torches: 1, verb: "Something found" },
+  arrival: { n: 6, form: "crowd", verb: "A stranger arrived" },
+  strange: { n: 12, form: "crowd", verb: "A strange thing" },
   other: { n: 5, form: "crowd", verb: "" },
   default: { n: 5, form: "crowd", verb: "" },
 };

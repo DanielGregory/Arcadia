@@ -224,3 +224,8 @@ v12:   # engine v1.2: effects, not actions (world/v12/)
                      "\\bdestined\\b", "\\bprophec", "\\bcursed?\\b", "\\bblessed by\\b", "\\bwhat it means\\b", "\\bmeant to be\\b"]
   ask_again: true               # refused acts: one more try in the same season, told why
   max_new_tokens: 520           # acts and their effects in one reply
+
+strange:   # rare natural events, the strangeness budget (world/v12/strange.py; docs/world_engine.md: about 2 a year)
+  per_year: 2                  # expected per year (a chance of per_year / 4 each season)
+  max_per_year: 3              # never more in one year; never two seasons running
+  vividness: 0.8               # how strongly everyone on the island remembers it

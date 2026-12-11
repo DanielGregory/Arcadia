@@ -50,6 +50,14 @@ def write(con, docs: Path, year: int, season: str, tick: int, stats: dict) -> Pa
     lines += [f"- {e['text']}" for e in evs] or ["- Nothing was recorded."]
     props = rows(con, "select s.*, h.name house from storyteller_proposals s join houses h on h.id = s.house_id "
                       "where s.tick = ? and s.kind = 'act' order by s.id", tick)
+    pl = v1.get("planting")
+    if pl:      # the creator's planting this week: what went in, or why it was refused (never what it means)
+        lines += ["", "## The creator's planting", ""]
+        if pl["status"] == "planted":
+            who = pl.get("finder") or pl.get("person") or pl.get("dreamer")
+            lines += [f"Planted: a {pl['kind']}" + (f" at {pl['place']}" if pl.get("place") else "") + (f" ({who})" if who else "") + "."]
+        else:
+            lines += [f"Not planted: {pl.get('reason')}. Nothing went into the world; fix it in world/plantings.yaml for next week."]
     lines += ["", "## Each house's strategy about the Flight", ""]
     seen = set()
     for p in props:
