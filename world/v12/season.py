@@ -179,6 +179,9 @@ def resolve(con, R, ctx, items, year, season, tick, r, clock) -> tuple[list, dic
                                 facts={"chance": round(chance, 2), "roll": round(roll, 2), "hostility": hostility, "rung": rg},
                                 text=prose.rstrip() + ("" if prose.rstrip().endswith((".", "!", "?")) else ".") + TAIL[outcome])
                     done = EF.apply(con, R, act, valid, outcome, ev, year, season, tick, r)
+                    where = next((e["place_id"] for e in valid if e.get("place_id")), None)
+                    if where:      # the act happened somewhere: the map (site/js/locations.js) puts its actors there
+                        con.execute("update events set place_id = ? where id = ? and place_id is null", (where, ev))
                     if hostility > 0 and thouse:
                         pact = one(con, "select id from pacts where kind in ('truce', 'alliance') and broken_event is null and until_tick >= ? and "
                                         "((house_a = ? and house_b = ?) or (house_a = ? and house_b = ?))", tick, h["id"], thouse, thouse, h["id"])

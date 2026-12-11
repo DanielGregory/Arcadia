@@ -147,7 +147,8 @@ def build(con) -> dict[str, list[dict]]:
         chronicles.append(c)
     # before the chroniclers (seasons 1 to 3): each season's or year's whole chronicle, as an unsigned entry
     have = {(c["year"], c["kind"]) for c in chronicles if c["kind"] == "chronicle"}
-    for md in sorted((ROOT / "docs").glob("chronicle_*.md")):
+    from world.report import DOCS     # the timeline's own chronicles (docs/v12/ for engine v1.2)
+    for md in sorted(DOCS.glob("chronicle_*.md")):
         y = None
         if md.stem.startswith("chronicle_year"):
             y = int(md.stem.removeprefix("chronicle_year"))

@@ -111,9 +111,10 @@ def main() -> int:
     searches = q("select count(*) from events where kind = 'act' and json_extract(facts, '$.found') is not null")
     shifts = q("select count(*) from belief_changes where cause like 'a search at%'")
     sealed_public = q("select count(*) from events where sealed = 0 and (kind = 'trace' or json_extract(facts, '$.found') = 'a trace')")
+    placed = q("select count(*) from events where kind = 'act' and json_extract(facts, '$.found') is not null and place_id is not null")
     print(f"re-asks {llm.reasks}, second tries stored {second}; searches {searches} (a trace, if any, is sealed and not shown), "
-          f"belief shifts from fruitless searches {shifts}; public traces {sealed_public}")
-    ok = (llm.reasks == 0 or second > 0) and searches > 0 and shifts > 0 and sealed_public == 0
+          f"belief shifts from fruitless searches {shifts}; public traces {sealed_public}; searches placed on the map {placed}")
+    ok = (llm.reasks == 0 or second > 0) and searches > 0 and shifts > 0 and sealed_public == 0 and placed == searches
     print("ok" if ok else "FAILED")
     return 0 if ok else 1
 
