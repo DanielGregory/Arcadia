@@ -1,0 +1,209 @@
+# Engine v1's rules: merged over config/rules.yaml when WORLD_RULES=config/rules_v1.yaml (the fast-forward harness
+# sets it). All PROPOSED; tuned in the harness (world/v1/harness.py), never on nightly runs.
+
+storyteller:
+  max_context_tokens: 1500     # v1 adds relevant history, feuds and factions (~250 tokens)
+
+validation:
+  kinds:   # the new families (world/v1/escalation.py and culture.py); each name's words must not contain another family's
+    sanction:   {base: 0.75, partial: 0.15, words: [close the market, sanction, embargo, boycott]}
+    lawsuit:    {base: 0.8, partial: 0.1, cost: {goods: 1}, words: [lawsuit, suit against, sue ]}
+    raid:       {base: 0.5, partial: 0.25, words: [raid, plunder, pillage, attack]}
+    duel:       {base: 0.5, partial: 0.2, words: [duel, single combat, champion]}
+    mediation:  {base: 0.55, partial: 0.3, words: [mediat, reconcil]}
+    truce:      {base: 0.6, partial: 0.25, words: [truce, peace]}
+    shrine:     {base: 0.6, partial: 0.25, cost: {materials: 3}, words: [shrine]}
+    festival_found: {base: 0.6, partial: 0.25, cost: {food: 3}, words: [annual holiday]}
+    custom:     {base: 0.65, partial: 0.2, words: [start the custom]}
+    legend:     {base: 0.7, partial: 0.2, words: [tell the legend]}
+
+economy:
+  weather_odds: {fair: 0.25, normal: 0.48, poor: 0.2, storm: 0.07}
+  weather_food: {fair: 1.2, normal: 1.0, poor: 0.7, storm: 0.85}
+  storm_sea: 0.5               # a storm halves what the sea brings (ships, trade)
+  season_food: {spring: 0.8, summer: 1.0, autumn: 1.4, winter: 0.55}
+  blight_chance: 0.05          # per season
+  blight_seasons: [2, 4]
+  blight_factor: 0.5
+  blight_kinds:
+    groves: "A blight crept through the olive groves; the trees dropped their fruit green."
+    herds: "A murrain broke out among the mountain herds."
+    ships: "The fishing failed: the shoals did not come to the north shore."
+    city: "A fever went through the upper city."
+  # each land: its own yield per season, plus what each client's labour adds (food, goods, materials)
+  land:
+    city:     {food: 2, goods: 3, materials: 1, client_food: 0.06, client_goods: 0.14, client_materials: 0.02}
+    ships:    {food: 3, goods: 3, materials: 0, client_food: 0.11, client_goods: 0.12, client_materials: 0}
+    groves:   {food: 5, goods: 2, materials: 0, client_food: 0.20, client_goods: 0.04, client_materials: 0}
+    temple:   {food: 2, goods: 2, materials: 0, client_food: 0.08, client_goods: 0.08, client_materials: 0}
+    trade:    {food: 2, goods: 5, materials: 0, client_food: 0.05, client_goods: 0.2, client_materials: 0}
+    quarries: {food: 1, goods: 1, materials: 3, client_food: 0.06, client_goods: 0.06, client_materials: 0.2}
+    law:      {food: 2, goods: 3, materials: 0, client_food: 0.08, client_goods: 0.1, client_materials: 0}
+    healing:  {food: 2, goods: 2, materials: 0, client_food: 0.1, client_goods: 0.08, client_materials: 0}
+    herds:    {food: 4, goods: 1, materials: 1, client_food: 0.2, client_goods: 0.05, client_materials: 0.02}
+    faded:    {food: 1, goods: 1, materials: 0, client_food: 0.1, client_goods: 0.05, client_materials: 0}
+  land_capacity: {groves: 30, herds: 30, ships: 32, trade: 32, city: 30, temple: 26, quarries: 26, law: 20, healing: 18, faded: 14, default: 24}
+  beyond_capacity: 0.3         # hands beyond the land's capacity add this much each
+  member_food: 0.2
+  client_food: 0.12
+  spoil: 0.08                  # food spoils a little each season
+  goods_wear: 0.02             # goods are used up and wear out
+  reserve_seasons: 0.5         # a house keeps half a season's need before it sells
+  base_price: 1.0              # goods per food when supply meets demand
+  price_min: 0.5
+  price_max: 3.0
+  import_price: 1.8           # goods per food for grain brought over the sea
+  import_winter: 1.5
+  import_storm: 2.0
+  import_cap: 24               # food a season the grain ships can bring
+  harbour_dues: 0.05           # House Marcellan's share of what changes hands at the harbour
+  credit_min_feeling: -0.35    # a seller extends credit only to a house it doesn't hate
+  debt_interest: 0.03          # per season
+  goods_kept: 6                # a debtor repays from goods above this
+  debt_overdue_seasons: 6      # unpaid this long: a grievance
+  debt_stance: -0.35
+  town_growth: 0.004           # per season when most houses eat
+  town_decline: -0.008         # when most go hungry
+
+clients:
+  loyalty_floor: 0.3           # what loyalty settles to for a house that can give nothing ...
+  loyalty_food: 0.55           # ... plus this for a house that feeds its people well
+  loyalty_event_weight: 0.15   # feasts, rites and scandals this season shift where loyalty settles
+  loyalty_pull: 0.25           # each season, loyalty moves this share of the way to where it settles
+  defect_below: 0.45
+  defect_rate: 0.3
+  join_above: 0.5              # the unattached go to houses whose people are more loyal than this
+  hands_wanted: 0.12           # a house with under half its first clients draws the unattached to work its land ...
+  hands_loyalty: 0.1          # ... if its people are not wholly disaffected
+  turnover: 0.02               # a season, clients who drift back to the town anyway
+  join_rate: 0.12               # share of the unattached who find a patron each season
+
+life_v1:
+  background_mortality: 0.006  # a year, at any age
+  gompertz_a: 0.00016          # + a x e^(b x age): ~2% a year at 60, ~4.5% at 70, ~10% at 80, ~22% at 90
+  gompertz_b: 0.085
+  child_mortality: 0.012       # a year, under 5
+  hunger_factor: 1.6
+  fever_factor: 1.8
+  illnesses: ["of a fever", "of a wasting sickness", "of a sickness of the chest", "after a fall", "in childbed"]
+  accident: {ships: 0.0012, trade: 0.0006, quarries: 0.0012, herds: 0.0006, default: 0.0002}   # a season, ages 16-65
+  storm_factor: 6
+  accident_causes: {ships: "lost at sea", trade: "lost at sea on a trading voyage", quarries: "killed in a fall at the quarries",
+                    herds: "killed on the mountain", default: "in an accident"}
+  marrying_age: [18, 40]
+  marriages_per_season: 2
+  marry_chance: 0.25
+  marry_min_feeling: -0.5
+  townsperson_spouse: 0.35     # no match among the houses: someone of the town
+  wed_after_one_season: 0.5    # a betrothal becomes a wedding after one season with this chance, after two for certain
+  break_on_hostility: 0.5      # a hostile act between the two houses this season breaks a betrothal with this chance
+  wedding_stance: 0.35
+  birth_chance: 0.07           # a season, for a married couple whose wife is of child-bearing age
+  birth_hunger: 0.5
+  birth_decay: 0.8             # each child already born makes another a little less likely
+  mother_age: [18, 42]
+  max_principals: 30           # promotions fill up to this
+  hard_cap_principals: 34      # successions may go past it, up to this; beyond, the least active principal steps back
+  min_principals_per_house: 2
+  promote_after_events: 2
+  promotions_per_season: 1
+
+beliefs_v1:
+  flight_views:
+    why:
+      force: {text: "Soren of the Harbor carried Livia off against her will.", about: Theren, stance: -0.6, places: []}
+      willing: {text: "Livia left of her own will; she chose him.", about: Corvane, stance: -0.15, places: []}
+      plot: {text: "House Theren arranged the escape to humiliate Valerius.", about: Theren, stance: -0.8, places: []}
+    where:
+      east: {text: "They sailed east.", places: ["the harbour", "the eastern islands", "the open sea"]}
+      north: {text: "They took the northern road.", places: ["the northern road", "the western gate"]}
+      lost: {text: "They were lost at sea; they will not come back.", places: []}
+      hidden: {text: "They are hiding somewhere on the island.", places: ["Elaia", "Ampelos", "Kryoneri", "Platanos", "Melissa",
+                                                                         "the north coast coves", "the mountain sheepfolds", "Mount Aetos"]}
+      mainland: {text: "They crossed to the mainland.", places: ["the mainland"]}
+  trust: {family: 0.8, house: 0.55, faction: 0.7, gossip: 0.25, festival: 0.35}
+  gossip_contacts: 2
+  festival_contacts: 3
+  persuasion: 0.18             # how far one conversation moves a listener toward the speaker (x trust)
+  speak_above: 0.3             # people speak of views they hold at least this strongly
+  adopt_floor: 0.08            # a new view taken up below this is not kept
+  adopt_from_evidence: 0.5     # chance that news makes someone who held nothing take up the view it supports
+  hearsay_weight: 0.5          # evidence moves those not involved half as much
+  news_reach: 0.6              # share of the city who hear of a public event
+  search_fail: 0.06
+  futility: 0.015              # each fruitless search makes "lost at sea" a little easier to believe
+  accusation: 0.04
+  verdict: 0.1
+  confession: 0.04
+  storm_lost: 0.03
+  rumour: 0.22
+  rumour_chance: 0.3           # a season
+  practice: 0.03
+  fade_flight: 0.025           # a season, unless someone spoke of it
+  fade_grievance: 0.03
+  fade_other: 0.05
+  forget_below: 0.06
+
+factions:
+  hold: 0.55                   # a belief held at least this strongly can gather a faction
+  min_size: 9
+  min_houses: 2
+  gather_chance: 0.2          # a season, once the conditions hold
+  join_chance: 0.35
+  join_stranger: 0.15          # joining without knowing a member
+  leave_below: 0.3
+  drift_away: 0.4
+  min_alive: 4
+  max_active: 8               # the city has room for only so many factions at once
+  split_min: 4
+  split_share: 0.35
+  practice_chance: 0.25
+  merge_overlap: 0.75
+  merge_min_age: 8             # seasons a faction must have lasted before it can be merged
+  #          # two factions sharing this share of the smaller's members join
+
+escalation:
+  window: 8                    # seasons looked back
+  cap_routine: 3               # an act with no target (working the land, a rite, a search of one place): at most this many in the window
+  cap: 2                       # the same act by the same hand against the same target, at most this many times in the window
+  ladder_after: 2              # after this many hostile acts against a house in the window, a word-level act must move
+  weariness: 0.12              # each hostile act in the window makes coming down likelier
+  down_weights: {mediation: 1.0, truce: 1.0, marriage: 0.8, gift: 0.6}
+  truce_holds: 0.7
+  truce_seasons: 8
+  sanction_seasons: 4
+  lawsuit_fine: 4
+  lawsuit_costs: 2
+  raid_food_share: 0.25
+  raid_food_max: 8
+  raid_goods_share: 0.15
+  raid_goods_max: 5
+  raid_death: 0.12
+  duel_death: 0.35
+  duel_truce: 0.6
+  peace_stance: 0.3
+  outrage_reach: 12
+
+culture:
+  window: 8                    # seasons
+  min_dreams: 3                # told dreams with the symbol in the window
+  min_believers: 4
+  max_per_season: 1
+  propose_chance: 0.5
+  cooldown: 12                 # seasons between two works for the same symbol
+  max_works_per_symbol: 3
+  max_festivals: 4             # the city keeps only so many festivals
+  work_weights: {shrine: 1.0, festival: 0.8, custom: 1.0, legend: 1.0}
+  practice_reinforce: 0.01
+
+lovers:   # Livia and Soren's sealed life (world/v1/lovers.py) and the clues Corva may find (PROPOSED)
+  hardship: 1.3                # their hazard of dying, against Corva's (a hidden life is a harder one)
+  birth_chance: 0.07           # a season, while both live together and she is of age
+  move_chance: 0.015           # a season: they move to another place they could reach
+  ring_sold_chance: 0.01       # a season: hard times, the ring is sold
+  clue_chance: 0.09            # a season: a clue surfaces in Corva
+  weights: {letter: 1.0, sighting: 1.4, ring: 1.2, rumour: 1.0, death: 1.5, return: 0.08}
+  return_after_years: 3
+  letter_true: 0.7             # a letter's hint at the kind of place is right this often
+  sighting_true: 0.3           # a sighting names the right place this often
+  ring_true: 0.6

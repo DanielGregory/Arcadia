@@ -17,11 +17,16 @@ sealed (a search that found a trace). Accounts are written from public beliefs a
 from __future__ import annotations
 
 import json
+import os
 
 import re
+from pathlib import Path
 
 from world.db import ROOT, one, rows
 from world.ties_check import Family, drop_wrong, rewrite_note, wrong_ties
+
+# where the logs and chronicles go: docs/ for v0's timeline; engine v1.2's nightly sets WORLD_DOCS (docs/v12/)
+DOCS = Path(os.environ.get("WORLD_DOCS") or ROOT / "docs")
 
 VOICE_SYSTEM = (
     "You are a person of Corva, an old island city ruled by ten noble houses, writing in your private journal at the end "
@@ -262,6 +267,9 @@ def chronicler_history(con, llm, c, year, evs, span, R, clock) -> dict | None:
         text = finish(llm.chat(system, user, max_new_tokens=int(hi * 1.6), repetition_penalty=1.12))
         text, cut = drop_ties(text)
         bad = anachronism.find(text)
+        if bad:
+            from world.ties_check import log_catch
+            log_catch(con, "out of this world", bad, "asked again, or the sentence cut", f"chronicle by {p['name']}")
         third = bool(self_name.search(text))
         wrong = wrong_ties(con, text, fam)
         if not bad and cut <= 1 and not third and not wrong:
@@ -315,9 +323,9 @@ def write_year_chronicle(con, llm, year, upto_season, clock, complete: bool, R=N
         h = chronicler_history(con, llm, c, year, evs, span, R, clock)
         if h:
             lines += [f"## As {h['title']} wrote it", "", h["text"].strip(), ""]
-    path = ROOT / f"docs/chronicle_year{year}.md"
+    path = DOCS / f"chronicle_year{year}.md"
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    return str(path.relative_to(ROOT))
+    return str(path.relative_to(ROOT)) if path.is_relative_to(ROOT) else str(path)
 
 
 def pick_viewpoints_year(con, year, evs, n=4):
@@ -448,6 +456,6 @@ def write_log(con, year, season, tick, stats, interp, raw_failures, budget_secon
     if ACCOUNT_CUTS:
         lines += ["", "Background ties cut from the chronicles (sentences): " + ", ".join(f"{a} {n}" for a, n in ACCOUNT_CUTS) + "."]
     lines += ["", "## Vital signs", "", "```json", json.dumps({k: v for k, v in stats.items() if k != "runtime"}, indent=1), "```", ""]
-    path = ROOT / f"docs/season{tick}_log.md"
+    path = DOCS / f"season{tick}_log.md"
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    return str(path.relative_to(ROOT))
+    return str(path.relative_to(ROOT)) if path.is_relative_to(ROOT) else str(path)

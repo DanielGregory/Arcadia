@@ -1,0 +1,242 @@
+{
+ "3B": {
+  "acts": 207,
+  "seasons": 13,
+  "happened": 78,
+  "distinct_groups": 27,
+  "distinct_per_100": 13.0,
+  "label_entropy_bits": 1.88,
+  "labels": [
+   [
+    "search",
+    116
+   ],
+   [
+    "travel",
+    48
+   ],
+   [
+    "investigate",
+    13
+   ],
+   [
+    "peace",
+    12
+   ],
+   [
+    "rumour",
+    8
+   ],
+   [
+    "rite",
+    8
+   ],
+   [
+    "marriage",
+    1
+   ],
+   [
+    "guard",
+    1
+   ]
+  ],
+  "threat_label_share": 0.0,
+  "hostile_share": 0.575,
+  "worst_repeat_8_seasons": 2,
+  "worst_repeat_example": "Lucan Valerius demands to know if House Theren took the northern road during the Flight and if Soren of the Harbor was involved in the disappearance of Livia Co",
+  "refused": [
+   [
+    "similar act repeated",
+    84
+   ],
+   [
+    "the quarrel must move",
+    27
+   ],
+   [
+    "one inquiry a year",
+    18
+   ]
+  ],
+  "minutes_per_season": 4.56,
+  "model_minutes_per_season": 4.55,
+  "deaths_by_violence": 0,
+  "sample": [
+   "Marius Corvane, head of House Corvane, gathers his kin and clients to discuss the Flight and its implications, particularly focusing on the disappearance of Livia Corvane and Soren of the Harbor durin",
+   "Quintus Severin confronts the Theren kin, asking about the northern road and the involvement of House Theren in the Flight, seeking to gather evidence and expose their role.",
+   "Ismene ponders the old score with House Theren and decides to gather information about Livia and Soren's departure from Corva during the autumn festival, hoping to expose Theren's involvement in the F",
+   "Quintus Severin confronts the Theren kin, demanding to know if they took the northern road during the Flight and if Livia Corvane and Soren of the Harbor were involved in their disappearance at the au",
+   "Rufus Cassian confronts Aldric Marcellan at the marketplace, demanding answers about the recent disputes and the actions of House Severin in the harbour quarries, hoping to gain leverage for the upcom",
+   "Lucan Valerius demands to know if House Theren took the northern road during the Flight and if Soren of the Harbor was involved in the disappearance of Livia Corvane and Soren of the Harbor at the aut",
+   "Lucan Valerius demands to know if House Theren took the northern road during the Flight and if Soren of the Harbor was involved in the disappearance of Livia Corvane and Soren of the Harbor at the aut",
+   "Rufus Cassian confronts Aldric Marcellan at the marketplace, demanding answers about the recent disputes and the actions of House Severin in the harbour quarries, hoping to gain leverage for the upcom",
+   "Theodric Aurelian sends a letter to the Watch of the Olive Thorn, requesting information on the movements of Livia Corvane and Soren of the Harbor during the autumn festival, hoping to gather evidence",
+   "Marius Corvane gathers his kin and clients to discuss the Flight and its implications, focusing on the disappearance of Livia Corvane and Soren of the Harbor during the autumn festival, and plans to c",
+   "Silvan Solenne sends a letter to the Watch of the Olive Thorn, requesting information on any suspicious activity around the disappearance of Livia Corvane and Soren of the Harbor at the autumn festiva",
+   "Theodric Aurelian confronts the head of House Theren, Galen Theren, demanding to know if they took the northern road during the Flight and if Livia Corvane and Soren of the Harbor were involved in the"
+  ],
+  "effect_mix": [
+   [
+    "learn",
+    76
+   ],
+   [
+    "relation",
+    53
+   ],
+   [
+    "transfer",
+    18
+   ],
+   [
+    "harm",
+    4
+   ],
+   [
+    "promise",
+    3
+   ],
+   [
+    "place",
+    1
+   ],
+   [
+    "move",
+    1
+   ]
+  ],
+  "second_tries": 0,
+  "fallback_extracts": 0,
+  "repaired": 0,
+  "mean_net_hostility": 0.48,
+  "friendly_share": 0.077
+ },
+ "7B (4-bit)": {
+  "acts": 215,
+  "seasons": 13,
+  "happened": 113,
+  "distinct_groups": 67,
+  "distinct_per_100": 31.2,
+  "label_entropy_bits": 2.65,
+  "labels": [
+   [
+    "search",
+    85
+   ],
+   [
+    "investigate",
+    38
+   ],
+   [
+    "feast",
+    22
+   ],
+   [
+    "travel",
+    19
+   ],
+   [
+    "accuse",
+    15
+   ],
+   [
+    "rite",
+    14
+   ],
+   [
+    "threaten",
+    12
+   ],
+   [
+    "guard",
+    5
+   ],
+   [
+    "work",
+    3
+   ],
+   [
+    "rumour",
+    2
+   ]
+  ],
+  "threat_label_share": 0.056,
+  "hostile_share": 0.344,
+  "worst_repeat_8_seasons": 2,
+  "worst_repeat_example": "Marius Corvane and Decimus Corvane confront Corin Theren at the harbor, demanding answers about the Flight and any involvement of the Theren family. They challe",
+  "refused": [
+   [
+    "similar act repeated",
+    51
+   ],
+   [
+    "one inquiry a year",
+    26
+   ],
+   [
+    "the quarrel must move",
+    21
+   ],
+   [
+    "truce in force",
+    4
+   ]
+  ],
+  "minutes_per_season": 6.36,
+  "model_minutes_per_season": 6.36,
+  "deaths_by_violence": 0,
+  "sample": [
+   "Marius Corvane demands an audience with the council to discuss the disappearance of Livia and Soren, and to question the Theren family's involvement",
+   "Aldric Severin and Quintus Severin gather a group of trusted clients to search the festival grounds for any clues or witnesses to the Flight, and to question members of House Theren who attended the f",
+   "House Aurelian sends a ship to the northern isles to inquire about Livia and Soren, seeking the sea's favor and the temple's blessing for guidance, and to gather evidence of House Theren's involvement",
+   "House Marcellan sends a fleet of ships to search for Livia and Soren, offering a substantial reward to any who bring them back to Corva, and demands that the other houses respect Marcellan's hereditar",
+   "House Marcellan sends a fleet of ships to search for Livia and Soren, offering a substantial reward to any who bring them back to Corva, and demands that the other houses respect Marcellan's hereditar",
+   "House Aurelian sends a ship to the northern isles to inquire about Livia and Soren, seeking the sea's favor and the temple's blessing for guidance, and to gather evidence of House Theren's involvement",
+   "Marius Corvane and Decimus Corvane lead a delegation to the autumn festival to confront House Theren and demand answers about the Flight, while also seeking to gather intelligence on the movements of ",
+   "House Solenne sends a delegation to the autumn festival, demanding that Corvane provide evidence of their involvement in the Flight, or face the consequences of a broken truce.",
+   "House Solenne's delegation to the autumn festival demands that Corvane provide evidence of their involvement in the Flight, and if refused, they will challenge Corvane to a trial by combat to settle t",
+   "House Solenne's representatives attend the spring festival and challenge House Corvane to a public debate on the Flight, demanding they either provide evidence of their involvement or face the consequ",
+   "House Severin convenes a meeting of trusted clients and elders in the market hall to hear testimonies from festival-goers and merchants about the Flight, and to discuss the evidence against House Ther",
+   "Galen Theren and his trusted clients demand that House Aurelian provide evidence of their involvement in the Flight, or face the consequences of a broken truce. They gather at the harbor to confront t"
+  ],
+  "effect_mix": [
+   [
+    "relation",
+    78
+   ],
+   [
+    "learn",
+    50
+   ],
+   [
+    "transfer",
+    24
+   ],
+   [
+    "claim",
+    9
+   ],
+   [
+    "bond",
+    7
+   ],
+   [
+    "standing",
+    6
+   ],
+   [
+    "promise",
+    2
+   ],
+   [
+    "move",
+    1
+   ]
+  ],
+  "second_tries": 0,
+  "fallback_extracts": 0,
+  "repaired": 0,
+  "mean_net_hostility": 0.19,
+  "friendly_share": 0.195
+ }
+}

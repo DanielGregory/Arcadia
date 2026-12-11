@@ -139,8 +139,7 @@
   }
 
   // ------------------------------------------------------------------ the tab
-  async function load() {
-    const d = await (await fetch("audit/audit_2wk.json", { cache: "no-cache" })).json();
+  function renderV0(d, root) {
     const years = d.population.filter(p => p.year >= 1);
     const Y = years.map(p => p.year);
     const at = (arr, k) => Y.map(y => (arr.find(r => r.year === y) || {})[k] ?? null);
@@ -152,8 +151,7 @@
     const step = (names, y) => names.reduce((a, s) => a + (d.nightly.steps[y]?.[s] || 0), 0);
     const calls = s => Y.map(y => d.nightly.calls.find(c => c.year === y && c.step === "storyteller")?.[s] ?? null);
 
-    tip = document.createElement("div"); tip.className = "viz-tip"; tip.hidden = true; document.body.appendChild(tip);
-    el.innerHTML = `
+    root.innerHTML = `
       <div class="audit-head">
         <h2>Two-week audit · 18 Nov – 1 Dec</h2>
         <p>Read-only, from the state after year 12. The full report is <a href="https://github.com/DanielGregory/Arcadia/blob/main/docs/audit_2wk.md">docs/audit_2wk.md</a>. Only what Corva knows: the lovers' whereabouts are <b>${d.flight.known_in_world ? "known" : "not known"}</b> in-world (0 sealed events, ${d.flight.searches} searches found no trace).</p>
@@ -232,7 +230,117 @@
       <details><summary>Table</summary><div class="viz-table"><table><thead><tr><th>Day</th><th>Published (UTC)</th><th>Status</th><th>Starts</th><th>Failures</th><th>GPU min</th></tr></thead><tbody>${
       ms.map(m => `<tr><td>${m.day}</td><td>${m.published_utc || "–"}</td><td>${status(m)[0]}</td><td>${m.starts}</td><td>${esc(m.failures.join("; ")) || "–"}</td><td>${fmt(m.gpu_minutes)}</td></tr>`).join("")}</tbody></table></div></details></figure>`;
 
-    charts.forEach(draw);
+  }
+
+  // clients per house as small multiples (10 houses is too many colours for one chart)
+  function clientMultiples(d, Y, HOUSES, yMax) {
+    const sm = document.createElement("figure"); sm.className = "viz-card";
+    sm.innerHTML = `<figcaption><strong>Clients per house</strong><span>each winter, same scale (0–${yMax}); loyalty in the table</span></figcaption><div class="multiples"></div>
+      <details><summary>Table</summary><div class="viz-table"><table><thead><tr><th>House</th>${Y.map(y => `<th>${y}</th>`).join("")}</tr></thead><tbody>${
+      HOUSES.map(h => `<tr><td>${h}</td>${Y.map(y => { const c = d.clients[h]?.[y]; return `<td>${c ? `${c.count} (${(c.loyalty ?? 0).toFixed(2)})` : "–"}</td>`; }).join("")}</tr>`).join("")}</tbody></table></div></details>`;
+    HOUSES.forEach(h => {
+      const box = document.createElement("div"); box.className = "multiple";
+      box.innerHTML = `<div class="mname">${h} <b>${d.clients[h]?.[Y.at(-1)]?.count ?? "–"}</b></div><div class="viz-plot"></div>`;
+      sm.querySelector(".multiples").append(box);
+      charts.push({ host: box.querySelector(".viz-plot"), spec: { title: h, x: Y, type: "line", yMax, height: 90, series: [{ name: "Clients", values: Y.map(y => d.clients[h]?.[y]?.count ?? null), slot: 1 }] } });
+    });
+    return sm;
+  }
+
+  // ------------------------------------------------------------------ engine v1: the 30-year fast-forward
+  function renderV1(d, root) {
+    const v = d.v1, last = d.last_year;
+    const Y = Array.from({ length: last }, (_, i) => i + 1);
+    const years = d.population.filter(p => p.year >= 1);
+    const at = (arr, k) => Y.map(y => (arr.find(r => r.year === y) || {})[k] ?? null);
+    const HOUSES = ["Corvane", "Valerius", "Theren", "Aurelian", "Marcellan", "Cassian", "Severin", "Damaris", "Veyra", "Solenne"];
+    const unatt = Y.map(y => d.clients["(unattached)"]?.[y]?.count ?? null);
+    const town = v.economy.townsfolk;
+    const fams = ["threaten", "search", "marriage", "alliance", "work_land"];
+    const fam = f => Y.map(y => (d.proposals.find(p => p.year === y)?.families || {})[f] || 0);
+    const famOther = Y.map(y => { const f = d.proposals.find(p => p.year === y)?.families || {}; return Object.entries(f).filter(([k]) => !fams.includes(k)).reduce((a, [, n]) => a + n, 0); });
+    const fl = v.flight_by_year;
+    const summary = (d.summary || "").trim();
+    root.innerHTML = `
+      <div class="audit-head">
+        <h2>Engine v1 · ${last}-year fast-forward (harness)</h2>
+        <p>From the seed (the Flight), offline, in ${d.minutes} minutes: the 3B storyteller for a sample of houses, the cheap policy for the rest, placeholder dreams. Nothing here is the live world. The full report is <a href="https://github.com/DanielGregory/Arcadia/blob/claude/arcadia-ml-setup-hhn3dv/docs/audit_v1_${esc(d.tag)}.md">docs/audit_v1_${esc(d.tag)}.md</a>. The lovers' whereabouts are <b>${d.flight.public_hits ? "known" : "not known"}</b> in-world${d.flight.sealed_events ? ` (a trace was found privately ${d.flight.sealed_events} time${d.flight.sealed_events > 1 ? "s" : ""}; the finders told no one)` : ""}.</p>
+        ${summary ? `<div class="verdict" role="note">${summary}</div>` : ""}
+      </div>
+      <h3>Life</h3><div class="viz-grid" id="a-life"></div>
+      <h3>Beliefs and factions</h3><div class="viz-grid" id="a-beliefs"></div>
+      <h3>Houses and the economy</h3><div class="viz-grid" id="a-houses"></div>
+      <h3>Storyteller, the ladder, culture</h3><div class="viz-grid" id="a-story"></div>
+      <h3>Health</h3><div class="viz-grid" id="a-health"></div>`;
+    const put = (id, ...cards) => cards.forEach(c => document.getElementById(id).append(typeof c === "string" ? Object.assign(document.createElement("div"), { innerHTML: c }).firstElementChild : c));
+    put("a-life",
+      chartCard({ title: "Births, deaths and promotions", sub: "per year; principals die too, and successions free their places", x: Y, type: "bar",
+        series: [{ name: "Births", values: at(years, "births"), slot: 1 }, { name: "Deaths", values: at(years, "deaths"), slot: 2 }, { name: "Promotions", values: at(years, "promotions"), slot: 3 }] }),
+      chartCard({ title: "People by tier", sub: "alive at year's end, absent lovers excluded", x: Y, type: "line",
+        series: [{ name: "Side", values: at(years, "side"), slot: 1 }, { name: "Principals", values: at(years, "principals"), slot: 2 }] }),
+      chartCard({ title: "Weddings", sub: "per year (from betrothals and everyday marriages)", x: Y, type: "bar",
+        series: [{ name: "Weddings", values: at(years, "weddings"), slot: 1 }] }));
+    put("a-beliefs",
+      chartCard({ title: "Why they left: who believes what", sub: "holders each winter (living people in Corva)", x: Y, type: "line",
+        series: [{ name: "Carried off", values: fl.force, slot: 1 }, { name: "Her own will", values: fl.willing, slot: 2 }, { name: "Theren's plot", values: fl.plot, slot: 3 }] }),
+      chartCard({ title: "Where they went: who believes what", sub: "holders each winter", x: Y, type: "line",
+        series: [{ name: "East", values: fl.east, slot: 1 }, { name: "North road", values: fl.north, slot: 2 }, { name: "Lost at sea", values: fl.lost, slot: 3 },
+                 { name: "Hiding on the island", values: fl.hidden, slot: 4 }, { name: "The mainland", values: fl.mainland, slot: 5 }] }),
+      chartCard({ title: "Belief changes", sub: "logged changes per year (spread, evidence, fading)", x: Y, type: "bar",
+        series: [{ name: "Changes", values: v.beliefs.changes_by_year, slot: 1 }] }),
+      chartCard({ title: "Active factions", sub: "each winter (founded, split, merged, dwindled)", x: Y, type: "bar",
+        series: [{ name: "Factions", values: d.factions.count_by_year, slot: 1 }] }),
+      chartCard({ title: "Faction memberships", sub: "each winter (a person can belong to more than one)", x: Y, type: "line",
+        series: [{ name: "Memberships", values: d.factions.members_by_year, slot: 1 }] }));
+    put("a-houses",
+      chartCard({ title: "Townsfolk: with a house vs unattached", sub: "each winter (the town grows and shrinks)", x: Y, type: "line",
+        series: [{ name: "Unattached", values: unatt, slot: 1 }, { name: "With a house", values: unatt.map((u, i) => u == null || town[i] == null ? null : town[i] - u), slot: 2 }] }),
+      clientMultiples(d, Y, HOUSES, Math.max(30, ...HOUSES.flatMap(h => Y.map(y => d.clients[h]?.[y]?.count || 0)))),
+      chartCard({ title: "Food: made vs needed", sub: "all houses, per year (the rest is bought over the sea or goes short)", x: Y, type: "line",
+        series: [{ name: "Made", values: v.economy.food_made, slot: 1 }, { name: "Needed", values: v.economy.food_need, slot: 2 }] }),
+      chartCard({ title: "Hunger and blight", sub: "events per year", x: Y, type: "bar",
+        series: [{ name: "A house went hungry", values: v.economy.hunger, slot: 1 }, { name: "Blights", values: v.economy.blights, slot: 2 }] }),
+      grid("Feelings between houses · year 1", d.feelings_year1, HOUSES),
+      grid(`Feelings between houses · year ${last}`, d.feelings_now, HOUSES));
+    put("a-story",
+      chartCard({ title: "Proposals by action", sub: "share of each year's proposals (storyteller, policy and culture)", x: Y, type: "stack100",
+        series: [...fams.map((f, i) => ({ name: f.replace("_", " ").replace(/^./, c => c.toUpperCase()), values: fam(f), slot: i + 1 })), { name: "Everything else", values: famOther, slot: 6 }] }),
+      chartCard({ title: "The escalation ladder", sub: "repeated quarrels moved up (sanctions, lawsuits, raids, duels) or down (mediation, truce, marriage, gift)", x: Y, type: "bar",
+        series: [{ name: "Up", values: v.ladder_up, slot: 1 }, { name: "Down", values: v.ladder_down, slot: 2 }] }),
+      chartCard({ title: "Culture: works founded", sub: "shrines, customs, festivals and legends per year", x: Y, type: "bar",
+        series: [{ name: "Works", values: v.culture.by_year, slot: 1 }] }),
+      chartCard({ title: "Proposals accepted (in full or in part)", x: Y, type: "line", yMax: 1, yFmt: x => `${Math.round(x * 100)}%`,
+        series: [{ name: "Accepted", values: Y.map(y => d.proposals.find(p => p.year === y)?.acceptance ?? null), slot: 1 }] }));
+    put("a-health",
+      chartCard({ title: "Harness run time", sub: "minutes per simulated year", x: Y, type: "bar", unit: " min",
+        series: [{ name: "Minutes", values: v.runtime_by_year, slot: 1 }] }),
+      chartCard({ title: "Real-world names scrubbed from dreams", sub: "dreams per year that had names replaced before anyone told them", x: Y, type: "bar",
+        series: [{ name: "Dreams scrubbed", values: Y.map(y => d.scrubbed_by_year?.[y] ?? 0), slot: 1 }] }));
+  }
+
+  // ------------------------------------------------------------------ the tab: which audit
+  const AUDITS = [{ file: "audit/audit_2wk.json", label: "Two weeks · the live world (v0)", render: renderV0 },
+                  { file: "audit/audit_v1_30y.json", label: "30 years · engine v1 harness", render: renderV1 }];
+  async function load() {
+    tip = document.createElement("div"); tip.className = "viz-tip"; tip.hidden = true; document.body.appendChild(tip);
+    let pick = 0;
+    try { pick = +(localStorage.getItem("arcadia-audit") || 0) || 0; } catch (_) {}
+    el.innerHTML = `<div class="audit-pick" role="radiogroup" aria-label="Which audit">${AUDITS.map((a, i) =>
+      `<button class="chip${i === pick ? " on" : ""}" data-i="${i}" role="radio" aria-checked="${i === pick}">${esc(a.label)}</button>`).join("")}</div><div id="audit-body"></div>`;
+    const body = el.querySelector("#audit-body");
+    const show = async i => {
+      charts.length = 0;
+      el.querySelectorAll(".audit-pick .chip").forEach(b => { const on = +b.dataset.i === i; b.classList.toggle("on", on); b.setAttribute("aria-checked", on); });
+      try { localStorage.setItem("arcadia-audit", String(i)); } catch (_) {}
+      body.innerHTML = `<p class="empty">Loading…</p>`;
+      try {
+        const d = await (await fetch(AUDITS[i].file, { cache: "no-cache" })).json();
+        AUDITS[i].render(d, body);
+        charts.forEach(draw);
+      } catch (e) { body.innerHTML = `<p class="empty">Couldn't load this audit: ${esc(e.message)}</p>`; }
+    };
+    el.querySelectorAll(".audit-pick .chip").forEach(b => b.addEventListener("click", () => show(+b.dataset.i)));
+    await show(pick);
     let t; new ResizeObserver(() => { clearTimeout(t); t = setTimeout(() => charts.forEach(draw), 120); }).observe(el);
   }
 

@@ -4,6 +4,7 @@
     python daily/kaggle_run.py run3          # notebooks/kaggle_train_run3.ipynb -> checkpoints/run3/
     python daily/kaggle_run.py run4          # notebooks/kaggle_train_run4.ipynb -> checkpoints/run4/
     python daily/kaggle_run.py run5          # notebooks/kaggle_train_run5.ipynb -> checkpoints/run5/
+    python daily/kaggle_run.py world         # notebooks/kaggle_world_nightly.ipynb -> out/world_nightly/ (engine v1.2's nightly year)
     python daily/kaggle_run.py images --no_push   # just wait for / download the current version
     python daily/kaggle_run.py gpu-minutes danieltgregory/arcaida2   # GPU minutes of an existing run
 
@@ -49,6 +50,9 @@ JOBS = {
     "run5": {"notebook": "notebooks/kaggle_train_run5.ipynb", "slug": "arcadia-run5", "title": "Arcadia Run5",
              "output_subdir": "run5", "dest": "checkpoints/run5", "upload_review": False,
              "datasets": ["danieltgregory/arcadia-run5-data", "danieltgregory/arcadia-run4-model"]},
+    # engine v1.2's nightly year: needs the HF_TOKEN secret attached to the kernel once (Kaggle's Add-ons -> Secrets)
+    "world": {"notebook": "notebooks/kaggle_world_nightly.ipynb", "slug": "arcadia-world-nightly", "title": "Arcadia World Nightly",
+              "output_subdir": "nightly", "dest": "out/world_nightly", "upload_review": False},
 }
 
 

@@ -228,11 +228,20 @@ WASH_REF = "https://dbrtvwhslxkdpmuawrgd.supabase.co/storage/v1/object/public/ar
 WASH_STYLE = "washes of {colours} bleeding through loose wet watercolour over ink, moody, expressive"
 OLD_NEGATIVE = "young, youthful, smooth skin, glamorous, beautiful model, makeup, airbrushed"
 WASH_STYLE_SCALE = 0.45   # the reference is a young woman: kept moderate so her face and age don't carry over
+# The faces read alike: the plate is a face, and even through the style block alone some of it carries over. Two
+# remedies on test (world/portraits.py --variant): B, a FACELESS plate (four crops of the same sheet's washes, no
+# face in it) as the style-only reference; C, the same face plate at a low style-only scale. Both with each person's
+# face described feature by feature (world/appearance.py: features).
+WASH_TEXTURE = "https://dbrtvwhslxkdpmuawrgd.supabase.co/storage/v1/object/public/arcadia/sandbox/portraits/style/wash_texture.png"
+VARIANTS = {"A": (WASH_REF, None, False), "B": (WASH_TEXTURE, 0.5, True), "C": (WASH_REF, 0.2, True)}
 
 
-def wash_prompts(con, candidates: int = 4, only: list[int] | None = None) -> tuple[list[dict], list[str]]:
-    """Portraits in the chosen style, from the appearance record, age and role, at half length."""
-    from world.appearance import HOUSE_DRESS
+def wash_prompts(con, candidates: int = 4, only: list[int] | None = None, variant: str = "A") -> tuple[list[dict], list[str]]:
+    """Portraits in the chosen style, from the appearance record, age and role, at half length. variant A: as
+    painted so far; B and C: the face feature by feature, with a faceless plate (B) or the face plate weak (C)."""
+    from world.appearance import HOUSE_DRESS, SKIN, all_features, face_words
+    style_ref, style_scale, featured = VARIANTS[variant]
+    F = all_features(con) if featured else {}
     year = rows(con, "select max(year) y from storyteller_proposals")[0]["y"] or 0
     out, waiting = [], []
     for p in rows(con, "select p.id, p.name, p.born_year, p.note, p.dream_temperament, p.appearance, p.portrait_ref, m.role, "
@@ -260,13 +269,28 @@ def wash_prompts(con, candidates: int = 4, only: list[int] | None = None) -> tup
         prompt_2 = (f"{aged.split(',')[0]}; " + WASH_STYLE.format(colours=HOUSE_DRESS[p["house"]][0])
                     + f"; {a.get('skin', 'olive')} skin, " + ", ".join(a["face"].split(", ")[:2])
                     + f", hair {a['hair'].split(',')[0]}, {a['eyes']} eyes")
+        if featured:
+            # each text encoder reads only 77 tokens: the first gets the person (age and the face, feature by
+            # feature), the second the picture (half length, clothes, prop, mood, the style); the plate carries the look
+            f = dict(F[p["id"]])
+            if a.get("skin") and a["skin"] not in SKIN:   # skin written by hand wins over the drafted range
+                f["skin"] = a["skin"]
+            face = face_words(f, sex, age, a["eyes"], a["hair"], a.get("natural_hair"))
+            if a.get("status") != "proposed" or len(a.get("face", "")) > 40:   # a face written by hand wins too
+                face = a["face"] + ", " + face.split(", ", 5)[-1]
+            prompt = f"{', '.join(aged.split(', ')[:2]) if age >= 55 else aged.split(',')[0]}, {face}"
+            prompt_2 = (f"{aged.split(',')[0]}, close head and shoulders portrait, the face large in frame, {mood}, "
+                        f"fully clothed in {clothing}; "
+                        + WASH_STYLE.format(colours=HOUSE_DRESS[p["house"]][0]))
         negative = (CARD_NEGATIVE + (", " + YOUNG_NEGATIVE if age < 40 else "") + (", " + OLD_NEGATIVE if age >= 55 else "")
                     + (", dark hair, brown hair, black hair" if age >= 65 else ""))
         for k in range(candidates):
             out.append({"id": p["id"], "k": k, "name": p["name"], "sex": sex, "prompt": prompt, "prompt_2": prompt_2,
                         "style": WASH_STYLE, "negative": negative, "seed": 9000 + p["id"] * 10 + k, "guidance": 7.0,
-                        "style_ref": WASH_REF, "style_scale": WASH_STYLE_SCALE if age < 55 else 0.3,
-                        "reference": (STORAGE_PUBLIC + p["portrait_ref"]) if p["portrait_ref"] else None})
+                        "style_ref": style_ref, "variant": variant,
+                        "style_scale": style_scale or (WASH_STYLE_SCALE if age < 55 else 0.3),
+                        # a person's own earlier portrait as a face reference would carry the old, alike face forward
+                        "reference": None if featured else (STORAGE_PUBLIC + p["portrait_ref"]) if p["portrait_ref"] else None})
     return out, waiting
 
 
@@ -377,13 +401,19 @@ JOB = {"notebook": "notebooks/kaggle_portraits.ipynb", "slug": "arcadia-portrait
 
 def paint(con, args) -> None:
     """Candidates on Kaggle -> the public bucket (sandbox/portraits/candidates/) -> portrait_candidates (engine record)."""
-    batch, waiting = {"wash": wash_prompts, "card": card_prompts, "sketch": sketch_prompts, "plate": plate_prompts, "head": prompts}[args.style](
-        con, args.candidates, args.only)
+    if args.style == "wash":
+        batch, waiting = [], []
+        for v in args.variant:   # several variants in one batch (a test): the same seeds, so only the method differs
+            b, waiting = wash_prompts(con, args.candidates, args.only, v)
+            batch += [{**x, "k": f"{v}{x['k']}" if len(args.variant) > 1 else x["k"]} for x in b]
+    else:
+        batch, waiting = {"card": card_prompts, "sketch": sketch_prompts, "plate": plate_prompts, "head": prompts}[args.style](
+            con, args.candidates, args.only)
     if waiting:
         print("waiting for their appearance to be written: " + ", ".join(waiting))
     if args.dry_run:
         for b in batch:
-            if b["k"] == 0:
+            if str(b["k"])[-1:] == "0":
                 print(f"p{b['id']} {b['name']}: {b['prompt']}" + (f"\n    [2] {b['prompt_2']}" if b.get("prompt_2") else ""))
         return
     from kaggle_run import USER, gpu_minutes, kaggle, push, wait
@@ -489,8 +519,12 @@ def main() -> None:
     ap.add_argument("--style", choices=["wash", "sketch", "card", "plate", "head"], default="wash",
                     help="card: scene cards (v2, test 3); plate: test-1 plates with house-colour washes and a prop; head: v1")
     ap.add_argument("--test", action="store_true", help="a trial: download to out/portrait_tests, upload and record nothing")
+    ap.add_argument("--variant", default="A", help="wash only: A (as before), B (faceless plate), C (face plate weak); several, e.g. ABC")
+    ap.add_argument("--db", type=Path, help="read this world instead of the sandbox (read-only), e.g. a fork")
     args = ap.parse_args()
-    con = connect()
+    if args.db:
+        args.test = True   # another world's people: a trial only, nothing recorded
+    con = connect(args.db) if args.db else connect()
     paint(con, args) if args.command == "paint" else adopt(con)
 
 

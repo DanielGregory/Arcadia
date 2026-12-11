@@ -3,6 +3,7 @@
     python -m world.run_day                   # the year's remaining seasons, within the 2-hour ceiling
     python -m world.run_day --ceiling 3600    # a different ceiling, in seconds
     python -m world.run_day --no_git          # don't commit and push the reports
+    python -m world.run_day --engine v12      # engine v1.2 instead: the year runs on Kaggle's T4 (see run_v12 below)
 
 Run by a scheduled task at about 3:30 AM Central (sandbox only: it touches nothing of production; the
 morning wallpaper is a separate job at 7:41). Steps:
@@ -38,12 +39,73 @@ def git(*args: str) -> str:
     return subprocess.run(["git", "-C", str(ROOT), *args], check=True, capture_output=True, text=True).stdout
 
 
+def push_reports(files: list[str], message: str) -> None:
+    git("add", *[f for f in files if (ROOT / f).exists()])
+    git("commit", "-m", message)
+    for attempt in range(4):
+        try:
+            git("pull", "--rebase", "origin", "main")
+            git("push", "origin", "HEAD:main")
+            print("reports pushed")
+            return
+        except subprocess.CalledProcessError as err:
+            print(f"push failed ({err.stderr.strip()}); retrying", flush=True)
+            time.sleep(2 ** (attempt + 1))
+    sys.exit("could not push the reports (the state and the published snapshot are safe)")
+
+
+def run_v12(no_git: bool) -> None:
+    """Engine v1.2's night (docs/engine_v12_nightly.md). The year runs on Kaggle's T4 (the 7B storyteller needs a
+    GPU this machine doesn't have): the notebook pulls Corva's state from the private model repo, runs the
+    remaining seasons, pushes the state back after each one and returns only the season logs and the year's
+    chronicle (nothing sealed). Then, here: the reports go to docs/v12/, the state is pulled with its year
+    shards, put back together and published to the sandbox_* tables (a full replace, like v0's), and the
+    reports are committed to main."""
+    import os
+    import shutil
+    from pathlib import Path
+    from world.v1 import archive
+    from world.v12 import nightly
+    out = ROOT / "out/world_nightly"
+    shutil.rmtree(out, ignore_errors=True)
+    subprocess.run([sys.executable, str(ROOT / "daily/kaggle_run.py"), "world"], cwd=ROOT, check=True)
+    summary_path = out / "summary.json"
+    if not summary_path.exists():
+        sys.exit("the Kaggle run returned no summary: nothing published (the state on the model repo is whole up to "
+                 "its last finished season)")
+    summary = json.loads(summary_path.read_text())
+    docs = nightly.DOCS
+    docs.mkdir(parents=True, exist_ok=True)
+    files = []
+    for f in sorted(out.glob("*.md")):
+        shutil.copy2(f, docs / f.name)
+        files.append(str((docs / f.name).relative_to(ROOT)))
+    print(json.dumps(summary), flush=True)
+    if not summary.get("seasons"):
+        print("no season ran tonight; nothing to publish")
+        return
+    nightly.pull(nightly.DB, shards=True)
+    merged = Path(str(nightly.DB) + ".merged")
+    archive.merged_copy(nightly.DB, merged)
+    env = {**os.environ, "WORLD_DOCS": str(docs), "WORLD_RULES": str(ROOT / "config/rules_v12.yaml")}
+    subprocess.run([sys.executable, "-m", "world.publish", "--db", str(merged)], cwd=ROOT, check=True, env=env)
+    merged.unlink(missing_ok=True)
+    done = summary["seasons"]
+    if files and not no_git:
+        push_reports(files, f"World engine v1.2: {', '.join(d['season'] for d in done)} of year {done[-1]['year']} "
+                            f"(nightly run on Kaggle, {summary.get('minutes', 0):.0f} min)")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--ceiling", type=int, default=7200, help="seconds the whole run may take (default: 2 hours)")
     ap.add_argument("--no_git", action="store_true")
     ap.add_argument("--max_seasons", type=int, default=4)
+    ap.add_argument("--engine", choices=["v0", "v12"], default="v0",
+                    help="v0: the current nightly (this machine). v12: engine v1.2 on Kaggle (not switched on yet)")
     args = ap.parse_args()
+    if args.engine == "v12":
+        return run_v12(args.no_git)
     t0 = time.time()
     if not DB_PATH.exists():
         state.pull()
@@ -98,20 +160,8 @@ def main() -> None:
     print(json.dumps({"seasons": done, "total_minutes": round(total, 1), "ceiling_minutes": args.ceiling / 60}), flush=True)
     done = [d for d in done if d["tick"] is not None]
     if done and not args.no_git:
-        git("add", *[f for f in files if (ROOT / f).exists()])
         last = done[-1]
-        git("commit", "-m", f"World engine: {', '.join(d['season'] for d in done)} of year {last['year']} (nightly run, {total:.0f} min)")
-        for attempt in range(4):
-            try:
-                git("pull", "--rebase", "origin", "main")
-                git("push", "origin", "HEAD:main")
-                print("reports pushed")
-                break
-            except subprocess.CalledProcessError as err:
-                print(f"push failed ({err.stderr.strip()}); retrying", flush=True)
-                time.sleep(2 ** (attempt + 1))
-        else:
-            sys.exit("could not push the reports (the state and the published snapshot are safe)")
+        push_reports(files, f"World engine: {', '.join(d['season'] for d in done)} of year {last['year']} (nightly run, {total:.0f} min)")
 
 
 if __name__ == "__main__":
