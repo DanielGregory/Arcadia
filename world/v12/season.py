@@ -32,6 +32,8 @@ from world.v1 import schema
 from world.v1 import season as S1
 from world.v12 import effects as EF
 from world.v12 import ladder as LD
+from world.v12 import plantings as PL
+from world.v12 import strange as RARE
 
 TAIL = {"success": "", "partial": " It went only half as hoped.", "failure": " It came to nothing."}
 DIFF = {"easy": 0.75, "moderate": 0.55, "hard": 0.35}
@@ -234,9 +236,19 @@ def run(con, R, r: random.Random, ctx: dict) -> dict:
         grown = LI.coming_of_age(con, R, year, season, log)
         v1["life"] = {"deaths": len(died), "death_causes": dict(Counter(d["cause"] for d in died)), "weddings": len(wed) + len(wed2),
                       "births": len(born), "came_of_age": len(grown)}
+    with clock.step("strange"):      # the strangeness budget: a rare natural event now and then
+        st = RARE.maybe(con, R, year, season, tick, r)
+        if st:
+            v1["strange"] = st
     with clock.step("dreams"):
         dreams, scrubbed = S1.dream_all(con, R, year, season, r, ctx["dreams"])
         v1["scrubbed_dreams"] = scrubbed
+    with clock.step("planting"):      # the creator's planting for this real week (world/plantings.yaml), once
+        pl = PL.step(con, R, ctx.get("plantings"), ctx.get("today"), year, season, r)
+        if pl:
+            if pl.get("dream"):
+                dreams.append(pl.pop("dream"))
+            v1["planting"] = pl
     with clock.step("recall and sharing"):
         remembered, shared = T.recall_and_share(con, R, dreams, r, year, season)
     with clock.step("interpretations"):
@@ -312,6 +324,11 @@ def run(con, R, r: random.Random, ctx: dict) -> dict:
         v1["beliefs"] = B.step(con, R, year, season, r)
     with clock.step("clients"):
         EC.update_clients(con, R, year, season, fed, r)
+    with clock.step("songs"):      # a song for each new legend, by run 5 (world/v12/songs.py)
+        from world.v12 import songs as SONGS
+        sung = SONGS.sing(con, R, ctx.get("dreams"), year, season, r)
+        if sung:
+            v1["songs"] = len(sung)
     stats = T.vital_signs(con, year, season, dreams, remembered, shared, interp, results, clock)
     v1["flight"] = B.flight_distribution(con, R)
     v1["factions_active"] = FA.summary(con)

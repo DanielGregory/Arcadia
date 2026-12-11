@@ -94,6 +94,8 @@ def run_year(db: Path, docs: Path, llm: str, device: str | None, interpret: int,
     from world.v12 import log as LOG
     from world.v12 import season as S12
     from world.v12.dreams import Run5Dreams
+    from world.v12 import plantings as PL
+    import datetime as dt
     t0 = time.time()
     R = T.load_rules()
     model = {"3B": "Qwen/Qwen2.5-3B-Instruct", "7B": "Qwen/Qwen2.5-7B-Instruct"}[llm]
@@ -119,7 +121,8 @@ def run_year(db: Path, docs: Path, llm: str, device: str | None, interpret: int,
         con = connect(db)
         s0 = time.time()
         try:
-            ctx = {"dreams": dreams, "llm": teller, "extractor": teller, "interpreter": reader, "llm_houses": 99, "interpret_n": interpret}
+            ctx = {"dreams": dreams, "llm": teller, "extractor": teller, "interpreter": reader, "llm_houses": 99, "interpret_n": interpret,
+                   "plantings": PL.load(), "today": dt.date.today()}
             out = S12.run(con, R, random.Random(seed * 1000 + tick), ctx)
             con.commit()
             LOG.write(con, docs, year, season, tick, out["stats"])

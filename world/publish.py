@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -169,6 +170,12 @@ def build(con) -> dict[str, list[dict]]:
     lineage = rows(con, "select id, parent_id, child_id, kind from lineage")
     ties = [r for r in rows(con, "select id, person_a, person_b, kind, strength from relationships") if r["kind"] in PUBLIC_TIES]
     legends = [{**l, "proposed": bool(l["proposed"])} for l in rows(con, "select id, house_id, title, text, proposed from legends")]
+    # songs of the legends (engine v1.2, world/v12/songs.py): only once sandbox_legends has its song column
+    # (supabase/migrations/20261212_legend_songs.sql); until then WORLD_SONGS stays unset and nothing changes
+    if os.environ.get("WORLD_SONGS") == "1":
+        sung = {s["legend_id"]: s["text"] for s in rows(con, "select legend_id, text from legend_songs")} if one(
+            con, "select 1 from sqlite_master where name = 'legend_songs'") else {}
+        legends = [{**l, "song": sung.get(l["id"])} for l in legends]
     from engine.memory.symbols import extract
     seen_sym = {}
     for d in dreams:

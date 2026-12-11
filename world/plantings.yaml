@@ -1,0 +1,10 @@
+# The creator's planting: one thing a week, an object, a stranger or a dream (world/v12/plantings.py).
+# Write what it IS, never what it means. The nightly plants this week's entry once, on engine v1.2 only.
+#
+# - week: 2026-12-14        # any day of the real week it is for
+#   kind: object            # object | stranger | dream
+#   what: a bronze key with seven teeth, green with sea-rust
+#   where: the harbour      # optional: a place's name (objects, strangers)
+#   name: Teodor            # strangers only, optional
+#   who: Ismene             # dreams only, optional: who dreams it
+[]

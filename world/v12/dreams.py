@@ -24,5 +24,16 @@ class Run5Dreams:
         text, _closed = generate_dream(self.model, self.tok, "", self.D["side_max_tokens"], self.device, tag=tag, **self.D["settings"])
         return cut_to_last_sentence(text) or text
 
+    def song(self, title: str, r) -> str:
+        """A verse in run 5's <poem> voice, started from a legend's title (world/v12/songs.py)."""
+        import torch
+        from engine.sample import cut_to_last_sentence, generate_dream
+        torch.manual_seed(r.randrange(2 ** 31))
+        prompt = title.strip().rstrip(".") + "\n"
+        text, _closed = generate_dream(self.model, self.tok, prompt, self.D.get("song_max_tokens", self.D["side_max_tokens"]),
+                                       self.device, tag="poem", **self.D["settings"])
+        text = cut_to_last_sentence(text) or text
+        return text[len(prompt):] if text.startswith(prompt) else text
+
     def free(self) -> None:
         del self.model

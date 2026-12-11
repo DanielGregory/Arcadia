@@ -43,6 +43,22 @@ with loading and the chronicles. The first night measures it. Seven nights is ab
 - **Tests without a GPU:** `python -m world.v12.smoke --seasons 6` runs v1.2 seasons with a stub storyteller and
   checks the re-asks, searches, belief shifts, that no trace is public and that searches are on the map.
 
+## More of the world (picks 3 to 6)
+
+- **The creator's planting:** one thing a week in `world/plantings.yaml` (an object, a stranger or a dream; what it
+  is, never what it means). The nightly plants that week's entry once: an object is found by whoever is at the
+  place, a stranger arrives, a dream is dreamt by one person and read by Corva like any other. Wording that says what
+  it means, or names a place or person not in the world, is refused, and the season log says why.
+- **Rare natural events** (`world/v12/strange.py`): about two a year (a comet, an eclipse, an earthquake, a whale on
+  the beach, red rain, locusts...), never two seasons running and no repeat within three years. Everyone on the
+  island remembers them; an earthquake damages a place, locusts and red tides hit the next season's food.
+- **A song for each legend** (`world/v12/songs.py`): run 5 makes a verse in its `<poem>` voice from each new legend's
+  title. The songs are in the season logs now; the Codex shows them once `sandbox_legends` has its `song` column
+  (`supabase/migrations/20261212_legend_songs.sql`, not applied) and the nightly runs with `WORLD_SONGS=1`.
+- **The Sky on the island** (`site/world/js/sandbox.js`): this season's dreams are stars in the 3D sky at night,
+  placed by meaning like the home page's Sky, brighter for dreams that were remembered and told. Tap one to read it.
+  It uses data already published, so it works on v0's sandbox too.
+
 ## Danny's steps, in order
 
 1. **Merge the PR.** Nothing runs on its own after the merge.
@@ -60,3 +76,4 @@ with loading and the chronicles. The first night measures it. Seven nights is ab
 - Factions, practices and belief changes are not published to Supabase yet (they need new `sandbox_*` tables); the
   site shows people, events, beliefs, legends and the map as before.
 - Publishing is still a full replace each night; `world/publish.py --incremental` is written but not used.
+- The morning wallpaper doesn't show the dream stars yet; only the 3D island does.
