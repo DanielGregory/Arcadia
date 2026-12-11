@@ -17,6 +17,10 @@
 //             search party with lights, a crowd at the council hall, a fire for a feast. Little
 //             figures in the actors' house colours, and a label you can tap for the event's words.
 //
+//   sky       the Sky: this season's dreams as stars, placed by meaning (the same positions as the Sky on the home
+//             page: world/publish.py star_positions). Brighter for dreams that were remembered and told; they come
+//             out at night. Tap a star: whose dream it was, and its words.
+//
 // The absent (Livia and Soren) have no lantern: where they are is sealed.
 
 import * as THREE from "../vendor/three.module.min.js";
@@ -266,6 +270,31 @@ export function makeSandbox(data, { onFly } = {}) {
     flames.push(flame);
   }
 
+  // --- the Sky: this season's dreams as stars on a dome that moves with the camera (so they stay at infinity) ----
+  const SKY_R = 30000;
+  const nowDreams = (dreams || []).filter(d => d.year === world.year && d.season === world.season && d.sky_x != null);
+  const sky = new THREE.Group();
+  const starPts = [], starCol = [], stars = [];
+  for (const d of nowDreams) {
+    const az = d.sky_x * Math.PI * 2, el = THREE.MathUtils.degToRad(14 + d.sky_y * 62);
+    const dir = new THREE.Vector3(Math.cos(el) * Math.cos(az), Math.sin(el), Math.cos(el) * Math.sin(az));
+    const told = (d.shared_with || []).length, b = d.recalled ? (told ? 1 : 0.75) : 0.4;
+    starPts.push(dir.x * SKY_R, dir.y * SKY_R, dir.z * SKY_R);
+    c.set(d.house_id ? color(d.house_id) : "#cfd8ff").lerp(new THREE.Color("#ffffff"), 0.55).multiplyScalar(b);
+    starCol.push(c.r, c.g, c.b);
+    stars.push({ d, dir });
+  }
+  const starGeo = new THREE.BufferGeometry();
+  starGeo.setAttribute("position", new THREE.Float32BufferAttribute(starPts, 3));
+  starGeo.setAttribute("color", new THREE.Float32BufferAttribute(starCol, 3));
+  const starMat = new THREE.PointsMaterial({ size: 9, sizeAttenuation: false, map: dotTexture(), vertexColors: true,
+                                             transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
+  const starPoints = new THREE.Points(starGeo, starMat);
+  starPoints.frustumCulled = false;
+  starPoints.renderOrder = 1;
+  sky.add(starPoints);
+  group.add(sky);
+
   // --- labels (estates and events): HTML pinned to the world -------------------------------------
   const layer = document.createElement("div");
   layer.className = "labels sandbox-labels";
@@ -367,9 +396,27 @@ export function makeSandbox(data, { onFly } = {}) {
       const sx = ((v.x + 1) / 2) * innerWidth, sy = ((1 - v.y) / 2) * innerHeight, d = Math.hypot(sx - clientX, sy - clientY);
       if (d < 22 && (!best || d < best.d)) best = { d, l };
     }
-    if (!best) return false;
-    showPerson(best.l.p);
+    if (best) { showPerson(best.l.p); return true; }
+    if (starMat.opacity < 0.3) return false;      // the stars can be picked once they show
+    let star = null;
+    for (const st of stars) {
+      v.copy(st.dir).multiplyScalar(SKY_R).add(camera.position).project(camera);
+      if (v.z > 1) continue;
+      const sx = ((v.x + 1) / 2) * innerWidth, sy = ((1 - v.y) / 2) * innerHeight, d = Math.hypot(sx - clientX, sy - clientY);
+      if (d < 20 && (!star || d < star.d)) star = { d, st };
+    }
+    if (!star) return false;
+    showDream(star.st.d);
     return true;
+  }
+  function showDream(d) {
+    const who = people.find(p => p.id === d.dreamer_id);
+    const told = (d.shared_with || []).length;
+    show(`
+      <p class="who">A dream${who ? ` of ${esc(who.name)}` : " heard in the streets"}</p>
+      <p class="sub">${esc(d.season)}, year ${d.year} · ${d.recalled ? (told ? `remembered, told to ${told}` : "remembered") : "forgotten by morning"}</p>
+      <p class="dream">${esc(d.text)}</p>
+      ${d.retelling ? `<p class="sub">As it was told: ${esc(d.retelling)}</p>` : ""}`);
   }
 
   // the season's light: applied on top of the day cycle each frame
@@ -386,6 +433,9 @@ export function makeSandbox(data, { onFly } = {}) {
     lanternMat.size = (11 + 5 * state.night) * Math.min(devicePixelRatio || 1, 2);
     lanternMat.opacity = 0.75 + 0.25 * state.night;
     for (const f of flames) f.scale.y = 0.85 + 0.25 * Math.sin(time * 9 + f.position.x);
+    sky.position.copy(camera.position);              // the dream stars stay at infinity
+    starMat.opacity = 0.08 + 0.92 * THREE.MathUtils.smoothstep(state.night, 0.15, 0.7);
+    starMat.size = (7 + 4 * state.night) * Math.min(devicePixelRatio || 1, 2);
     if (paths.length) {   // a spark runs along each path, from last season's place to this one's, over and over
       const arr = sparkGeo.attributes.position.array;
       paths.forEach((q, i) => {
@@ -417,6 +467,7 @@ export function makeSandbox(data, { onFly } = {}) {
   }
 
   const moved = paths.length;
-  const title = `Sandbox · ${world.season[0].toUpperCase() + world.season.slice(1)}, year ${world.year} · ${present.length} people · ${moved} on the move`;
+  const title = `Sandbox · ${world.season[0].toUpperCase() + world.season.slice(1)}, year ${world.year} · ${present.length} people · ${moved} on the move` +
+                (nowDreams.length ? ` · ${nowDreams.length} dreams in the sky` : "");
   return { group, update, tap, light, title, season: world.season };
 }
