@@ -33,7 +33,7 @@ function facing(z) {
 function at(s, z) { const x = coastX(z) - s; return { x, z, y: heightAt(x, z) }; }
 
 // Occupancy grid (2 m cells) so things don't overlap.
-class Grid {
+export class Grid {
   constructor() { this.cells = new Set(); }
   key(x, z) { return `${Math.round(x / 2)},${Math.round(z / 2)}`; }
   free(x, z, w, d) {

@@ -147,8 +147,12 @@ def caption_text(text: str, limit: int = CAPTION_WORDS) -> str:
 
 def render_caption(text: str, out_path: Path, painting: Image.Image, size: tuple[int, int], number: int | None,
                    date: dt.date | None, font_path: str | None, italic_path: str | None,
-                   label: str | None = None) -> None:
+                   label: str | None = None, stars: list[dict] | None = None) -> None:
     """The painting full screen, the dream as a small caption in a corner.
+
+    `stars` (the world engine's dream stars, optional): this season's dreams as points of the Sky, each
+    {"x", "y" in 0..1, "v" brightness 0..1, "me": this dream}. Drawn as a small strip of sky above the header,
+    with this morning's dream the bright one, so the wallpaper shows where the dream sits among the town's.
 
     The caption looks the same whatever the painting's art style: same font,
     sizes, colours and shadow, so the dreams change and the frame doesn't.
@@ -182,13 +186,17 @@ def render_caption(text: str, out_path: Path, painting: Image.Image, size: tuple
         lines = wrap(draw, text, font, int(box_w))
         line_h = int(px * 1.45)
         header_px = max(12, int(px * 0.55))
-        block_h = int(header_px * 2.4) + len(lines) * line_h
+        strip_h = int(box_w * (0.22 if phone else 0.18)) if stars else 0
+        block_h = strip_h + int(header_px * 2.4) + len(lines) * line_h
         if block_h <= max_h:
             break
     header_font = ImageFont.truetype(font_path, header_px)
     top = int(h - bottom - block_h)
     pad = px * 1.6
     img = soft_shadow(img, (int(left - pad), int(top - pad), int(left + box_w + pad), int(h - bottom + pad)), blur=pad * 1.4)
+    if stars:
+        img = star_strip(img, stars, (int(left), int(top), int(left + box_w), int(top + strip_h * 0.82)), px)
+        top += strip_h
     draw = ImageDraw.Draw(img)
     draw.text((left, top), spaced, font=header_font, fill=(226, 218, 206))
     y = top + int(header_px * 2.4)
@@ -199,12 +207,39 @@ def render_caption(text: str, out_path: Path, painting: Image.Image, size: tuple
     img.save(out_path, optimize=True)
 
 
+def star_strip(img: Image.Image, stars: list[dict], box: tuple[int, int, int, int], px: float) -> Image.Image:
+    """The season's dream stars in a band: faint points by brightness, this dream larger, with a soft glow."""
+    x0, y0, x1, y1 = box
+    layer = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    d = ImageDraw.Draw(layer)
+    r0 = max(1.5, px * 0.09)
+    mine = None
+    for s in stars:
+        x, y = x0 + s["x"] * (x1 - x0), y0 + s["y"] * (y1 - y0)
+        if s.get("me"):
+            mine = (x, y)
+            continue
+        r = r0 * (0.7 + 0.8 * s.get("v", 0.5))
+        d.ellipse((x - r, y - r, x + r, y + r), fill=(250, 244, 230, int(90 + 120 * s.get("v", 0.5))))
+    if mine:
+        x, y = mine
+        glow = Image.new("RGBA", img.size, (0, 0, 0, 0))
+        g = ImageDraw.Draw(glow)
+        R = r0 * 7
+        g.ellipse((x - R, y - R, x + R, y + R), fill=(255, 226, 160, 120))
+        layer = Image.alpha_composite(layer, glow.filter(ImageFilter.GaussianBlur(R * 0.6)))
+        d = ImageDraw.Draw(layer)
+        r = r0 * 2.4
+        d.ellipse((x - r, y - r, x + r, y + r), fill=(255, 246, 214, 255))
+    return Image.alpha_composite(img.convert("RGBA"), layer).convert("RGB")
+
+
 def render(remembered: str, raw: str, out_path: Path, size=(2560, 1440), number: int | None = None,
            date: dt.date | None = None, font_path: str | None = None, italic_path: str | None = None,
-           background: Image.Image | None = None, label: str | None = None) -> str:
+           background: Image.Image | None = None, label: str | None = None, stars: list[dict] | None = None) -> str:
     """Draw one wallpaper; returns the palette name used ("painting" with a background picture)."""
     if background is not None:
-        render_caption(remembered, out_path, background, size, number, date, font_path, italic_path, label)
+        render_caption(remembered, out_path, background, size, number, date, font_path, italic_path, label, stars)
         return "painting"
     w, h = size
     seed = int(hashlib.sha256(remembered.encode()).hexdigest(), 16)

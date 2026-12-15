@@ -51,3 +51,11 @@ Next stages, and where they plug in:
 - **Step C, the world tables:** replace `generateLayout()` with a layout built from Supabase
   (`places`, `objects`, `people`, weather in `vital_signs`) in the same shape; the scene builders
   only read that shape. Lanterns already walk `layout.streets`; people become walkers on routes.
+
+**Step C, first part (Dec 15 2026):** in `?world=sandbox` the engine's tables now shape the layout
+(`world/worldlayout.js`, `addWorld(layout, W)`), read before the city is built: each landed house outside the city
+gets its homestead at its estate (a manor and a dwelling for about every four living people, a lane towards the
+city, and its land: olive rows for groves, cut stone benches for quarries, a walled fold and huts for herds), the
+city gate stands where the gate place is, and an active shrine practice (sandbox_practices, once published) gets a
+small temple. Without `?world=sandbox`, or if the tables can't be read, the layout is exactly as before.
+Still to do for Step C: objects, people as walkers on routes, weather from vital_signs, damaged places.
