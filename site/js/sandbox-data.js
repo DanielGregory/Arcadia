@@ -33,7 +33,9 @@ const cap = s => (s ? s[0].toUpperCase() + s.slice(1) : "");
 export async function loadWorld() {
   const names = ["sandbox_world", "sandbox_houses", "sandbox_people", "sandbox_places", "sandbox_events", "sandbox_beliefs",
                  "sandbox_dreams", "sandbox_house_clients", "sandbox_house_feelings", "sandbox_lineage", "sandbox_relationships",
-                 "sandbox_legends", "sandbox_symbols", "sandbox_chronicles", "sandbox_previews", "sandbox_trait_changes"];
+                 "sandbox_legends", "sandbox_symbols", "sandbox_chronicles", "sandbox_previews", "sandbox_trait_changes",
+                 // movements and customs: empty until supabase/migrations/20261215_factions_practices.sql is applied
+                 "sandbox_factions", "sandbox_faction_members", "sandbox_practices"];
   const queries = { sandbox_events: "select=*&order=id", sandbox_beliefs: "select=*&order=id", sandbox_dreams: "select=*&order=id",
                     sandbox_house_clients: "select=*&order=id", sandbox_chronicles: "select=*&order=id", sandbox_previews: "select=*&order=id" };
   const got = await Promise.all(names.map(n => table(n, queries[n]).catch(() => [])));

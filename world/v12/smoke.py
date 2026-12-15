@@ -42,7 +42,7 @@ def _embed(texts, device="cpu"):
 
 class StubStoryteller:
     def __init__(self):
-        self.calls, self.n, self.last_raw, self.reasks = [], 0, "", 0
+        self.calls, self.n, self.last_raw, self.reasks, self.guided = [], 0, "", 0, 0
 
     def json(self, system, user, schema, max_new_tokens=300, compact=False):
         self.n += 1
@@ -55,6 +55,15 @@ class StubStoryteller:
         places = [p for p in CANDIDATES if p in item["effects"]["items"]["properties"]["place"]["enum"]]
         again = "The world refused" in user
         self.reasks += again
+        self.guided += ("Done enough lately" in user) or ("stands at" in user)
+        notable = re.findall(r"\b(p\d+) ([A-Z][a-z]+(?: [A-Z][a-z]+)+) \(", user.split("Notable people of other houses:")[-1].split("\n")[0])
+        notable = [(i, nm) for i, nm in notable if i in item["target"]["enum"]]
+        if not again and self.n % 3 == 0 and notable:
+            # a raid told in words whose effects leave out the harm (the engine must take it from the words)
+            vid, vname = notable[self.n % len(notable)]
+            return {"strategy": "settle the score", "acts": [{"actor": actor, "why": "settle the old score", "target": vid, "difficulty": "hard",
+                    "act": f"{actor}'s men set upon {vname} on the hill road at dusk and beat him with cudgels.",
+                    "effects": [{"type": "relation", "subject": vid, "object": actor, "amount": -0.4}]}]}
         if again or (self.n % 2 == 0 and places):
             pl = places[self.n % len(places)]
             return {"strategy": "look for them", "acts": [{"actor": actor, "why": "find Livia and Soren", "target": "none", "difficulty": "moderate",
@@ -99,16 +108,20 @@ def main() -> int:
     from world.v12 import season as S12
     schema.ensure(con)
     R = T.load_rules()
+    R["lovers_dreams"] = {**R.get("lovers_dreams", {}), "on_island": 0.5, "off_island": 0.5}   # so a short run sees some
     llm = StubStoryteller()
     import datetime as _dt
     today = _dt.date(2026, 12, 16)
     ctx = {"dreams": Dreams(), "llm_houses": 99, "interpret_n": 0, "llm": llm, "extractor": llm, "today": today,
            "plantings": [{"week": "2026-12-14", "kind": "object", "what": "A bronze key with seven teeth, green with sea-rust", "where": "the harbour"}]}
+    follow = []
     for _ in range(args.seasons):
         y, s, tick = T.next_time(con)
         out = S12.run(con, R, random.Random(tick), ctx)
         con.commit()
-        print(f"y{y} {s:<6} first try {out['stats']['v1'].get('acts')} | second try {out['stats']['v1'].get('acts_second_try')}")
+        v = out['stats']['v1']
+        print(f"y{y} {s:<6} first try {v.get('acts')} | second try {v.get('acts_second_try')} | third {v.get('acts_try_3')} | {v.get('follow_through')}")
+        follow.append(v.get("follow_through") or {})
     q = lambda sql: con.execute(sql).fetchone()[0]
     second = q("select count(*) from storyteller_proposals where json_extract(payload, '$.second_try') = 1")
     searches = q("select count(*) from events where kind = 'act' and json_extract(facts, '$.found') is not null")
@@ -133,7 +146,28 @@ def main() -> int:
     songs = q("select count(*) from legend_songs") if q("select count(*) from sqlite_master where name = 'legend_songs'") else 0
     legends = q("select count(*) from legends where year is not null")
     print(f"legends {legends}, songs {songs}")
+    prop = sum(f.get("proposed", 0) for f in follow)
+    first, end, harm = (sum(f.get(k, 0) for f in follow) for k in ("happened_first_try", "happened", "harm"))
+    from_words = q("select count(*) from storyteller_proposals where json_extract(payload, '$.from_words') is not null and event_id is not null")
+    print(f"follow-through: {first}/{prop} at once, {end}/{prop} in the end; acts that hurt someone {harm} "
+          f"(harm taken from the act's words {from_words}); contexts that carried the refusal guide {llm.guided}")
+    ok = ok and harm > 0 and from_words > 0 and end > first and llm.guided > 0
     ok = ok and songs == legends
+    # the lovers' dreams reaching Corva: rumour dreams appear, and nothing published says whose they were
+    from world.v12 import lovers_dreams as LDR
+    heard = LDR.heard(con)
+    heard_ids = {h["dream"] for h in heard}
+    rumours_ok = all(con.execute("select dreamer_id is null and kind = 'rumor' from dreams where id = ?", (h,)).fetchone()[0] for h in heard_ids)
+    vitals_leak = sum(1 for (st,) in con.execute("select stats from vital_signs")
+                      if "lovers_dreams_heard" in st or any(h in st for h in heard_ids))
+    from world import publish as PUB
+    hidden = PUB.heard_sources(con)
+    sources_hidden = all(h["from"] in hidden for h in heard) and not (heard_ids & hidden)
+    fp = PUB.factions_and_practices(con)
+    print("factions and practices for the site: " + ", ".join(f"{t} {len(v)}" for t, v in fp.items()))
+    print(f"lovers' dreams heard in Corva: {len(heard)} (as rumours {rumours_ok}; originals hidden from the site {sources_hidden}; "
+          f"vital signs that mention them {vitals_leak})")
+    ok = ok and len(heard) > 0 and rumours_ok and sources_hidden and vitals_leak == 0
     ok = ok and planted == 1 and found == 1 and refused["status"] == "refused" and stranger["status"] == "planted" and \
         dream["status"] == "planted" and again is None and all(n <= R["strange"]["max_per_year"] for _y, n in strange)
     print("ok" if ok else "FAILED")

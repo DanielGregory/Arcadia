@@ -36,6 +36,43 @@ from world.v12 import plantings as PL
 from world.v12 import strange as RARE
 
 TAIL = {"success": "", "partial": " It went only half as hoped.", "failure": " It came to nothing."}
+
+# What the act's own words say happens to people. The model that writes the effects sometimes leaves out the harm in a
+# raid it has just described ("they set upon his men at the ford"), and an act that confronts a house in public is told
+# as if it only asked questions, so it was refused as a second inquiry. The words win: a violent act against a person of
+# another house gets its harm (the engine still checks and caps it: no killing below the ladder's top rung), and a public
+# confrontation sours the house confronted (a cold relation, so it is pressure, not an inquiry).
+VIOLENT = re.compile(r"\b(attack|assault|ambush|beat(s|en)?|wound|stab|club(s|bed)?|cudgel|thrash|maim|set(s)? upon|cut(s)? down|"
+                     r"strike(s)? down|kill|murder|slay|slew|poison|knife|knifes|bloody|bloodies|break(s)? (his|her|their) (arm|leg|head|jaw))", re.I)
+DEADLY = re.compile(r"\b(kill|murder|slay|slew|poison|cut(s)? down|strike(s)? down)", re.I)
+CONFRONT = re.compile(r"\b(confront|demand|accus|denounce|shame|threaten|challenge|berate|rebuke)", re.I)
+
+
+def from_words(con, R, act, h, prose, valid, thouse, target, year, lv_rung) -> list[dict]:
+    """Effects the act's words plainly carry and its effects left out (see VIOLENT). Checked like any other effect."""
+    added = []
+    if VIOLENT.search(prose) and not any(e["type"] == "harm" for e in valid):
+        victim = None
+        others = rows(con, "select p.id, p.name, m.house_id from people p join house_members m on m.person_id = p.id and m.left_year is null "
+                           "where p.alive = 1 and p.absent = 0 and m.house_id != ?", h["id"])
+        named = [p for p in others if p["name"] in prose]
+        if named:
+            victim = f"p{named[0]['id']}"
+        elif target[0] == "person" and target[1]["house_id"] != h["id"]:
+            victim = f"p{target[1]['id']}"
+        if victim:
+            e = {"type": "harm", "subject": f"h{h['id']}", "object": victim, "amount": 0,
+                 "text": "death" if DEADLY.search(prose) else "injury", "from_words": True}
+            ok, _why = EF.check(con, R, act, e, year, lv_rung)
+            if ok:
+                added.append(ok)
+    inquiry = bool(valid) and all(e["type"] in ("learn", "move", "search") for e in valid)
+    if inquiry and thouse and thouse != h["id"] and CONFRONT.search(prose):
+        e = {"type": "relation", "subject": f"h{thouse}", "object": f"h{h['id']}", "amount": -0.2, "from_words": True}
+        ok, _why = EF.check(con, R, act, e, year, lv_rung)
+        if ok:
+            added.append(ok)
+    return added
 DIFF = {"easy": 0.75, "moderate": 0.55, "hard": 0.35}
 
 
@@ -99,7 +136,8 @@ def resolve(con, R, ctx, items, year, season, tick, r, clock) -> tuple[list, dic
             a = it["act"]
             prose = a["prose"]
             payload = {"source": it.get("source", "storyteller"), "actor": a["actor"], "prose": prose, "why": a["why"], "strategy": it.get("strategy", ""),
-                       "extracted": x, "raw_act": a.get("raw"), "repairs": a.get("repairs"), "second_try": it.get("second_try", False)}
+                       "extracted": x, "raw_act": a.get("raw"), "repairs": a.get("repairs"), "second_try": it.get("second_try", False),
+                       "try": it.get("try", 1)}
             status = reason = rule = ev = None
             actor, key, why_not = _actor(con, R, h, a["actor"], year, acted)
             target = EF.ref(con, x.get("target"))
@@ -145,6 +183,10 @@ def resolve(con, R, ctx, items, year, season, tick, r, clock) -> tuple[list, dic
                         target = EF.ref(con, x.get("target"))
                         thouse = EF.house_id_of(*target) if target[0] else thouse
                         payload["target_house"] = thouse
+                more = from_words(con, R, act, h, prose, valid, thouse, target, year, lv_rung)
+                if more:
+                    valid += more
+                    payload["from_words"] = [e["type"] for e in more]
                 # consistency: an act that only gives cannot sour the other side, and one that takes or harms cannot warm it
                 gives = any(e["type"] in ("bond", "promise") or (e["type"] == "transfer" and e["from"] == h["id"]) for e in valid)
                 takes = any(e["type"] == "harm" or (e["type"] == "transfer" and e["to"] == h["id"]) or e.get("damage") for e in valid)
@@ -205,6 +247,7 @@ def resolve(con, R, ctx, items, year, season, tick, r, clock) -> tuple[list, dic
             if rule:
                 stats["rule: " + rule] += 1
             results.append({"house": h["name"], "proposal": a, "family": None, "status": status, "reason": reason, "rule": rule, "event": ev,
+                            "harm": bool(ev) and any(e["type"] == "harm" for e in payload.get("effects") or []),
                             "strategy": it.get("strategy", "")})
     return results, dict(stats)
 
@@ -243,6 +286,11 @@ def run(con, R, r: random.Random, ctx: dict) -> dict:
     with clock.step("dreams"):
         dreams, scrubbed = S1.dream_all(con, R, year, season, r, ctx["dreams"])
         v1["scrubbed_dreams"] = scrubbed
+    with clock.step("dreams from away"):      # now and then one crosses the water as a rumour dream (whose stays sealed)
+        from world.v12 import lovers_dreams as LDR
+        ld = LDR.step(con, R, dreams, year, season, r)
+        if ld:      # no count in the vital signs either: those are published, and the link is sealed
+            dreams.append(ld)
     with clock.step("planting"):      # the creator's planting for this real week (world/plantings.yaml), once
         pl = PL.step(con, R, ctx.get("plantings"), ctx.get("today"), year, season, r)
         if pl:
@@ -288,18 +336,30 @@ def run(con, R, r: random.Random, ctx: dict) -> dict:
     with clock.step("effect extraction and validation"):
         ctx["_inquired"], ctx["_acted"] = set(), set()
         results, v1["acts"] = resolve(con, R, ctx, [a for a in acts if a.get("act")], year, season, tick, r, clock)
-        if R["v12"].get("ask_again"):      # refused acts: one more try this season, told why
+        n_first = len(results)
+        rounds = int(R["v12"].get("ask_again_rounds", 1 if R["v12"].get("ask_again") else 0))
+        last = results
+        for k in range(rounds):      # refused acts: another try this season, told why and what would get through
             again = []
             for h in houses:
-                ref = rows(con, "select wording, reason from storyteller_proposals where house_id = ? and year = ? and season = ? and kind = 'act' "
-                                "and status = 'rejected' and rule_broken not in ('actor')", h["id"], year, season)
+                ref = [x for x in last if x["status"] == "rejected" and x["house"] == h["name"]]
                 built = next((a.get("built") for a in acts if a["house"]["id"] == h["id"] and a.get("built")), None)
                 if ref and built:
-                    again += ST.ask_again(con, R, ctx["llm"], clock, h, built, [(x["wording"] or "", x["reason"] or "") for x in ref][:2])
+                    again += ST.ask_again(con, R, ctx["llm"], clock, h, built, [(x["proposal"]["prose"] or "", x["reason"] or "") for x in ref][:3],
+                                          year, season, k + 1)
+            if not again:
+                break
             T.record_calls(con, year, season, "storyteller", ctx["llm"].calls)
-            res2, st2 = resolve(con, R, ctx, [a for a in again if a.get("act")], year, season, tick, r, clock)
-            results += res2
-            v1["acts_second_try"] = st2
+            last, st2 = resolve(con, R, ctx, [a for a in again if a.get("act")], year, season, tick, r, clock)
+            results += last
+            v1["acts_second_try" if k == 0 else f"acts_try_{k + 2}"] = st2
+        first = [x for x in results[:n_first] if x.get("event") or x["status"] == "rejected"]
+        later = [x for x in results[n_first:] if x.get("event")]
+        # follow-through: of the acts the storyteller first proposed, how many slots ended in a deed that happened
+        # (the first try, or the act that replaced it when the house was asked again)
+        v1["follow_through"] = {"proposed": len(first), "happened_first_try": sum(1 for x in first if x.get("event")),
+                                "happened": min(len(first), sum(1 for x in first if x.get("event")) + len(later)),
+                                "harm": sum(1 for x in results if x.get("harm"))}
         T.record_calls(con, year, season, "extractor", ctx["extractor"].calls)
         old = fallback + culture_items
         items, refused = S1.no_couple(con, R, old, year)

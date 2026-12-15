@@ -66,7 +66,7 @@ def write(con, docs: Path, year: int, season: str, tick: int, stats: dict) -> Pa
         for sg in songs:
             lines += [f"**{sg['title']}**" + (f" (as House {sg['house']} sings it)" if sg["house"] else ""), ""]
             lines += [f"> {ln}" if ln.strip() else ">" for ln in sg["text"].splitlines()] + [""]
-    lines += ["", "## Each house's strategy about the Flight", ""]
+    lines += ["", "## Each house's strategy this season", ""]
     seen = set()
     for p in props:
         st = json.loads(p["payload"]).get("strategy", "") if p["payload"] else ""
@@ -74,7 +74,10 @@ def write(con, docs: Path, year: int, season: str, tick: int, stats: dict) -> Pa
             seen.add(p["house"])
             lines.append(f"- **{p['house']}:** {st}")
     lines += ["", "## Acts", "", f"Acts proposed: {len(props)}. First try: " + ", ".join(f"{k} {v}" for k, v in (v1.get("acts") or {}).items())
-              + ". Second try (refused acts asked again, told why): " + (", ".join(f"{k} {v}" for k, v in (v1.get("acts_second_try") or {}).items()) or "none") + ".", "",
+              + ". Asked again (refused acts, told why and what would get through): " + (", ".join(f"{k} {v}" for k, v in (v1.get("acts_second_try") or {}).items()) or "none")
+              + "".join(f"; try {k.rsplit('_', 1)[-1]}: " + ", ".join(f"{a} {b}" for a, b in v.items()) for k, v in v1.items() if k.startswith("acts_try_")) + ".",
+              *([f"Follow-through: of {ft['proposed']} acts first proposed, {ft['happened_first_try']} happened at once and {ft['happened']} in the end "
+                 f"(the rest refused even when asked again); {ft['harm']} hurt someone."] if (ft := v1.get("follow_through")) else []), "",
               "| House | Actor | Act | Effects | Try | Status | The engine's reason |", "|---|---|---|---|---|---|---|"]
     for p in props:
         x = json.loads(p["payload"] or "{}")
@@ -83,7 +86,7 @@ def write(con, docs: Path, year: int, season: str, tick: int, stats: dict) -> Pa
         reason = "" if searched and status == "searched" else (p["reason"] or "") + (f" (`{p['rule_broken']}`)" if p["rule_broken"] else "")
         cell = lambda s: str(s or "").replace("|", "/").replace("\n", " ")
         lines.append(f"| {p['house']} | {cell(_name(con, x.get('actor')))} | {cell(p['wording'])[:220]} | {cell(_effects(x.get('effects')))} | "
-                     f"{'2nd' if x.get('second_try') else '1st'} | **{status}** | {cell(reason)} |")
+                     f"{({1: '1st', 2: '2nd', 3: '3rd'}).get(x.get('try') or (2 if x.get('second_try') else 1), 'later')} | **{status}** | {cell(reason)} |")
     rt = rows(con, "select step, seconds, calls from runtimes where year = ? and season = ?", year, season)
     lines += ["", "## Runtime", "", "| Step | Seconds | Model calls |", "|---|---:|---:|"]
     lines += [f"| {r['step']} | {r['seconds']:.0f} | {r['calls']} |" for r in rt]

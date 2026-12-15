@@ -31,7 +31,9 @@ SYSTEM = (
     "to whom, where and how. Write people's NAMES, never their ids. Say only what they ATTEMPT, never how it turns out (the "
     "world decides that). Anything a person of Corva could plausibly attempt, and it should change something: goods or food "
     "given, traded, demanded or taken; a marriage offered; a promise or a pact made; a building raised; someone confronted, "
-    "shamed, hurt or helped; people moving. Asking questions is allowed at most once a year for a house. Each person acts at "
+    "shamed, hurt or helped; people moving. Corva is not gentle: old grudges are settled by force as often as by words, and once a "
+    "quarrel is past words, raids on storehouses, beatings, ambushes on the hill roads, burned barns and (deep in a feud) killings "
+    "are what houses do; the world caps them, you need not. Asking questions is allowed at most once a year for a house. Each person acts at "
     "most once a season; the house may also act together (its id, like \"h3\") or through its clients (\"c3\"). Nobody acts "
     "against their own house. Never say what anything means (no omens, signs, fate or the will of the gods). Use the true "
     "family ties given. Do not repeat what your house did lately: change course, give up, find new ways, make peace, or go "
@@ -158,20 +160,27 @@ def context(con, R, h, year, season, drives_now, mem):
         extra.append("What your house attempted lately, and what came of it: " + " | ".join(
             f"{(x['wording'] or '')[:120]} ({x['status']}{': ' + x['rule_broken'] if x['rule_broken'] else ''})" for x in lately[::-1]))
     extra += stakes(con, R, h, year, season)
+    from world.v12 import ladder as L
+    extra += L.guide(con, R, h, year, season)      # what the world would refuse now, and what would get through
     fs = [f for f in FA.summary(con) if h["name"] in f["houses"]]
     if fs:
         extra.append("Factions your people belong to: " + "; ".join(f"{f['name']} (led by {f['leader']}; who say: {f['belief']})" for f in fs) + ".")
     lines = ctx.split("\n")
-    ctx = "\n".join(lines[:-1] + extra + lines[-1:])
+    # the strategy question, wider than the Flight: in the Dec 5 check every house asked only about the Flight, every
+    # season, and half its acts were the same search or the same demand for answers, refused as repeats
+    ask = (f"Strategy question: what is House {h['name']} after this season (the Flight, an old quarrel, its stores and debts, a "
+           f"marriage, its clients, a rival's weakness), and why?")
+    ctx = "\n".join(lines[:-1] + extra + [ask])
     ids = sorted(set(actor_ids + target_ids))
     return ctx, actor_ids, ids, places, list(views(R))
 
 
-def ask(con, R, llm, clock, h, built, note=""):
+def ask(con, R, llm, clock, h, built, note="", n=None):
     S = R["storyteller"]
+    n = n or S["proposals_per_house"]
     ctx, actor_ids, ids, places, views = built
-    sch = schema(actor_ids, ids, places, views, S["proposals_per_house"])
-    system = SYSTEM.format(n=S["proposals_per_house"])
+    sch = schema(actor_ids, ids, places, views, n)
+    system = SYSTEM.format(n=n)
     j, extra = None, ""
     for _ in range(1 + S["retries"]):
         clock.calls += 1
@@ -185,7 +194,7 @@ def ask(con, R, llm, clock, h, built, note=""):
     out = []
     if not isinstance(acts, list) or not acts:
         return [{"house": h, "raw": getattr(llm, "last_raw", ""), "act": None, "strategy": strategy, "source": "storyteller"}]
-    for a in acts[: S["proposals_per_house"]]:
+    for a in acts[:n]:
         if isinstance(a, dict) and a.get("act"):
             prose, fixes = repair(con, str(a["act"]).strip())
             out.append({"house": h, "strategy": strategy, "source": "storyteller", "ids": built[1:4],
@@ -204,11 +213,16 @@ def propose(con, R, llm, clock, houses, year, season, drives_now, mem) -> list[d
     return out
 
 
-def ask_again(con, R, llm, clock, h, built, refused: list[tuple[str, str]]) -> list[dict]:
-    """One more try in the same season for a house whose acts were refused, told why."""
+def ask_again(con, R, llm, clock, h, built, refused: list[tuple[str, str]], year=None, season=None, round_=1) -> list[dict]:
+    """Another try in the same season for a house whose acts were refused, told why and told again what would get
+    through (the guide, recomputed: the acts that did happen this season count now). As many acts as were refused."""
+    from world.v12 import ladder as L
+    guide = L.guide(con, R, h, year, season) if year is not None else []
     note = ("\n\nThe world refused what you proposed: " + " | ".join(f"\"{p[:100]}\": {why}" for p, why in refused)
-            + ". Propose something different now.")
-    out = ask(con, R, llm, clock, h, built, note)
+            + ". " + (" ".join(guide) + " " if guide else "")
+            + f"Propose {len(refused)} different act{'s' if len(refused) > 1 else ''} now: a new deed, a new target, or a step further or back.")
+    out = ask(con, R, llm, clock, h, built, note, n=min(len(refused), R["storyteller"]["proposals_per_house"]))
     for it in out:
         it["second_try"] = True
+        it["try"] = round_ + 1
     return out
