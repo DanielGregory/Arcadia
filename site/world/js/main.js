@@ -13,6 +13,7 @@
 import * as THREE from "../vendor/three.module.min.js";
 import { QUALITY, params, chooseQuality, safeSet, DAY_SECONDS, START_TIME } from "./config.js";
 import { generateLayout, addVillages } from "./world/layout.js";
+import { addWorld } from "./world/worldlayout.js";
 import { generateFeatures } from "./world/features.js";
 import { setFeatures } from "./world/featuremap.js";
 import { makeRivers } from "./scene/rivers.js";
@@ -63,7 +64,11 @@ const painter = new Painter(renderer, Q);
 const features = await fetch(`assets/island/features-${seed}.json`).then(r => (r.ok ? r.json() : null)).catch(() => null)
                  ?? generateFeatures(seed);
 setFeatures(features);
-const layout = addVillages(generateLayout(seed, qualityName), features.villages, seed);
+// ?world=sandbox: the engine's tables are read first, so they can shape the layout (Step C, world/worldlayout.js:
+// homesteads on the estates, the city gate, shrines); the sandbox layer itself is built further down
+const sandboxData = sandboxMode ? await loadSandbox().catch(e => ({ error: e })) : null;
+const layout = addWorld(addVillages(generateLayout(seed, qualityName), features.villages, seed),
+                        sandboxData && !sandboxData.error ? sandboxData.W : null, { seed });
 // the lanes and footpaths just laid out join the features, so trees keep off them (the workers
 // building the ground get this full set)
 setFeatures({ ...features, paths: layout.paths });
@@ -122,7 +127,8 @@ if (tex.hillside) {
 let sandbox = null;
 if (sandboxMode) {
   try {
-    sandbox = makeSandbox(await loadSandbox(), { onFly: v => rig.flyTo(v) });
+    if (sandboxData.error) throw sandboxData.error;
+    sandbox = makeSandbox(sandboxData, { onFly: v => rig.flyTo(v) });
     scene.add(sandbox.group);
     seasonize(terrain.material, sandbox.season);
     for (const k of Object.values(terrain.treeKinds)) seasonize(k.mat, sandbox.season);

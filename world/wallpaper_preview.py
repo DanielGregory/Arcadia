@@ -48,7 +48,15 @@ def pick(sb) -> dict:
     return {"id": best["id"], "text": best["text"], "retelling": best["retelling"], "tag": best["tag"],
             "discussed": best["discussed"], "dreamer": who.get("name", "someone"),
             "house": houses.get(who.get("house_id"), {}).get("name", "no house"),
-            "year": world["year"], "season": world["season"], "date": tomorrow.isoformat()}
+            "year": world["year"], "season": world["season"], "date": tomorrow.isoformat(), "stars": stars(dreams, best["id"])}
+
+
+def stars(dreams: list[dict], mine: str) -> list[dict]:
+    """The season's dreams as they sit in the Sky (sky_x, sky_y from publish.py), brightest the most talked about."""
+    placed = [d for d in dreams if d.get("sky_x") is not None and d.get("sky_y") is not None]
+    top = max([d.get("discussed") or 0 for d in placed] + [1])
+    return [{"x": round(d["sky_x"], 3), "y": round(d["sky_y"], 3), "v": round((d.get("discussed") or 0) / top, 2),
+             **({"me": True} if d["id"] == mine else {})} for d in placed]
 
 
 def record(sb, row: dict) -> None:

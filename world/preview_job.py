@@ -16,7 +16,8 @@ there is no candidate dreaming or selection.
   4. WALLPAPER the caption set over it, labelled with the dreamer, their house and Arcadia's
                year and season (not "Dream N", which belongs to production mornings).
 
-Input (dream.json): {"id", "text", "retelling", "tag", "dreamer", "house", "year", "season", "date"}.
+Input (dream.json): {"id", "text", "retelling", "tag", "dreamer", "house", "year", "season", "date"}, and
+optionally "stars" (the season's dream stars, drawn as a strip of sky above the caption).
 Output in --out: painting_{desktop,phone}.png, wallpaper_{desktop,phone}.png, preview.json.
 """
 
@@ -82,7 +83,8 @@ def main() -> None:
     for name, img in paintings.items():
         img.save(args.out / f"painting_{name}.png")
     for name, size in {"desktop": (2560, 1440), "phone": (1290, 2796)}.items():
-        render(caption, d["text"], args.out / f"wallpaper_{name}.png", size=size, background=paintings[name], label=label)
+        render(caption, d["text"], args.out / f"wallpaper_{name}.png", size=size, background=paintings[name], label=label,
+               stars=d.get("stars"))
     record = {**d, "seed": seed, "caption": caption, "label": label, "painting_prompt": scene, "style": style,
               "painted": not args.no_paint, "seconds": round(time.time() - t0, 1)}
     (args.out / "preview.json").write_text(json.dumps(record, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")

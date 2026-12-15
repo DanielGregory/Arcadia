@@ -76,4 +76,4 @@ with loading and the chronicles. The first night measures it. Seven nights is ab
 - Factions, practices and belief changes are not published to Supabase yet (they need new `sandbox_*` tables); the
   site shows people, events, beliefs, legends and the map as before.
 - Publishing is still a full replace each night; `world/publish.py --incremental` is written but not used.
-- The morning wallpaper doesn't show the dream stars yet; only the 3D island does.
+- The morning wallpaper preview (world/wallpaper_preview.py) now shows the season's dream stars above its caption, this dream the bright one. The real daily morning (daily/morning_job.py) is unchanged.
