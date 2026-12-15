@@ -44,6 +44,10 @@ TABLES = [("sandbox_places", "id"), ("sandbox_houses", "id"), ("sandbox_people",
           ("sandbox_chronicles", "id"), ("sandbox_house_feelings", "from_house"), ("sandbox_vital_signs", "year"),
           ("sandbox_portrait_candidates", "id"), ("sandbox_trait_changes", "id"), ("sandbox_lineage", "id"), ("sandbox_relationships", "id"), ("sandbox_legends", "id"), ("sandbox_symbols", "symbol"),
           ("sandbox_world", "id")]
+# factions and practices (engine v1, world/v1/factions.py): only once their tables exist on Supabase
+# (supabase/migrations/20261215_factions_practices.sql); until then WORLD_FACTIONS stays unset and nothing changes
+if os.environ.get("WORLD_FACTIONS") == "1":
+    TABLES = TABLES[:-1] + [("sandbox_factions", "id"), ("sandbox_faction_members", "id"), ("sandbox_practices", "id")] + TABLES[-1:]
 PUBLIC_TIES = ("spouse", "betrothed", "kin", "rival", "teacher")   # never "lover", nor "friend" (Livia and Neria: it would point at her secret)
 
 
@@ -65,6 +69,12 @@ def secret_guard(con):
     def leaks(author, text):
         return bool(name) and author in knowers and bare in (text or "").lower()
     return leaks
+
+
+def heard_sources(con) -> set[str]:
+    """The lovers' dreams that reached Corva as rumours: their originals are never published."""
+    heard = one(con, "select value from sealed_facts where key = 'lovers_dreams_heard'")
+    return {h["from"] for h in json.loads(heard["value"])} if heard else set()
 
 
 # --- dream stars ---------------------------------------------------------------------------------------------
@@ -122,6 +132,10 @@ def build(con) -> dict[str, list[dict]]:
         beliefs.append(b)
 
     dreams = rows(con, "select id, year, season, dreamer_id, tag, text, recalled, shared_with from dreams order by id")
+    # a lovers' dream that reached Corva as a rumour (world/v12/lovers_dreams.py) is shown only as the rumour: its
+    # original, with their name on it, would say whose the rumour was, which stays sealed
+    sources = heard_sources(con)
+    dreams = [d for d in dreams if d["id"] not in sources]
     interp = {r["subject_id"]: r["n"] for r in rows(con, "select subject_id, count(distinct holder_id) n from beliefs "
                                                          "where subject_type = 'dream' group by subject_id")}
     told = {}
@@ -176,6 +190,7 @@ def build(con) -> dict[str, list[dict]]:
         sung = {s["legend_id"]: s["text"] for s in rows(con, "select legend_id, text from legend_songs")} if one(
             con, "select 1 from sqlite_master where name = 'legend_songs'") else {}
         legends = [{**l, "song": sung.get(l["id"])} for l in legends]
+    extra = factions_and_practices(con) if os.environ.get("WORLD_FACTIONS") == "1" else {}
     from engine.memory.symbols import extract
     seen_sym = {}
     for d in dreams:
@@ -192,7 +207,40 @@ def build(con) -> dict[str, list[dict]]:
             "sandbox_trait_changes": rows(con, "select id, year, season, person_id, trait, before, after, event_id, reason from trait_changes"),
             "sandbox_portrait_candidates": rows(con, "select id, person_id, k, seed, prompt, image, made_at from portrait_candidates"),
             "sandbox_lineage": lineage, "sandbox_relationships": ties, "sandbox_legends": legends, "sandbox_symbols": symbols,
-            "sandbox_world": [{"id": 1, "year": clock["year"], "season": clock["season"], "tick": clock["tick"]}]}
+            "sandbox_world": [{"id": 1, "year": clock["year"], "season": clock["season"], "tick": clock["tick"]}], **extra}
+
+
+def factions_and_practices(con) -> dict[str, list[dict]]:
+    """The movements (factions), who joined and left them, and the customs, shrines and rites (practices).
+
+    A faction's belief is its members' words, so it is held back if it names the sealed place at all (stricter
+    than the dreams' guard: a faction is many people, and showing which of them knew is the engine's to decide)."""
+    have = {r["name"] for r in rows(con, "select name from sqlite_master where type = 'table'")}
+    if "factions" not in have:
+        return {"sandbox_factions": [], "sandbox_faction_members": [], "sandbox_practices": []}
+    s = one(con, "select value from sealed_facts where key = 'lovers_location'")
+    place = one(con, "select name from places where id = ?", json.loads(s["value"])["place_id"]) if s else None
+    bare = (place or {}).get("name", "").lower().removeprefix("the ")
+
+    def names_it(*texts):
+        return bool(bare) and any(bare in (t or "").lower() for t in texts)
+
+    factions = [f for f in rows(con, "select id, name, founded_year, founded_season, leader_id, belief, dimension, parent_id, "
+                                     "merged_into, dissolved_year, dissolved_season, end_reason from factions")
+                if not names_it(f["name"], f["belief"])]
+    kept = {f["id"] for f in factions}
+    members = [m for m in rows(con, "select id, faction_id, person_id, joined_year, joined_season, left_year, left_season "
+                                    "from faction_members") if m["faction_id"] in kept]
+    cols = {r["name"] for r in rows(con, "pragma table_info(practices)")}
+    desc = ", description" if "description" in cols else ""
+    practices = [{**p, "active": bool(p["active"]), "description": p.get("description")}
+                 for p in rows(con, f"select id, kind, name, symbol, house_id, faction_id, place_id, season, founded_year, "
+                                    f"founded_season, active{desc} from practices")
+                 if (p["faction_id"] is None or p["faction_id"] in kept) and not names_it(p["name"], p.get("description"))]
+    held = len(rows(con, "select id from factions")) - len(factions)
+    if held:
+        print(f"held back {held} faction(s) that named the sealed place")
+    return {"sandbox_factions": factions, "sandbox_faction_members": members, "sandbox_practices": practices}
 
 
 def upload(snapshot: dict[str, list[dict]]) -> None:

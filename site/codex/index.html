@@ -79,6 +79,7 @@
   <nav id="nav">
     <a href="#houses" data-s="houses">Houses</a><a href="#people" data-s="people">People</a><a href="#places" data-s="places">Places</a>
     <a href="#symbols" data-s="symbols">Symbols</a><a href="#legends" data-s="legends">Legends</a>
+    <a href="#movements" data-s="movements">Movements</a>
   </nav>
 </header>
 <main id="main"><p class="empty">Opening the Codex…</p></main>
@@ -192,13 +193,35 @@ function legends() {
         <p class="legend-text">${esc(l.text)}</p></div></div></article>`; }).join("");
 }
 
+function movements() {
+  const F = W.factions || [], M = W.faction_members || [], X = W.practices || [];
+  if (!F.length && !X.length) return `<p class="empty">No movements or customs published yet.</p>`;
+  const season = (y, s) => `${esc(s)}, year ${y}`;
+  const live = f => f.dissolved_year == null && f.merged_into == null;
+  const name = id => { const p = W.person(id); return p ? `<a href="#p${p.id}">${esc(p.name)}</a>` : "someone"; };
+  const card = f => { const now = M.filter(m => m.faction_id === f.id && m.left_year == null), ever = M.filter(m => m.faction_id === f.id);
+    const rites = X.filter(x => x.faction_id === f.id), parent = F.find(g => g.id === f.parent_id), into = F.find(g => g.id === f.merged_into);
+    return `<article class="card"><h3>${esc(f.name)} <small class="sub">${live(f) ? `${now.length} now` : "ended"} · ${ever.length} ever</small></h3>
+      <p class="sub">Founded ${season(f.founded_year, f.founded_season)}${f.leader_id ? `, led by ${name(f.leader_id)}` : ""}${parent ? `, split from ${esc(parent.name)}` : ""}
+      ${f.dissolved_year != null ? ` · ended ${season(f.dissolved_year, f.dissolved_season)}${into ? `, joined ${esc(into.name)}` : f.end_reason ? ` (${esc(f.end_reason)})` : ""}` : ""}</p>
+      ${f.belief ? `<p class="legend-text">“${esc(f.belief)}”</p>` : ""}
+      ${now.length ? `<p class="sub">Members: ${now.slice(0, 16).map(m => name(m.person_id)).join(", ")}${now.length > 16 ? ` and ${now.length - 16} more` : ""}</p>` : ""}
+      ${rites.length ? `<p class="sub">Its practices: ${rites.map(x => esc(x.name)).join(", ")}</p>` : ""}</article>`; };
+  const custom = x => { const h = x.house_id ? W.house(x.house_id) : null, pl = x.place_id ? W.place(x.place_id) : null;
+    return `<li><strong>${esc(x.name)}</strong> <small>${esc(x.kind || "")}${x.symbol ? ` · ${esc(x.symbol)}` : ""}${h ? ` · House ${esc(h.name)}` : ""}${pl ? ` · ${esc(pl.name)}` : ""}${x.season ? ` · each ${esc(x.season)}` : ""} · since year ${x.founded_year}${x.active ? "" : " · lapsed"}</small>${x.description ? `<br>${esc(x.description)}` : ""}</li>`; };
+  const town = X.filter(x => x.faction_id == null);
+  return `<p class="note">Movements grow when enough people come to believe the same thing. They split, merge and die out. Below them, the customs, rites and shrines the town keeps.</p>` +
+    F.filter(live).map(card).join("") + F.filter(f => !live(f)).map(card).join("") +
+    (town.length ? `<article class="card"><h3>Customs of the town</h3><ul class="links">${town.map(custom).join("")}</ul></article>` : "");
+}
+
 function route() {
   if (!W) return;
   const hash = location.hash.slice(1) || "houses";
   let section = hash, html;
   if (/^p\d+$/.test(hash)) { section = "people"; html = personPage(Number(hash.slice(1))); }
   else if (/^h\d+$/.test(hash)) { section = "houses"; const h = W.house(Number(hash.slice(1))); html = h ? `<p class="note"><a href="#houses">← Houses</a></p>` + houseCard(h, true) : `<p class="empty">No such house.</p>`; }
-  else html = { houses, people, places, symbols, legends }[hash]?.() ?? houses();
+  else html = { houses, people, places, symbols, legends, movements }[hash]?.() ?? houses();
   main.innerHTML = html;
   document.querySelectorAll("#nav a").forEach(a => a.classList.toggle("on", a.dataset.s === section));
   const s = document.getElementById("search");

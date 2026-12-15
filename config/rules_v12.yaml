@@ -208,6 +208,12 @@ lovers:   # Livia and Soren's sealed life (world/v1/lovers.py) and the clues Cor
   sighting_true: 0.3           # a sighting names the right place this often
   ring_true: 0.6
 
+lovers_dreams:   # one of their dreams now and then reaches Corva as a rumour dream (world/v12/lovers_dreams.py; whose stays sealed)
+  enabled: true
+  on_island: 0.2               # a season, while they are somewhere on the island
+  off_island: 0.08             # a season, while they are off it
+  fade: 0.8                    # a dream retold by strangers is less vivid than the dreamer's own
+
 
 v12:   # engine v1.2: effects, not actions (world/v12/)
   window: 8                    # seasons looked back
@@ -222,7 +228,8 @@ v12:   # engine v1.2: effects, not actions (world/v12/)
   # meanings): an act may not say what anything MEANS
   meaning_patterns: ["\\bomens?\\b", "\\bportents?\\b", "\\ba sign (that|of|from)\\b", "\\bthe gods (want|will|demand|wish|sent|send)",
                      "\\bdestined\\b", "\\bprophec", "\\bcursed?\\b", "\\bblessed by\\b", "\\bwhat it means\\b", "\\bmeant to be\\b"]
-  ask_again: true               # refused acts: one more try in the same season, told why
+  ask_again: true               # refused acts: another try in the same season, told why
+  ask_again_rounds: 2           # how many times a house is asked again in one season (each time only for what was refused)
   max_new_tokens: 520           # acts and their effects in one reply
 
 strange:   # rare natural events, the strangeness budget (world/v12/strange.py; docs/world_engine.md: about 2 a year)

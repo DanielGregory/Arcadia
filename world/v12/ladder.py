@@ -101,3 +101,79 @@ def quarrel_lines(con, R, h, year, season) -> list[str]:
         if lv > 0.3 or lv2 > 0.3:
             out.append(f"with House {o['name']}: at {RUNG_NAMES[min(rung(R, max(lv, lv2)), 3)]} (what you did {lv:.1f}, what they did {lv2:.1f})")
     return out
+
+
+# --- what the world will refuse, told up front (act follow-through) --------------------------------------------------
+# In the Dec 5 7B check about half the storyteller's acts never happened: refused before the roll for repeating an act
+# (51), a second inquiry in a year (26), or a quarrel that did not move (21). The storyteller was told the rules only in
+# general and found out the bar after the fact. Now it is told, before it writes, which of its acts the world will
+# refuse again, how far each quarrel stands and what would count as going further, and who of the other house it could
+# reach. Typical net hostility of each harsher kind of act (effects.py's weights, with the cold relation that comes with
+# it); a kind is offered only if it would clear the bar.
+HARSHER = [
+    ("an open accusation or public shaming (a claim against them)", 1.0),
+    ("taking their goods or food by force (a transfer from them to you)", 1.1),
+    ("wrecking or burning something of theirs (a place, damaged)", 1.4),
+    ("beating or wounding one of their people (harm, injury)", 1.6),
+    ("a raid that takes their stores and wounds a guard (transfer and harm)", 2.3),
+    ("killing one of their people (harm, death)", 2.9),
+]
+
+
+def _clusters(con, R, acts):
+    """Acts grouped by similarity (the repeat cap's own test), largest first."""
+    E = R["v12"]
+    groups = []
+    for x in acts:
+        v = vec(con, x["id"])
+        if v is None:
+            continue
+        for g in groups:
+            if float(v @ g["v"]) >= E["similar"]:
+                g["n"] += 1
+                break
+        else:
+            groups.append({"v": v, "n": 1, "prose": x["prose"]})
+    return sorted(groups, key=lambda g: -g["n"])
+
+
+def guide(con, R, h, year, season) -> list[str]:
+    """Lines for the storyteller's context: what the world would refuse this season, and what would get through."""
+    E = R["v12"]
+    out = []
+    names = {o["id"]: o["name"] for o in rows(con, "select id, name from houses")}
+    done = [x for x in past_acts(con, h["id"], year, season, E["window"]) if x["event"]]
+    by_target = {}
+    for x in done:
+        by_target.setdefault(x["target"], []).append(x)
+    capped = []
+    for t, xs in by_target.items():
+        for g in _clusters(con, R, xs):
+            if g["n"] >= E["cap"]:
+                at = f"at House {names.get(t, '?')}" if t else "with no house as its target"
+                capped.append(f"\"{g['prose'][:90]}\" ({g['n']} times, {at})")
+    if capped:
+        out.append("Done enough lately, and the world refuses it again (do something else, or the same to someone else): "
+                   + "; ".join(capped[:4]) + ".")
+    kill = E["kill_rung"]
+    for o in rows(con, "select id, name from houses where id != ? and coalesce(land_kind, '') != '' order by id", h["id"]):
+        rg = rung(R, level(con, h["id"], o["id"], year, season, E["window"]))
+        pact = one(con, "select kind from pacts where kind in ('truce', 'alliance') and broken_event is null and until_tick >= ? and "
+                        "((house_a = ? and house_b = ?) or (house_a = ? and house_b = ?))", tick_of(year, season), h["id"], o["id"], o["id"], h["id"])
+        if pact:
+            out.append(f"You are under a {pact['kind']} with House {o['name']}: a hostile act against them is usually refused, and one "
+                       f"that goes ahead breaks the {pact['kind']}.")
+            continue
+        if rg < 1:
+            continue
+        harshest = max((x["hostility"] for x in done if x["target"] == o["id"]), default=0.0)
+        need = harshest + E["escalate_margin"]
+        ok = [k for k, w in HARSHER if w > need and (rg >= kill or "killing" not in k)]
+        if not ok:
+            ok = [HARSHER[-2][0]] + ([HARSHER[-1][0]] if rg >= kill else [])
+        who = rows(con, "select p.id, p.name from people p join house_members m on m.person_id = p.id and m.left_year is null "
+                        "where m.house_id = ? and p.tier = 'principal' and p.alive = 1 and p.absent = 0 order by p.id limit 4", o["id"])
+        out.append(f"Your quarrel with House {o['name']} (h{o['id']}) stands at {RUNG_NAMES[min(rg, 3)]}: more of the same is refused. To go "
+                   f"further: " + "; or ".join(ok[:3]) + ". Or come down: a gift, a truce, a marriage offer."
+                   + (" Their people within reach: " + ", ".join(f"p{p['id']} {p['name']}" for p in who) + "." if who else ""))
+    return out
