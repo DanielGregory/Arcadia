@@ -44,6 +44,13 @@
   .sb-label small { display: block; font-size: 10px; color: var(--muted); letter-spacing: .06em; }
   .sb-label i, #sbPanel .who i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
   .sb-label.event { background: rgba(80, 30, 14, .55); font-style: normal; }
+  .sb-name { position: absolute; left: 0; top: 0; pointer-events: none; font: 12px Georgia, serif; color: #fff8ea; white-space: nowrap;
+             padding: 0 2px 1px; border-bottom: 2px solid transparent; text-shadow: 0 1px 2px rgba(0,0,0,.8), 0 0 8px rgba(0,0,0,.5); }
+  #note { position: fixed; left: 50%; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 62px); transform: translateX(-50%); max-width: min(560px, calc(100vw - 32px));
+          font: 15px/1.35 Georgia, serif; color: #fff8ea; text-align: center; text-shadow: 0 1px 3px rgba(0,0,0,.85), 0 0 14px rgba(0,0,0,.6); pointer-events: none; }
+  #sbPanel .now { font-size: 14px; margin: 8px 0; }
+  #sbPanel .now b { font-weight: 400; }
+  #sbPanel .follow { font: 13px Georgia, serif; color: inherit; background: rgba(255,240,210,.12); border: 1px solid rgba(255,240,210,.35); border-radius: 12px; padding: 3px 11px; margin-left: 6px; cursor: pointer; }
   #sbPanel { position: fixed; top: max(48px, calc(env(safe-area-inset-top) + 40px)); right: 14px; width: min(420px, calc(100vw - 28px));
              max-height: calc(100vh - 150px); overflow-y: auto; z-index: 20; padding: 14px 16px; border-radius: 14px;
              background: rgba(24, 18, 12, .86); border: 1px solid var(--line); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
@@ -92,15 +99,16 @@
 <div class="bar" role="toolbar" aria-label="Time of day, home and quality">
   <span id="clock">--:--</span>
   <button data-time="dawn" aria-pressed="false">Dawn</button>
+  <button data-time="noon" aria-pressed="false">Midday</button>
   <button data-time="golden" aria-pressed="false">Golden hour</button>
   <button data-time="night" aria-pressed="false">Night</button>
-  <button data-time="live" aria-pressed="true">Live</button>
   <button id="home" title="Fly back to the city">Corva</button>
   <select id="quality" aria-label="Quality">
     <option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option>
   </select>
 </div>
-<div id="hint">Drag to move · pinch or scroll to zoom · twist or right-drag to turn · tap a place to fly there</div>
+<div id="note" hidden aria-live="polite"></div>
+<div id="hint">Drag to move · pinch or scroll to zoom · twist or right-drag to turn · tap a place to fly there, or a person to follow them</div>
 <noscript>Corva needs JavaScript and WebGL.</noscript>
 <script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
 <script type="module" src="js/main.js"></script>

@@ -144,6 +144,7 @@ export function generateLayout(seed = 1717, quality = "medium") {
   // the mole: out from the shore, curving north to shelter the quay; each block runs from one point to the next
   const mole = [];
   for (let t = 0; t <= 1.001; t += 0.05) mole.push({ x: coastX(58) - 3 + t * 52, z: 58 - t * 22 - 9 * Math.sin(t * Math.PI) });
+  L.mole = mole;
   for (let i = 0; i + 1 < mole.length; i++) {
     const a = mole[i], b = mole[i + 1];
     L.walls.push({ x: (a.x + b.x) / 2, z: (a.z + b.z) / 2, y: 0, len: Math.hypot(b.x - a.x, b.z - a.z) + 0.25,

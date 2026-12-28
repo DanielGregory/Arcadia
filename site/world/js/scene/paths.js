@@ -16,6 +16,7 @@
 import * as THREE from "../../vendor/three.module.min.js";
 import { heightAt } from "../world/terrain.js";
 import { riverAt } from "../world/featuremap.js";
+import { walkHeight } from "../world/ways.js";
 import { stoneMaterial } from "./surfaces.js";
 
 const SURFACE = {
@@ -26,15 +27,7 @@ const SURFACE = {
 // paths: [{ pts: [{x, z}], width, surface }]; squares: [{ x, z, r, surface }]
 export function makePaths(paths, squares = []) {
   const pos = [], col = [], idx = [];
-  const c = new THREE.Color(), lift = 0.18;
-  // the ground's height, or over a river the bridge deck: 1.6 m above the water, ramping down to
-  // the land over the last few metres of each bank
-  const ground = (x, z) => {
-    const h = Math.max(heightAt(x, z), 0.05) + lift, rv = riverAt(x, z);
-    if (!rv || rv.d > rv.w + 8) return h;
-    const deck = rv.h + 1.6, f = 1 - Math.min(1, Math.max(0, (rv.d - rv.w) / 8));
-    return Math.max(h, h + (deck - h) * f);
-  };
+  const c = new THREE.Color(), ground = walkHeight;   // (feet stand where the paving is: world/ways.js)
   const onBridge = (x, z) => { const rv = riverAt(x, z); return rv && rv.d < rv.w + 2; };
 
   for (const p of paths) {

@@ -4,7 +4,7 @@
 // compass bearing (azimuth) and some tilt above the horizontal (elevation):
 //
 //   drag (one finger / left mouse)         slide the land under you (pan)
-//   pinch / mouse wheel                    zoom in and out (from 25 m to 16 km away)
+//   pinch / mouse wheel                    zoom in and out (from 9 m to 16 km away)
 //   twist with two fingers / right-drag    turn round the target
 //   two fingers up-down / right-drag up-down  tilt: from looking along the horizon to straight down
 //   tap / click a place                    fly there
@@ -44,6 +44,8 @@ export class FlyRig {
     this.flight = null;                  // a flight in progress (tap-to-travel or home)
     this.idle = 99;                      // seconds since the viewer last touched anything
     this.pointers = new Map();
+    this.turnTo = null;                  // while following: the bearing to swing round to, for a clear view
+    this.follow = null;                  // someone to keep up with: a function giving where they are (or null)
     this.onTravel = null;                // called with (x, z) when a tap starts a flight
     this.listen(dom);
   }
@@ -69,7 +71,7 @@ export class FlyRig {
       } else if (this.pointers.size === 2) {
         const now = this.pair(), was = this.prevPair;
         if (was && now) {
-          this.goal.dist = clamp(this.goal.dist * (was.span / Math.max(now.span, 1)), 25, 16000);   // pinch
+          this.goal.dist = clamp(this.goal.dist * (was.span / Math.max(now.span, 1)), 9, 16000);   // pinch
           let da = now.angle - was.angle;
           da = Math.atan2(Math.sin(da), Math.cos(da));
           this.goal.az -= da;                                                                        // twist
@@ -92,7 +94,7 @@ export class FlyRig {
     dom.addEventListener("pointercancel", e => { this.pointers.delete(e.pointerId); this.prevPair = this.pair(); });
     dom.addEventListener("wheel", e => {
       // trackpad pinches arrive as wheel events with ctrlKey; both zoom
-      this.goal.dist = clamp(this.goal.dist * Math.exp(e.deltaY * (e.ctrlKey ? 0.01 : 0.0012)), 25, 16000);
+      this.goal.dist = clamp(this.goal.dist * Math.exp(e.deltaY * (e.ctrlKey ? 0.01 : 0.0012)), 9, 16000);
       this.touched();
       e.preventDefault();
     }, { passive: false });
@@ -112,6 +114,7 @@ export class FlyRig {
   // Slide the ground so the point under the finger follows it. One pixel is worth this many metres
   // at the target's distance.
   pan(dx, dy) {
+    if (Math.abs(dx) + Math.abs(dy) > 1.5) this.follow = null;      // dragging away lets go of whoever we were following
     const g = this.goal, h = this.dom.clientHeight || 800;
     const m = (2 * g.dist * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2))) / h;
     // screen right and screen "up" laid flat on the ground (up is foreshortened when looking low)
@@ -197,7 +200,12 @@ export class FlyRig {
   update(dt, time) {
     this.idle += dt;
     this.keyboard(dt);
-    const v = this.view, g = this.goal;
+    const v = this.view, g = this.goal, who = this.follow?.();
+    if (who && this.flight) { this.flight.end.x = who.x; this.flight.end.z = who.z; }
+    else if (who) {
+      g.x = who.x; g.z = who.z; this.idle = 0;
+      if (this.turnTo != null) g.az += clamp(this.turnTo - g.az, -dt * 0.9, dt * 0.9);      // an unhurried swing round
+    }
     if (this.flight) {
       const f = this.flight;
       f.t = Math.min(1, f.t + dt / f.dur);
@@ -222,16 +230,16 @@ export class FlyRig {
     const dist = v.dist * (1 + drift * 0.05 * Math.sin(time / 59));
 
     // the point we look at sits a little above the ground (more when far away), as in stage 1
-    this.target.set(v.x, ground(v.x, v.z) + Math.min(30, dist * 0.09), v.z);
+    this.target.set(v.x, ground(v.x, v.z) + Math.min(30, Math.max(1, dist * 0.09)), v.z);
     const c = this.camera.position;
     c.set(this.target.x + dist * Math.cos(el) * Math.cos(az), this.target.y + dist * Math.sin(el),
           this.target.z + dist * Math.cos(el) * Math.sin(az));
-    const floor = ground(c.x, c.z) + 6 + dist * 0.01;              // stay clear of the hills
+    const floor = ground(c.x, c.z) + Math.min(6, 1.2 + dist * 0.05) + dist * 0.01;              // stay clear of the hills
     if (c.y < floor) c.y = floor;
     this.camera.lookAt(this.target);
     // the near clipping plane moves out as the view widens, which keeps the depth buffer sharp
     // enough that distant shallows don't flicker through the sea
-    this.camera.near = clamp(dist * 0.008, 0.8, 40);
+    this.camera.near = clamp(dist * 0.008, 0.25, 40);
     this.camera.far = 60000;
     this.camera.updateProjectionMatrix();
   }
@@ -245,8 +253,8 @@ export class FlyRig {
     if (k.has("arrowdown") || k.has("s")) this.pan(0, -s);
     if (k.has("q")) this.goal.az += dt * 1.2;
     if (k.has("e")) this.goal.az -= dt * 1.2;
-    if (k.has("+") || k.has("=")) this.goal.dist = clamp(this.goal.dist * Math.exp(-dt * 1.5), 25, 16000);
-    if (k.has("-")) this.goal.dist = clamp(this.goal.dist * Math.exp(dt * 1.5), 25, 16000);
+    if (k.has("+") || k.has("=")) this.goal.dist = clamp(this.goal.dist * Math.exp(-dt * 1.5), 9, 16000);
+    if (k.has("-")) this.goal.dist = clamp(this.goal.dist * Math.exp(dt * 1.5), 9, 16000);
     this.touched();
   }
 

@@ -14,8 +14,10 @@
 //   season    the engine's current season sets the light (a pale spring sun, a hard summer one, a
 //             low amber autumn, a grey winter) and the colour of the leaves and grass.
 //   events    what happened this season, where it happened: guards with torches at a gate, a
-//             search party with lights, a crowd at the council hall, a fire for a feast. Little
-//             figures in the actors' house colours, and a label you can tap for the event's words.
+//             search party with lights, a crowd at the council hall, a fire for a feast. The crowd are
+//             townsfolk who walk there from their homes for it, and a label you can tap gives the event's words.
+//   walking   the lanterns go where their people go through the day (world/daily.js, scene/people.js); close to,
+//             the nearest are named, and the character panel says what they are doing now and can follow them.
 //
 //   sky       the Sky: this season's dreams as stars, placed by meaning (the same positions as the Sky on the home
 //             page: world/publish.py star_positions). Brighter for dreams that were remembered and told; they come
@@ -25,6 +27,7 @@
 
 import * as THREE from "../vendor/three.module.min.js";
 import { heightAt } from "./world/terrain.js";
+import { POSE, PROP } from "./world/daily.js";
 
 import { loadWorld, personHtml } from "../../js/sandbox-data.js";
 
@@ -114,6 +117,8 @@ const EVENT_LOOK = {
   petition: { n: 9, form: "crowd", verb: "A petition" },
   testimony: { n: 7, form: "crowd", verb: "Testimony" },
   judgment: { n: 10, form: "crowd", verb: "A judgment" },
+  judge: { n: 10, form: "crowd", verb: "A judgment" },
+  rite: { n: 12, form: "ring", torches: 3, fire: true, verb: "A rite" },
   accuse: { n: 7, form: "crowd", verb: "An accusation" },
   pray: { n: 6, form: "line", torches: 1, verb: "Prayers" },
   work_land: { n: 8, form: "scatter", verb: "Work on the land" },
@@ -134,7 +139,7 @@ const EVENT_LOOK = {
 };
 
 // --- the whole sandbox layer -----------------------------------------------------------------------
-export function makeSandbox(data, { onFly } = {}) {
+export function makeSandbox(data, { onFly, onFollow, daily } = {}) {
   const { W, world, places, houses, people, events, beliefs, dreams } = data;
   const group = new THREE.Group();
   const placeById = new Map(places.map(p => [p.id, p]));
@@ -144,10 +149,13 @@ export function makeSandbox(data, { onFly } = {}) {
 
   // estates: a ring round each house's land, with its name above it
   const labels = [];
+  const marks = [];        // the map's own marks (estate rings, travel lines): they fade away as you come down among the people
   for (const h of houses) {
     if (h.estate_x == null) continue;
     const r = h.estate_radius || 20;
-    group.add(ringRibbon(h.estate_x, h.estate_z, r, Math.max(1.2, r * 0.018), h.color));
+    const ring = ringRibbon(h.estate_x, h.estate_z, r, Math.max(1.2, r * 0.018), h.color);
+    marks.push({ m: ring.material, full: 0.6 });
+    group.add(ring);
     labels.push({ kind: "estate", x: h.estate_x, z: h.estate_z, y: heightAt(h.estate_x, h.estate_z) + Math.min(60, 12 + r * 0.08),
                   near: Math.max(120, r * 1.5), far: Math.max(2500, r * 12),
                   html: `<i style="background:${esc(h.color)}"></i>House ${esc(h.name)}<small>estate · proposed</small>`,
@@ -198,6 +206,7 @@ export function makeSandbox(data, { onFly } = {}) {
                                                                     transparent: true, opacity: 0.7, depthWrite: false }));
     line.computeLineDistances();
     line.renderOrder = 4;
+    marks.push({ m: line.material, full: 0.6 });
     group.add(line);
     paths.push({ pts, phase: hash(l.p.id), p: l.p });
   }
@@ -213,6 +222,7 @@ export function makeSandbox(data, { onFly } = {}) {
                                                 transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
   const lanterns = new THREE.Points(lg, lanternMat);
   lanterns.renderOrder = 5;
+  lanterns.frustumCulled = false;
   group.add(lanterns);
   const sparks = new THREE.Points(sparkGeo, new THREE.PointsMaterial({ size: 7, sizeAttenuation: false, map: lanternMat.map, vertexColors: true,
                                                                        transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
@@ -221,9 +231,7 @@ export function makeSandbox(data, { onFly } = {}) {
 
   // this season's events, where they happened
   const latest = events.filter(e => e.year === world.year && e.season === world.season);
-  const figGeo = new THREE.CylinderGeometry(0.28, 0.36, 1.7, 6);
-  figGeo.translate(0, 0.85, 0);
-  const figures = [], torches = [], fires = [];
+  const fires = [];
   const seenPlace = new Map();
   for (const e of latest) {
     const pl = placeById.get(e.place_id);
@@ -234,38 +242,34 @@ export function makeSandbox(data, { onFly } = {}) {
     const city = Math.hypot(pl.x, pl.z) < 400;
     const ox = pl.x + (k ? Math.cos(k * 2.1) * (city ? 9 : 30) : 0), oz = pl.z + (k ? Math.sin(k * 2.1) * (city ? 9 : 30) : 0);
     const hc = color(e.houses?.[0]);
+    // the crowd: people who come from their homes for it (world/daily.js), at a feast by evening, else by day
+    const evening = !!L.fire, crowd = [];
     for (let i = 0; i < L.n; i++) {
-      let dx, dz;
-      if (L.form === "line") { dx = (i - L.n / 2) * 1.4; dz = 0; }
-      else if (L.form === "ring") { const a = (i / L.n) * Math.PI * 2; dx = Math.cos(a) * 4.5; dz = Math.sin(a) * 4.5; }
-      else if (L.form === "scatter") { dx = (hash(e.id * 31 + i) - 0.5) * 26; dz = (hash(e.id * 17 + i) - 0.5) * 26; }
+      let dx, dz, pose = POSE.talk;
+      if (L.form === "line") { dx = (i - L.n / 2) * 1.4; dz = 0; pose = e.kind === "pray" ? POSE.pray : POSE.hold; }
+      else if (L.form === "ring") { const a = (i / L.n) * Math.PI * 2; dx = Math.cos(a) * 4.5; dz = Math.sin(a) * 4.5; pose = i % 3 ? POSE.dance : POSE.talk; }
+      else if (L.form === "scatter") { dx = (hash(e.id * 31 + i) - 0.5) * 26; dz = (hash(e.id * 17 + i) - 0.5) * 26; pose = e.kind === "work_land" ? POSE.work : POSE.talk; }
       else { dx = (hash(e.id * 7 + i) - 0.5) * 7; dz = (hash(e.id * 13 + i) - 0.5) * 7; }
-      const x = ox + dx, z = oz + dz;
-      figures.push({ x, y: Math.max(heightAt(x, z), 0.3), z, color: i < 2 ? hc : (i % 3 ? "#5b4a3a" : hc) });
-      if (i < (L.torches || 0)) torches.push(new THREE.Vector3(x + 0.4, Math.max(heightAt(x, z), 0.3) + 2.3, z));
+      crowd.push({ dx, dz, pose, who: e.kind === "guard" ? "guard" : "one of the crowd", label: `${(L.verb || "gathered").toLowerCase()}, ${pl.name}`, color: i < 2 || i % 3 === 0 ? hc : null,
+                   from: evening ? 0.7 + hash(i) * 0.03 : 0.3 + hash(i) * 0.05, until: evening ? 0.93 : 0.72, roam: e.kind === "search" ? 12 : 0,
+                   prop: e.kind === "guard" ? PROP.spear : 0, lamp: i < (L.torches || 0) });
     }
-    if (L.fire) fires.push(new THREE.Vector3(ox, Math.max(heightAt(ox, oz), 0.3), oz));
-    labels.push({ kind: "event", x: ox, z: oz, y: Math.max(heightAt(ox, oz), 0) + 9, near: 30, far: 1800,
+    const c0 = daily.scene(e.id, ox, oz, crowd), ex = c0.x, ez = c0.z;
+    if (L.fire) fires.push(new THREE.Vector3(ex, Math.max(heightAt(ex, ez), 0.3), ez));
+    labels.push({ kind: "event", x: ex, z: ez, y: Math.max(heightAt(ex, ez), 0) + 9, near: 30, far: 1800,
                   html: `⚑ ${esc(L.verb || e.text.split(/[,.]/)[0].slice(0, 42))}<small>${esc(pl.name)}</small>`, pick: () => showEvent(e, pl) });
-  }
-  if (figures.length) {
-    const fm = new THREE.MeshLambertMaterial({ color: "#ffffff" });
-    const inst = new THREE.InstancedMesh(figGeo, fm, figures.length);
-    const m = new THREE.Matrix4();
-    figures.forEach((f, i) => { m.makeTranslation(f.x, f.y, f.z); inst.setMatrixAt(i, m); inst.setColorAt(i, c.set(f.color)); });
-    inst.castShadow = true;
-    group.add(inst);
-  }
-  // torches and fires: small hot points (and the fires a cone of flame)
-  if (torches.length) {
-    const tg = new THREE.BufferGeometry().setFromPoints(torches);
-    group.add(new THREE.Points(tg, new THREE.PointsMaterial({ size: 7, sizeAttenuation: false, map: lanternMat.map, color: "#ffb347",
-                                                              transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })));
   }
   const flames = [];
   for (const f of fires) {
-    const flame = new THREE.Mesh(new THREE.ConeGeometry(0.9, 2.6, 7), new THREE.MeshBasicMaterial({ color: "#ffa040" }));
-    flame.position.set(f.x, f.y + 1.3, f.z);
+    // a fire: tongues of light, small and hot low down, wide and red above
+    const flame = new THREE.Group();
+    [[0, 0.3, 1.5, "#ffd890"], [0.25, 0.5, 1.7, "#ff9a3c"], [-0.25, 0.6, 1.6, "#ff8a30"], [0, 1.1, 1.5, "#ff6a20"], [0, 0.8, 7, "#7a3008"]].forEach(([x, y, w, tint]) => {
+      const q = new THREE.Sprite(new THREE.SpriteMaterial({ map: lanternMat.map, color: tint, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }));
+      q.position.set(x, y, 0);
+      q.scale.set(w, w < 5 ? w * 1.5 : w, 1);
+      flame.add(q);
+    });
+    flame.position.set(f.x, f.y, f.z);
     group.add(flame);
     flames.push(flame);
   }
@@ -328,12 +332,17 @@ export function makeSandbox(data, { onFly } = {}) {
       <p class="sub">Home: ${esc(w.home.name)} · Routine this season: ${esc(w.routine.name)}</p>
       ${w.moved ? `<p class="sub">Last season: ${esc(w.prev.name)} → came to ${esc(w.now.name)}</p>` : ""}`;
   }
+  let folk = null, shown = null;             // everyone as they are drawn (scene/people.js), and whose panel is open
+  const agentOf = new Map(daily.people.filter(a => a.person).map(a => [a.person.id, a]));
   function showPerson(p, fly = false) {
     show(personHtml(W, p, { codexLink: true, maxDreams: 24 }));
+    shown = agentOf.get(p.id) || null;
     const head = panel.querySelector(".person-head");
-    (head || panel.firstElementChild).insertAdjacentHTML("afterend", whereHtml(p));
+    (head || panel.firstElementChild).insertAdjacentHTML("afterend", (shown ? `<p class="now"><b></b> <button class="follow">Follow</button></p>` : "") + whereHtml(p));
+    panel.querySelector(".follow")?.addEventListener("click", () => onFollow?.(agentOf.get(p.id)));
     const l = litById.get(p.id);
-    if (fly && l) onFly?.({ x: l.v.x, z: l.v.z, dist: Math.hypot(l.v.x, l.v.z) < 400 ? 70 : 220, el: 0.5 });
+    if (fly && shown && folk && !folk.whereIs(shown).hidden) onFollow?.(shown);
+    else if (fly && l) onFly?.({ x: l.v.x, z: l.v.z, dist: Math.hypot(l.v.x, l.v.z) < 400 ? 70 : 220, el: 0.5 });
     panel.querySelectorAll("[data-person]").forEach(a => a.addEventListener("click", ev => {
       const q = W.person(a.dataset.person);
       if (q && !q.absent && litById.has(q.id)) { ev.preventDefault(); showPerson(q, true); }   // stay on the island if they're here
@@ -428,11 +437,56 @@ export function makeSandbox(data, { onFly } = {}) {
     hemi.intensity *= S.ambient;
   }
 
+  // names over the nearest of the engine's people, once you are close enough to see them
+  const names = Array.from({ length: 7 }, () => { const el = document.createElement("div"); el.className = "sb-name"; el.style.opacity = 0; layer.append(el); return el; });
+  function nameTheNear(camera) {
+    const near = [];
+    for (const a of agentOf.values()) {
+      if (!a.now || a.now.hidden) continue;
+      const d = Math.hypot(a.now.x - camera.position.x, a.now.y - camera.position.y, a.now.z - camera.position.z);
+      if (d > 170) continue;
+      v.set(a.now.x, a.now.y + a.tall * 1.95, a.now.z).project(camera);
+      if (v.z < 1 && Math.abs(v.x) < 1 && Math.abs(v.y) < 1) near.push({ a, d, x: ((v.x + 1) / 2) * innerWidth, y: ((1 - v.y) / 2) * innerHeight });
+    }
+    near.sort((p, q) => p.d - q.d);
+    const placed = [];
+    for (const n of near) if (placed.length < names.length && n.y > 90 && n.y < innerHeight - 130 && !placed.some(q => Math.abs(q.x - n.x) < 80 && Math.abs(q.y - n.y) < 17)
+      && daily.ways.sees(camera.position, { x: n.a.now.x, y: n.a.now.y + 1.6, z: n.a.now.z })) placed.push(n);
+    names.forEach((el, i) => {
+      const n = placed[i];
+      if (!n) { el.style.opacity = 0; return; }
+      if (el.textContent !== n.a.person.name) { el.textContent = n.a.person.name; el.style.borderColor = n.a.color; }
+      el.style.opacity = (1 - THREE.MathUtils.smoothstep(n.d, 110, 170)).toFixed(2);
+      el.style.transform = `translate(${n.x}px, ${n.y}px) translate(-50%, -100%)`;
+    });
+  }
+  // the lanterns go where their people go
+  let nowText = "";
+  function walkLanterns() {
+    const P = lg.attributes.position.array;
+    lit.forEach((l, i) => {
+      const a = agentOf.get(l.p.id);
+      if (a?.day) l.v.set(a.now.x, a.now.y + 2.5, a.now.z);
+      P[i * 3] = l.v.x; P[i * 3 + 1] = l.v.y; P[i * 3 + 2] = l.v.z;
+    });
+    lg.attributes.position.needsUpdate = true;
+    lg.boundingSphere = null;
+    const b = !panel.hidden && shown?.now && panel.querySelector(".now b"), text = b ? `Right now: ${shown.now.label}` : "";
+    if (b && (text !== nowText || !b.textContent)) { b.textContent = text; nowText = text; }
+  }
+
   function update(camera, state, time) {
+    walkLanterns();
+    nameTheNear(camera);
     // lanterns are brightest at night, but always visible (they are how you find people)
-    lanternMat.size = (11 + 5 * state.night) * Math.min(devicePixelRatio || 1, 2);
-    lanternMat.opacity = 0.75 + 0.25 * state.night;
-    for (const f of flames) f.scale.y = 0.85 + 0.25 * Math.sin(time * 9 + f.position.x);
+    // (close to, by day, the people themselves are there to be seen: the lanterns are for further off)
+    const high = THREE.MathUtils.smoothstep(camera.position.y - Math.max(0, heightAt(camera.position.x, camera.position.z)), 60, 260);
+    for (const q of marks) { q.m.opacity = q.full * high; q.m.visible = high > 0.02; }
+    sparks.visible = high > 0.02;
+    lanternMat.size = (6 + 5 * high + 4 * state.night) * Math.min(devicePixelRatio || 1, 2);
+    lanternMat.opacity = Math.max(0.2 + 0.6 * high, 0.85 * state.night);
+    for (const f of flames) f.visible = state.t > 0.72 || state.t < 0.02;
+    for (const f of flames) f.children.forEach((q, i) => { q.position.y = [0.3, 0.5, 0.6, 1.1, 0.8][i] * (1 + 0.22 * Math.sin(time * (9 + i * 2.3) + i * 2)); q.material.opacity = 0.8 + 0.2 * Math.sin(time * (11 + i * 3.1) + i); });
     sky.position.copy(camera.position);              // the dream stars stay at infinity
     starMat.opacity = 0.08 + 0.92 * THREE.MathUtils.smoothstep(state.night, 0.15, 0.7);
     starMat.size = (7 + 4 * state.night) * Math.min(devicePixelRatio || 1, 2);
@@ -469,5 +523,5 @@ export function makeSandbox(data, { onFly } = {}) {
   const moved = paths.length;
   const title = `Sandbox · ${world.season[0].toUpperCase() + world.season.slice(1)}, year ${world.year} · ${present.length} people · ${moved} on the move` +
                 (nowDreams.length ? ` · ${nowDreams.length} dreams in the sky` : "");
-  return { group, update, tap, light, title, season: world.season };
+  return { group, update, tap, light, title, showPerson, setPeople: q => { folk = q; }, season: world.season };
 }

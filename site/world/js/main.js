@@ -11,7 +11,7 @@
 // change it.
 
 import * as THREE from "../vendor/three.module.min.js";
-import { QUALITY, params, chooseQuality, safeSet, DAY_SECONDS, START_TIME } from "./config.js";
+import { QUALITY, params, chooseQuality, safeSet, START_TIME } from "./config.js";
 import { generateLayout, addVillages } from "./world/layout.js";
 import { addWorld } from "./world/worldlayout.js";
 import { generateFeatures } from "./world/features.js";
@@ -25,7 +25,10 @@ import { heightAt, CITY } from "./world/terrain.js";
 import { Terrain } from "./scene/terrain.js";
 import { makeDistantIslands } from "./scene/horizon.js";
 import { makeCity, makeTrees } from "./scene/city.js";
-import { makeShips, makeSmoke, Lanterns, makeClouds } from "./scene/life.js";
+import { makeShips, makeSmoke, makeClouds } from "./scene/life.js";
+import { buildDaily, DAY, rate } from "./world/daily.js";
+import { makePeople } from "./scene/people.js";
+import { breeze } from "./scene/foliage.js";
 import { Painter } from "./render/painterly.js";
 import { FlyRig } from "./camera.js";
 import { loadManifest, loadBackdrops, loadTextures, loadObject } from "./scene/aiassets.js";
@@ -94,7 +97,6 @@ if (params.get("aiobjects") === "1") {
   if (fountain) { const p = at(37, 6), f = fountain(2.6); f.position.set(p.x, p.y - 0.2, p.z); scene.add(f); }
 }
 const smoke = makeSmoke(layout, Q.smoke);
-const lanterns = new Lanterns(layout.streets, 25, Q.lights);
 const clouds = makeClouds(qualityName === "low" ? 10 : 18, qualityName === "low" ? 16 : 34);
 // the ground, in tiles; the first batch is built right away so the first frame is complete
 const terrain = new Terrain({ finest: Q.tileRes, levels: 5, treeSpacing: Q.treeSpacing, treeLevels: Q.treeLevels });
@@ -108,26 +110,63 @@ terrain.update(camera.position, { sync: true });
 const shoreReady = terrain.shoreMap().then(m => sea.setIslandShore(islandShoreTexture(m)));
 if (params.get("shot") === "1") await shoreReady;
 const distant = makeDistantIslands();
+// everyone's day: the engine's people and the townsfolk (world/daily.js), drawn further down (scene/people.js)
+const daily = buildDaily(layout, features, sandboxData && !sandboxData.error ? sandboxData.W : null, { townsfolk: Q.townsfolk, seed });
+let following = null;                 // whoever the camera is keeping up with
+function follow(agent, close = true) {
+  following = agent;
+  const p = people.whereIs(agent);
+  if (close) rig.flyTo({ x: p.x, z: p.z, dist: Math.min(rig.goal.dist, 23), el: Math.max(rig.goal.el, 0.62) }, 1.6);
+  let look = 0;
+  rig.follow = () => {
+    const q = people.whereIs(agent);
+    if (q.hidden) return null;
+    // if a building comes between, swing round (the shorter way) to the nearest side they can be seen from
+    if (clock > look) {
+      look = clock + 0.7;
+      const g = rig.goal, head = { x: q.x, y: q.y + 1.5, z: q.z };
+      const from = az => ({ x: q.x + g.dist * Math.cos(g.el) * Math.cos(az), y: q.y + g.dist * Math.sin(g.el) + 1.5, z: q.z + g.dist * Math.cos(g.el) * Math.sin(az) });
+      const clear = az => { const c = from(az); return c.y > heightAt(c.x, c.z) + 2 && daily.ways.sees(c, head); };
+      rig.turnTo = null;
+      for (let k = 0; k <= 12 && g.dist < 90; k++) {
+        const a = [g.az + k * 0.26, g.az - k * 0.26].find(clear);
+        if (a != null) { if (k) rig.turnTo = a; break; }
+        if (k === 12) g.el = Math.min(1.2, g.el + 0.2);         // hemmed in: look from higher up
+      }
+    }
+    return q;
+  };
+}
 // the sandbox: load the engine's world, and let its season colour the leaves and grass
 let sandbox = null;
 if (sandboxMode) {
   try {
     if (sandboxData.error) throw sandboxData.error;
-    sandbox = makeSandbox(sandboxData, { onFly: v => rig.flyTo(v) });
+    sandbox = makeSandbox(sandboxData, { onFly: v => rig.flyTo(v), onFollow: follow, daily });
     scene.add(sandbox.group);
     seasonize(terrain.material, sandbox.season);
     for (const m of new Set(Object.values(terrain.treeKinds).map(k => k.mat))) seasonize(m, sandbox.season);   // (the trees share one)
     document.querySelector(".title").innerHTML = `<a href="/">Arcadia</a> · Corva · <a href="/#chronicle">${sandbox.title}</a>`;
-    const tap = rig.tap.bind(rig);
-    rig.tap = (x, y) => { if (!sandbox.tap(x, y, camera)) tap(x, y); };   // a lantern first, else fly
   } catch (e) {
     document.querySelector(".title").textContent = `Sandbox couldn't load: ${e.message}`;
   }
 }
+const shot = params.get("shot") === "1";
+const people = makePeople(daily, { lights: Q.lights, still: shot });
+sandbox?.setPeople(people);
+// a tap: someone's lantern, someone in the street (the camera goes along with them), else fly to the place
+const flyTap = rig.tap.bind(rig), note = document.getElementById("note");
+rig.tap = (x, y) => {
+  const who = people.pick(x, y, camera);
+  if (who?.person && sandbox) { sandbox.showPerson(who.person); follow(who); return; }
+  if (who) { follow(who); return; }
+  following = null;
+  if (!sandbox?.tap(x, y, camera)) flyTap(x, y);
+};
 for (const m of Object.values(city.materials)) m.needsUpdate = true;
 terrain.material.needsUpdate = true;
 scene.add(sky.mesh, sea.mesh, land, distant, rivers.group, paths, city.group, makeTrees(layout, terrain.treeKinds), ships.group,
-          smoke.points, lanterns.points, clouds.group, ...lanterns.lights);
+          smoke.points, people.group, clouds.group, ...people.lights);
 
 const sunLight = new THREE.DirectionalLight(0xffffff, 2);
 const hemi = new THREE.HemisphereLight(0xffffff, 0x444444, 1);
@@ -193,15 +232,15 @@ addEventListener("resize", resize);
 resize();
 
 const hazeNear = new THREE.Color(), hazeFar = new THREE.Color(), skyEdge = new THREE.Color(), VIOLET = new THREE.Color("#7f8cbf");
-let dayT = fixedTime ?? START_TIME, live = fixedTime === null, clock = 0, lastNow = performance.now(), frames = 0;
-const shot = params.get("shot") === "1";
+// (time always runs, except in screenshots: a held clock would freeze everyone mid-step)
+let dayT = fixedTime ?? START_TIME, live = !(shot && fixedTime !== null), clock = 0, lastNow = performance.now(), frames = 0;
 if (shot) clock = 40;   // as if the scene had been running a while
 function frame(now) {
   // (never negative: the first frame's timestamp can be from before loading finished)
   const dt = Math.max(0, Math.min(0.1, (now - lastNow) / 1000));
   lastNow = now;
   clock += dt;
-  if (live) dayT = (dayT + dt / DAY_SECONDS) % 1;
+  if (live) dayT = (dayT + (dt * rate(dayT)) / DAY.seconds) % 1;
   const state = dayState(dayT);
   applyDay(state, clock);
   rig.update(dt, clock);
@@ -217,7 +256,9 @@ function frame(now) {
   city.update(state);
   ships.update(clock);
   smoke.update(clock, state);
-  lanterns.update(dt, clock, state);
+  breeze.value = clock;
+  people.update(dayT, clock, state, camera, rig.target);
+  sayWho();
   clouds.update(dt, state, camera);
   rivers.update(state, clock, scene.fog.density);
   labels.update(camera, rig.view.dist);
@@ -233,6 +274,7 @@ function frame(now) {
   painter.render(scene, camera, { exposure: 1.2 + 0.9 * state.night, night: state.night, hazeNear, hazeFar, skyEdge: skyEdge.copy(state.horizon).multiplyScalar(0.75),
                                   hazeScale: (0.00028 + 0.00012 * (1 - Math.abs(state.sun.y))) * airAbove() });
   document.getElementById("clock").textContent = timeLabel(dayT);
+  showHour();
   frames++;
   // ?shot=1: draw a few frames (so smoke and lanterns settle), then stop, for screenshots
   if (shot && frames >= 6) { window.__corvaDone = true; return; }
@@ -240,17 +282,31 @@ function frame(now) {
 }
 requestAnimationFrame(frame);
 
+// who the camera is following and what they are doing: a line above the bar
+let said = "";
+function sayWho() {
+  if (following && !rig.follow) following = null;      // (dragging the view lets go of them)
+  const p = following;
+  const text = p ? `${p.person ? p.person.name : p.kind[0].toUpperCase() + p.kind.slice(1)}: ${p.now.label}` : "";
+  if (text !== said && note) { said = text; note.textContent = text; note.hidden = !text; }
+}
+
 // --- the little control bar ---------------------------------------------------------------------
+// which part of the day it is, lit up on the bar
+const hours = { dawn: [0.25, 0.36], noon: [0.36, 0.67], golden: [0.67, 0.8], night: [0.8, 1.25] };
+function showHour() {
+  for (const b of document.querySelectorAll("[data-time]")) {
+    const [a, z] = hours[b.dataset.time], on = (dayT >= a && dayT < z) || (dayT + 1 >= a && dayT + 1 < z);
+    if (b.getAttribute("aria-pressed") !== String(on)) b.setAttribute("aria-pressed", on);
+  }
+}
 function timeLabel(t) {
   const m = Math.round(t * 24 * 60), hh = Math.floor(m / 60) % 24, mm = m % 60;
   return `${String(hh).padStart(2, "0")}:${String(mm).padStart(2, "0")}`;
 }
 for (const btn of document.querySelectorAll("[data-time]")) {
   btn.addEventListener("click", () => {
-    const k = btn.dataset.time;
-    if (k === "live") live = true;
-    else { live = false; dayT = TIMES[k]; }
-    document.querySelectorAll("[data-time]").forEach(b => b.setAttribute("aria-pressed", b === btn));
+    dayT = TIMES[btn.dataset.time];       // jump to that hour; the day goes on from there
   });
 }
 const qsel = document.getElementById("quality");
@@ -283,7 +339,7 @@ const labels = makeLabels([
     y: heightAt(features.mountain.x, features.mountain.z) },
 ], p => (p.kind === "city" ? rig.home() : rig.flyTo({ x: p.x, z: p.z, dist: p.kind === "mountain" ? 2600 : 520, el: 0.3 })));
 // "Corva": fly home to the city
-document.getElementById("home")?.addEventListener("click", () => rig.home());
+document.getElementById("home")?.addEventListener("click", () => { rig.follow = null; rig.home(); });
 // a one-time hint on how to fly, gone after the first touch (or 9 s)
 const hint = document.getElementById("hint");
 if (hint && !shot) {
@@ -291,4 +347,4 @@ if (hint && !shot) {
   canvas.addEventListener("pointerdown", hide, { once: true });
   setTimeout(hide, 9000);
 } else hint?.remove();
-window.__corva = { painter, sandbox, camera, layout, features, renderer, rig, terrain, fps: () => fpsValue, setTime: t => { live = false; dayT = t; } };   // for tests
+window.__corva = { painter, people, daily, follow, sandbox, camera, layout, features, renderer, rig, terrain, fps: () => fpsValue, setTime: t => { dayT = t; } };   // for tests

@@ -39,10 +39,24 @@ function leaves() {
   return leafTex;
 }
 
+// the breeze: the running time, shared by every tree (set each frame by main.js)
+export const breeze = { value: 0 };
+
 export function foliageMaterial() {
   const mat = new THREE.MeshLambertMaterial({ map: leaves(), vertexColors: true, alphaTest: 0.42, side: THREE.DoubleSide });
   mat.name = "foliage";
   mat.onBeforeCompile = shader => {
+    // the crown leans and trembles in the breeze: more the higher up, each tree in its own time
+    shader.uniforms.breeze = breeze;
+    shader.vertexShader = "uniform float breeze;\n" + shader.vertexShader.replace("#include <begin_vertex>", `#include <begin_vertex>
+      #ifdef USE_INSTANCING
+      {
+        float when = breeze + instanceMatrix[3].x * 0.09 + instanceMatrix[3].z * 0.06;
+        float high = max(0.0, position.y - 0.4);
+        transformed.x += (sin(when * 1.1) * 0.022 + sin(when * 2.7 + position.y) * 0.010) * high;
+        transformed.z += (sin(when * 0.9 + 1.7) * 0.016 + sin(when * 3.3 + position.x * 2.0) * 0.010) * high;
+      }
+      #endif`);
     shader.fragmentShader = shader.fragmentShader
       // blurred copies lose their thin leaves; thicken them again so far trees don't go bald
       .replace("#include <alphatest_fragment>", `

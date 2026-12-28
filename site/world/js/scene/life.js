@@ -1,15 +1,12 @@
-// What moves: ships and boats rocking at anchor, smoke from chimneys, lanterns carried along the streets at
-// dusk and night, and clouds drifting over the bay.
-//
-// Stage 3 hook: lanterns follow `layout.streets`; when people come from the world tables, each
-// lantern becomes a person walking a route (the same Lanterns class, fed their paths).
+// What moves by itself: ships rocking at anchor, smoke from chimneys, and clouds drifting over the bay.
+// (People, animals and boats under way are in people.js.)
 
 import * as THREE from "../../vendor/three.module.min.js";
 import { rng } from "../world/layout.js";
 import { boatKinds } from "./boats.js";
 
 // A soft round glow drawn on a canvas, used for lanterns, smoke and clouds.
-function glowTexture(size = 64, stops = [[0, "rgba(255,255,255,1)"], [1, "rgba(255,255,255,0)"]]) {
+export function glowTexture(size = 64, stops = [[0, "rgba(255,255,255,1)"], [1, "rgba(255,255,255,0)"]]) {
   const c = document.createElement("canvas");
   c.width = c.height = size;
   const g = c.getContext("2d");
@@ -103,60 +100,6 @@ export function makeSmoke(L, perChimney) {
       uniforms.tint.value.copy(state.skyAmbient).multiplyScalar(1.1).lerp(state.sunColor, 0.25 * state.sunUp);
     },
   };
-}
-
-// --- lanterns -----------------------------------------------------------------------------------
-export class Lanterns {
-  constructor(streets, count, realLights) {
-    const r = rng(77);
-    this.paths = streets.filter(s => s.length > 2).map(pts => {
-      const len = [0];
-      for (let i = 1; i < pts.length; i++) len.push(len[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z));
-      return { pts, len, total: len[len.length - 1] };
-    });
-    this.walkers = Array.from({ length: count }, (_, i) => ({
-      path: this.paths[i % this.paths.length], u: r(), speed: (0.7 + r() * 0.7) * (r() < 0.5 ? -1 : 1), flick: r() * 10,
-    }));
-    const pos = new Float32Array(count * 3), bright = new Float32Array(count);
-    this.geo = new THREE.BufferGeometry();
-    this.geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-    this.geo.setAttribute("bright", new THREE.BufferAttribute(bright, 1));
-    this.uniforms = { map: { value: glowTexture(64, [[0, "rgba(255,240,200,1)"], [0.25, "rgba(255,170,80,0.7)"], [1, "rgba(255,120,40,0)"]]) },
-                      night: { value: 0 } };
-    this.points = new THREE.Points(this.geo, new THREE.ShaderMaterial({
-      uniforms: this.uniforms, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-      vertexShader: /* glsl */`
-        attribute float bright; varying float vB;
-        void main() { vB = bright; vec4 mv = modelViewMatrix * vec4(position, 1.0);
-          gl_PointSize = 2200.0 / -mv.z; gl_Position = projectionMatrix * mv; }`,
-      fragmentShader: /* glsl */`
-        uniform sampler2D map; uniform float night; varying float vB;
-        void main() { vec4 t = texture2D(map, gl_PointCoord); gl_FragColor = vec4(t.rgb * 1.6, t.a * night * vB); }`,
-    }));
-    this.points.frustumCulled = false;
-    this.lights = Array.from({ length: realLights }, () => new THREE.PointLight("#ffb062", 0, 28, 1.6));
-  }
-  at(path, u) {  // the point a fraction u along a path
-    const d = u * path.total;
-    let i = 1;
-    while (i < path.len.length - 1 && path.len[i] < d) i++;
-    const a = path.pts[i - 1], b = path.pts[i], f = (d - path.len[i - 1]) / Math.max(1e-6, path.len[i] - path.len[i - 1]);
-    return [a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f, a.z + (b.z - a.z) * f];
-  }
-  update(dt, time, state) {
-    const pos = this.geo.attributes.position.array, bright = this.geo.attributes.bright.array;
-    this.walkers.forEach((w, i) => {
-      w.u += (w.speed * dt) / w.path.total;
-      if (w.u > 1 || w.u < 0) { w.speed *= -1; w.u = Math.min(1, Math.max(0, w.u)); }   // turn round at the end
-      const [x, y, z] = this.at(w.path, w.u);
-      pos[i * 3] = x; pos[i * 3 + 1] = y; pos[i * 3 + 2] = z;
-      bright[i] = 0.75 + 0.25 * Math.sin(time * 7 + w.flick) * Math.sin(time * 3.1 + w.flick * 2);
-      const L = this.lights[i];
-      if (L) { L.position.set(x, y + 0.5, z); L.intensity = state.night * 60 * bright[i]; }
-    });
-    this.geo.attributes.position.needsUpdate = this.geo.attributes.bright.needsUpdate = true;
-    this.uniforms.night.value = state.night;
-  }
 }
 
 // --- clouds -------------------------------------------------------------------------------------

@@ -25,6 +25,10 @@ js/scene/architecture.js houses (8 kinds x 3 sizes, lit windows, plaster) and Do
 js/scene/paths.js       roads, lanes, quays, squares, a footpath to every door; bridges over rivers
 js/scene/boats.js       merchant ships, galleys and fishing boats, lofted from their lines
 js/scene/rivers.js      the rivers' flowing water
+js/world/ways.js         every street, stair and road as one network; the way from anywhere to anywhere (no three.js)
+js/world/daily.js        everyone's day: who, where to, when, doing what; stalls, herds, event crowds     (no three.js)
+js/scene/people.js       draws them all where they are now; lamps, sheep, donkeys, gulls, stalls, boats under way
+js/scene/figures.js      the bodies, and the shader that moves their limbs
 js/scene/labels.js      place names; tap one to fly there
 tools/make_features.mjs makes assets/island/features-<seed>.json (and a map to check by eye)
 js/scene/horizon.js     other islands far out at sea (shapes on the horizon)
@@ -40,7 +44,7 @@ olive groves round the villages. Change the terrain or the rules and run
 `node site/world/tools/make_features.mjs 1717 map.ppm` to remake the saved features. Near the city (within ~0.7-1.5 km) the hand-tuned bay of
 stage 1 is blended in, so the city keeps its shape.
 
-URL switches: `?q=low|medium|high`, `?t=0.715` (fixed time: 0.305 dawn, 0.715 golden hour,
+URL switches: `?q=low|medium|high`, `?t=0.715` (start at this time of day; held only with ?shot=1: 0.305 dawn, 0.715 golden hour,
 0.95 night), `?still=1` (no drift), `?shot=1` (render 6 frames and stop, for screenshots),
 `?seed=1717`, `?view=x,z,dist,az,el` (start looking at a place), `?fps` (frame counter),
 `?ai=0` (hand-built only), `?backdrop=sdxl` (stage 1's painted backdrops, for comparison).
@@ -70,3 +74,11 @@ the city can be read; colour detail is made per pixel in `scene/surfaces.js`, no
 north-west so golden hour falls across the city's fronts. If the frame rate stays under 27, `keepUp()` in main.js lowers
 the resolution step by step, then turns shadows off. After changing the look, also run the page live
 (without `?shot=1`), because screenshots stop after six frames.
+
+**Daily life (Dec 28 2026).** The island is lived in. Everyone's position is a function of the time of day
+(`whereAt(person, t)`), not a simulation stepped forward, so the time buttons can jump about and it costs about a tenth
+of a millisecond a frame. In `?world=sandbox` the engine's own people walk about, at the places the location model
+gives them (`site/js/locations.js`); unnamed townsfolk fill the streets (`townsfolk` in config.js). **The hours,
+errands and poses are imagined and are never written back: the engine alone says what happened.** A day lasts 24
+minutes (`DAY` in daily.js), the night going by three times as fast. Tap anyone to follow them; drag to let go.
+The babies stay in, and so do Livia and Soren: the location model has no place for the absent.
