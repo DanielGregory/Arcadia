@@ -32,6 +32,9 @@ function facing(z) {
 // A point `s` metres inland from the shore at z.
 function at(s, z) { const x = coastX(z) - s; return { x, z, y: heightAt(x, z) }; }
 
+// How steeply the hill climbs inland here, over a street's width and a bit (metres up per metre in).
+function steepness(s, z) { return Math.abs(at(s + 5, z).y - at(s - 5, z).y) / 10; }
+
 // Occupancy grid (2 m cells) so things don't overlap.
 export class Grid {
   constructor() { this.cells = new Set(); }
@@ -95,6 +98,7 @@ export function generateLayout(seed = 1717, quality = "medium") {
   L.retaining = [];
   for (let s = 10; s <= 165; s += 7) {
     const street = [];
+    let built = -1e9;                                      // where along the row the last house went up
     for (let z = -cityHalf(s); z <= cityHalf(s, 1); ) {   // the city narrows towards the top
       const sr = s + 2.5 * Math.sin(z / 19 + s * 0.37) + (fbm(z * 0.05, s * 0.05, 2) - 0.5) * 4;
       const cluster = fbm(z * 0.035 + 3, sr * 0.035 - 1, 2);
@@ -108,13 +112,14 @@ export function generateLayout(seed = 1717, quality = "medium") {
       if (cluster > 0.27 && grid.free(p.x, p.z, d * 0.55, w + 1) && slopeAt(p.x, p.z) < 1.8 && inland(p.x, p.z) > 6) {
         L.houses.push({ x: p.x, z: p.z, y: p.y, w, d, h, rot: facing(z) + (r() - 0.5) * 0.15 });
         grid.take(p.x, p.z, d * 0.55, w + 1);
+        built = z;
         if (r() < 0.12) L.chimneys.push({ x: p.x, y: p.y + h + 0.6, z: p.z });
-        const f = at(sr - d / 2 - 1.4, z);
+        const f = at(sr - d / 2 - 0.5, z);
         if (p.y - f.y > 0.6) L.retaining.push({ x: f.x, z: f.z, y: f.y, top: p.y + 0.35, len: w + 1.4, rot: facing(z) });
       }
-      // the street along the foot of the row; it breaks off where the slope turns to cliff
+      // the street along the foot of the row; it breaks off where the houses do, or the slope turns to cliff
       const q = at(sr - d / 2 - 3, z);
-      if (slopeAt(q.x, q.z) < 0.9 && inland(q.x, q.z) > 4) street.push({ x: q.x, y: q.y + 1.1, z: q.z });
+      if (z - built < 14 && steepness(sr - d / 2 - 3, z) < 0.7 && slopeAt(q.x, q.z) < 0.9 && inland(q.x, q.z) > 4) street.push({ x: q.x, y: q.y + 1.1, z: q.z });
       else if (street.length) { if (street.length > 3) L.streets.push(street.splice(0)); else street.length = 0; }
       z += w + 1.2 + r() * 1.4;
     }
@@ -136,14 +141,17 @@ export function generateLayout(seed = 1717, quality = "medium") {
     const x = coastX(z) + 0.6;
     L.walls.push({ x, z, y: 0, len: 4.2, rot: facing(z), h: 1.6 });
   }
-  const moleStart = { x: coastX(58), z: 58 };
-  for (let t = 0; t <= 1; t += 0.06) {
-    const x = moleStart.x + t * 46, z = moleStart.z - t * 18 - 8 * Math.sin(t * Math.PI);
-    L.walls.push({ x, z, y: 0, len: 4.4, rot: Math.atan2(46, -18) + Math.PI / 2, h: 2.4 });
+  // the mole: out from the shore, curving north to shelter the quay; each block runs from one point to the next
+  const mole = [];
+  for (let t = 0; t <= 1.001; t += 0.05) mole.push({ x: coastX(58) - 3 + t * 52, z: 58 - t * 22 - 9 * Math.sin(t * Math.PI) });
+  for (let i = 0; i + 1 < mole.length; i++) {
+    const a = mole[i], b = mole[i + 1];
+    L.walls.push({ x: (a.x + b.x) / 2, z: (a.z + b.z) / 2, y: 0, len: Math.hypot(b.x - a.x, b.z - a.z) + 0.25,
+                   rot: Math.atan2(b.x - a.x, b.z - a.z), h: 1.9, wide: 5.5 });
   }
 
   // --- trees ----------------------------------------------------------------------------------
-  const counts = { low: 420, medium: 800, high: 1200 };
+  const counts = { low: 700, medium: 1300, high: 1700 };
   const want = counts[quality] || counts.medium;
   for (let tries = 0; L.trees.length < want && tries < want * 12; tries++) {
     const z = (r() - 0.5) * 520, s = 4 + Math.pow(r(), 1.3) * 230;
@@ -152,10 +160,13 @@ export function generateLayout(seed = 1717, quality = "medium") {
     if (p.z > 150) continue;                // keep the viewer's own shore (south arm) open
     const dens = fbm(p.x * 0.02 + 7, p.z * 0.02 - 3, 3);
     const inCity = Math.abs(z) < cityHalf(s, z) && s < 165;
-    if (r() > dens * (inCity ? 0.55 : 1.5)) continue;
+    if (r() > dens * (inCity ? 1.3 : 1.5)) continue;
     if (!grid.free(p.x, p.z, 2, 2)) continue;
-    const kind = inCity ? (r() < 0.6 ? "cypress" : "olive") : (r() < 0.25 ? "cypress" : "olive");
-    L.trees.push({ x: p.x, z: p.z, y: p.y, kind, s: 0.75 + r() * 0.6 });
+    // in the city: cypresses, garden olives, a few big shade trees, and bushes, some in flower
+    const k = r();
+    const kind = inCity ? (k < 0.28 ? "cypress" : k < 0.46 ? "olive" : k < 0.56 ? "oak" : "scrub") : (k < 0.14 ? "cypress" : k < 0.3 ? "pine" : k < 0.5 ? "oak" : "olive");
+    const bloom = kind === "scrub" && r() < 0.22 ? (r() < 0.6 ? "#b0406e" : "#d8a0a8") : null;
+    L.trees.push({ x: p.x, z: p.z, y: p.y, kind, s: (kind === "scrub" ? 1.1 : kind === "oak" ? 0.6 : 0.75) + r() * 0.5, bloom });
     grid.take(p.x, p.z, 2, 2);
   }
 
@@ -180,10 +191,14 @@ export function generateLayout(seed = 1717, quality = "medium") {
     const north = i < 10, z = north ? -130 - r() * 300 : 150 + r() * 160;
     const x = Math.min(coastX(z), 420) + 10 + r() * 55;
     if (heightAt(x, z) > -2) continue;
-    L.rocks.push({ x, z, w: 4 + r() * 8, h: 7 + r() * 20, rot: r() * 6.28 });
+    L.rocks.push({ x, z, w: 5 + r() * 9, h: 4 + r() * r() * 26, rot: r() * 6.28 });
   }
   // Corva's streets are paved (the stairways have their own steps)
   L.paths = L.streets.slice(stairCount).map(st => ({ pts: st.map(p => ({ x: p.x, z: p.z })), width: 3.2, surface: "paving" }));
+  // the quayside: a broad paved strip behind the quay wall, from the mole to the foot of the cliffs
+  const quayside = [];
+  for (let z = -62; z <= 58; z += 4) quayside.push({ x: coastX(z) - 4.2, z });
+  L.paths.push({ pts: quayside, width: 8.5, surface: "paving" });
   L.squares = [];
   L.grid = grid;
   return L;

@@ -10,8 +10,8 @@
 //   tap / click a place                    fly there
 //   arrow keys or WASD, Q / E, + / -       pan, turn, zoom from the keyboard
 //
-// home() flies back to Corva, to the framing of stage 1: from the hill of the south shore,
-// looking up the coast at the city with the bay opening to the sunset. While you leave it alone the
+// home() flies back to Corva: from over the south of the bay, looking up the coast at the city
+// stacked on its hill, with the harbour below it and the evening sun across its fronts. While you leave it alone the
 // view breathes with the same slow drift as before.
 //
 // The camera never goes underground: if a move would put it below the hills, it is lifted.
@@ -27,8 +27,8 @@ const ground = (x, z) => Math.max(0, heightAt(x, z));          // the sea counts
 const minTilt = dist => clamp((dist - 1500) / 20000, 0, 0.7);
 
 const HOME = {
-  wide: { x: 25, z: -70, az: 1.47, el: 0.085, dist: 320 },
-  tall: { x: -35, z: -40, az: 0.62, el: 0.13, dist: 270 },
+  wide: { x: 22, z: -58, az: 1.4, el: 0.135, dist: 330 },
+  tall: { x: -30, z: -40, az: 0.95, el: 0.16, dist: 330 },
 };
 
 export class FlyRig {

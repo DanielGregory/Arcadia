@@ -16,10 +16,11 @@
 import * as THREE from "../../vendor/three.module.min.js";
 import { heightAt } from "../world/terrain.js";
 import { riverAt } from "../world/featuremap.js";
+import { stoneMaterial } from "./surfaces.js";
 
 const SURFACE = {
   road: new THREE.Color("#b39a74"), earth: new THREE.Color("#a68c68"),
-  paving: new THREE.Color("#bcae92"), stone: new THREE.Color("#c6b9a0"), bridge: new THREE.Color("#a99a80"),
+  paving: new THREE.Color("#c8b48f"), stone: new THREE.Color("#cdbd9e"), bridge: new THREE.Color("#a99a80"),
 };
 
 // paths: [{ pts: [{x, z}], width, surface }]; squares: [{ x, z, r, surface }]
@@ -87,8 +88,8 @@ export function makePaths(paths, squares = []) {
   g.setIndex(idx);
   g.computeVertexNormals();
   const group = new THREE.Group();
-  const mesh = new THREE.Mesh(g, new THREE.MeshLambertMaterial({
-    vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6,
+  const mesh = new THREE.Mesh(g, stoneMaterial("#ffffff", {
+    block: [0.8, 0.5], vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -12,
   }));
   mesh.receiveShadow = true;
   group.add(mesh);
@@ -109,7 +110,7 @@ export function makePaths(paths, squares = []) {
     }
   }
   if (piers.length) {
-    const pm = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), new THREE.MeshLambertMaterial({ color: "#9d8f78" }), piers.length);
+    const pm = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), stoneMaterial("#a8987d"), piers.length);
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
     piers.forEach((pr, i) => {
       m4.compose(new THREE.Vector3(pr.x, pr.top - 4, pr.z), q.setFromAxisAngle(up, pr.rot + Math.PI / 2), new THREE.Vector3(1.4, 4, pr.w + 0.8));

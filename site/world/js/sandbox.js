@@ -64,7 +64,7 @@ export function seasonize(material, season) {
         diffuseColor.rgb = mix(diffuseColor.rgb, seasonColor * (lum / 0.42), green * seasonAmount);
       }`);
   };
-  material.customProgramCacheKey = () => "season-" + season + (material.map ? "-map" : "");
+  material.customProgramCacheKey = () => "season-" + season + "-" + material.name;
   material.needsUpdate = true;
 }
 

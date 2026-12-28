@@ -3,17 +3,20 @@
 // Sky: a gradient from the horizon colour up to the zenith colour; layered clouds (two decks of
 // drifting noise, flattened toward the horizon, lit gold at the edges facing the sun and shaded
 // underneath); a small bright sun with a wide soft glow; a pale moon and twinkling stars at night.
-// Sea: a flat plane whose surface normal is bent by a few moving sine waves; it reflects the sky
+// Sea: a flat plane whose surface normal is bent by a texture of ripples, read at four sizes that
+// drift different ways (surfaces.js); it reflects the sky
 // (more at grazing angles, the Fresnel effect) and catches the sun in a glittering path of
 // highlights: the "glint" that runs from the horizon to the shore at golden hour.
 
 import * as THREE from "../../vendor/three.module.min.js";
+import { noiseTexture, rippleTexture } from "./surfaces.js";
 
 export function makeSky() {
   const uniforms = {
     zenith: { value: new THREE.Color() }, horizon: { value: new THREE.Color() },
     sunDir: { value: new THREE.Vector3() }, sunColor: { value: new THREE.Color() },
     sunUp: { value: 1 }, stars: { value: 0 }, moonDir: { value: new THREE.Vector3() }, time: { value: 0 },
+    tNoise: { value: noiseTexture() },
   };
   const material = new THREE.ShaderMaterial({
     uniforms, side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false,   // drawn first, behind everything
@@ -27,6 +30,7 @@ export function makeSky() {
     fragmentShader: /* glsl */`
       uniform vec3 zenith, horizon, sunDir, sunColor, moonDir;
       uniform float sunUp, stars, time;
+      uniform sampler2D tNoise;
       varying vec3 vDir;
       float hash(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
       float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
@@ -42,10 +46,20 @@ export function makeSky() {
         float thick = smoothstep(cover, cover + 0.45, fbm(p + vec2(0.35, 0.2)));   // a step toward the sun's side
         return vec2(dens, thick);
       }
+      // the big clouds: heaped cumulus standing over the horizon. at = (how far round, how high).
+      // (The first number counts whole repeats round the sky, so there is no seam.)
+      float heap(vec2 at) {
+        float u = at.x / 6.28318 + time * 0.00012;
+        float n = textureLod(tNoise, vec2(u * 3.0, at.y * 1.35), 0.0).r * 0.58
+                + textureLod(tNoise, vec2(u * 10.0, at.y * 4.6 + 0.3), 0.0).g * 0.29
+                + textureLod(tNoise, vec2(u * 31.0, at.y * 15.0), 0.0).r * 0.13;
+        // flat undersides near the horizon, thinning out toward the top of the sky
+        return n - 0.055 - 0.42 * smoothstep(0.16, 0.50, at.y) - 0.20 * smoothstep(0.075, 0.015, at.y);
+      }
       void main() {
         vec3 d = normalize(vDir);
         float h = d.y;
-        vec3 col = mix(horizon, zenith, pow(smoothstep(0.0, 0.42, h), 0.75));   // the warm band hugs the horizon; blue above
+        vec3 col = mix(horizon, zenith, pow(smoothstep(0.0, 0.36, h), 0.72));   // the warm band hugs the horizon; blue above
         col = mix(col, horizon * 0.82, smoothstep(0.0, -0.25, h));              // below the horizon
         float s = max(dot(d, sunDir), 0.0);
         float above = smoothstep(-0.12, 0.02, sunDir.y);
@@ -58,13 +72,28 @@ export function makeSky() {
           vec3 shade = mix(zenith * 0.5 + horizon * 0.28 + vec3(0.05, 0.03, 0.06), vec3(0.035, 0.045, 0.08), stars);
           vec3 lit = mix(horizon * 1.2 + sunColor * 0.7, vec3(0.1, 0.12, 0.19), stars);
           float toward = pow(s, 3.0);
-          for (int k = 0; k < 2; k++) {
+          for (int k = 1; k < 2; k++) {                // a high thin veil, then the big clouds in front
             float fk = float(k);
             vec2 c = deck(d, 1.0 + fk * 0.6, 0.26 + fk * 0.34, vec2(time * (0.004 + fk * 0.003), fk * 3.7), 0.45 + fk * 0.07);
             float edge = c.x * (1.0 - c.y);                                       // thin edges catch the light
             vec3 cc = mix(shade, lit, 0.35 + 0.65 * (1.0 - c.y) * (0.4 + 0.6 * sunUp));
             cc += sunColor * (edge * 1.4 + toward * 0.6) * sunUp * (1.0 - stars);
-            col = mix(col, cc, c.x * fade * (0.85 - fk * 0.2));
+            col = mix(col, cc, c.x * fade * 0.35);
+          }
+          vec2 at = vec2(atan(d.z, d.x), h);
+          float body = heap(at), dens = smoothstep(0.49, 0.56, body);
+          if (dens > 0.0) {
+            // light: is there less cloud a step toward the sun? then this side is lit
+            vec2 sunAt = vec2(atan(sunDir.z, sunDir.x) - at.x, max(sunDir.y, 0.0) + 0.22 - at.y);
+            sunAt.x = atan(sin(sunAt.x), cos(sunAt.x));
+            vec2 st = sunAt / max(length(sunAt), 0.001) * vec2(0.05, 0.035);
+            float lit2 = clamp(0.5 + (body - heap(at + st)) * 4.5, 0.0, 1.0);
+            vec3 dark = mix(horizon * 0.42 + zenith * 0.34, vec3(0.012, 0.016, 0.030), stars);
+            vec3 bright = mix(horizon * 0.62 + sunColor * 0.42 + vec3(0.06), vec3(0.050, 0.058, 0.082), stars);
+            vec3 cc = mix(dark, bright, lit2);
+            cc += sunColor * (1.0 - smoothstep(0.49, 0.62, body)) * (0.12 + 0.7 * pow(s, 6.0)) * sunUp * (1.0 - stars);   // a bright rim near the sun
+            cc = mix(cc, col, smoothstep(0.12, 0.015, h) * 0.75);                      // far ones sink into the haze
+            col = mix(col, cc, dens * mix(0.92, 0.75, stars));
           }
         }
         col += vec3(1.0, 0.95, 0.85) * 5.0 * smoothstep(0.99990, 0.99995, s) * above;    // the disk: small and white-hot
@@ -114,12 +143,13 @@ export function makeSea(shore) {
   const uniforms = {
     shoreTex: { value: shore.tex }, shoreRect: { value: shore.rect },
     islandTex: { value: none }, islandRect: { value: new THREE.Vector4(0, 0, 0, 0) },
+    tRipple: { value: rippleTexture() }, tNoise: { value: noiseTexture() },
     time: { value: 0 }, sunDir: { value: new THREE.Vector3() }, sunColor: { value: new THREE.Color() },
     sunUp: { value: 1 }, zenith: { value: new THREE.Color() }, horizon: { value: new THREE.Color() },
     ambient: { value: new THREE.Color() }, fogColor: { value: new THREE.Color() }, fogDensity: { value: 0.0012 },
     lightDir: { value: new THREE.Vector3() }, night: { value: 0 },
-    deep: { value: new THREE.Color("#0f3a62") }, shallow: { value: new THREE.Color("#2b6c8a") },
-    turquoise: { value: new THREE.Color("#5fb3ad") },
+    deep: { value: new THREE.Color("#0c4657") }, shallow: { value: new THREE.Color("#23788a") },
+    turquoise: { value: new THREE.Color("#63b7a6") },
   };
   const material = new THREE.ShaderMaterial({
     uniforms, fog: false,
@@ -133,7 +163,7 @@ export function makeSea(shore) {
     fragmentShader: /* glsl */`
       uniform float time, sunUp, fogDensity, night;
       uniform vec3 sunDir, sunColor, zenith, horizon, ambient, fogColor, lightDir, deep, shallow, turquoise;
-      uniform sampler2D shoreTex, islandTex; uniform vec4 shoreRect, islandRect;
+      uniform sampler2D shoreTex, islandTex, tRipple, tNoise; uniform vec4 shoreRect, islandRect;
       varying vec3 vWorld;
       // depth of water here, from the baked land heights: the fine map round the city, else the
       // coarse one round the whole island, else deep
@@ -148,51 +178,50 @@ export function makeSea(shore) {
         }
         return 30.0;
       }
-      float h21(vec2 q) { q = fract(q * vec2(123.34, 456.21)); q += dot(q, q + 45.32); return fract(q.x * q.y); }
-      float vn(vec2 q) { vec2 i = floor(q), f = fract(q); f = f * f * (3.0 - 2.0 * f);
-        return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }
-      // the surface's slope (d height / dx, d height / dz): seven travelling waves of different
-      // lengths from different directions (no two in step, so no stripes), plus drifting noise
-      // ripples that break up what regularity is left
-      vec2 waves(vec2 p) {
-        vec2 g = vec2(0.0);
-        for (int i = 0; i < 7; i++) {
-          float fi = float(i), ang = fi * 2.399 + 0.4;                             // golden-angle spread
-          vec2 dir = vec2(cos(ang), sin(ang));
-          float k = 0.07 * pow(1.55, fi), sp = sqrt(9.8 * k) * 0.9;              // deep-water speed
-          float a = 0.55 / (k * 26.0);
-          g += dir * a * k * cos(dot(dir, p) * k + time * sp + fi * 1.7);
-        }
-        vec2 q = p * 0.35 + vec2(time * 0.22, time * 0.13);
-        float e = 0.6;
-        g += vec2(vn(q + vec2(e, 0.0)) - vn(q - vec2(e, 0.0)), vn(q + vec2(0.0, e)) - vn(q - vec2(0.0, e))) * 0.09;
-        return g;
+      // the surface's slope: the same ripples at four sizes, each drifting its own way, so the
+      // pattern never repeats to the eye. The smallest fade with distance (they'd only sparkle).
+      vec2 slope(vec2 q) { return texture2D(tRipple, q).rg * 2.0 - 1.0; }
+      vec2 waves(vec2 p, float dist) {
+        mat2 r1 = mat2(0.80, 0.60, -0.60, 0.80), r2 = mat2(0.34, -0.94, 0.94, 0.34);
+        vec2 g = slope(p / 230.0 + time * vec2(0.0050, 0.0034)) * 0.045;
+        g += slope(r1 * p / 71.0 - time * vec2(0.0085, 0.0120)) * 0.085;
+        g += slope(r2 * p / 23.0 + time * vec2(0.0210, 0.0160)) * 0.15 * smoothstep(3500.0, 200.0, dist);
+        g += slope(p / 6.7 + time * vec2(-0.045, 0.052)) * 0.17 * smoothstep(900.0, 60.0, dist);
+        // slicks and cat's-paws: calm patches and ruffled ones
+        return g * mix(0.45, 1.15, texture2D(tNoise, p / 900.0 + time * 0.0006).r);
       }
       void main() {
         vec3 view = cameraPosition - vWorld;
         float dist = length(view);
         view /= dist;
-        vec2 g = waves(vWorld.xz) * mix(1.0, 0.25, smoothstep(200.0, 1600.0, dist));   // calmer far away
+        vec2 g = waves(vWorld.xz, dist) * mix(1.0, 0.5, smoothstep(300.0, 6000.0, dist));   // calmer far away
         vec3 n = normalize(vec3(-g.x, 1.0, -g.y));
         float fres = 0.02 + 0.98 * pow(1.0 - max(dot(n, view), 0.0), 5.0);
+        fres = min(fres, 0.72);                                                  // rough water never becomes a mirror
         vec3 r = reflect(-view, n);
-        vec3 sky = mix(horizon, zenith, pow(clamp(r.y, 0.0, 1.0), 0.42));
+        r.y = abs(r.y);
+        vec3 sky = mix(horizon * 0.8, zenith * 0.9, pow(clamp(r.y * 1.6, 0.0, 1.0), 0.5));
         float depth = waterDepth(vWorld.xz);
-        vec3 light = ambient * 1.25 + sunColor * 0.12 * sunUp;
-        vec3 body = mix(deep, shallow, 0.25);
-        body = mix(body, turquoise, smoothstep(7.0, 0.8, depth) * mix(0.35, 1.0, sunUp));   // sand showing through the shallows
-        vec3 col = mix(body * light, sky, clamp(fres * 0.8, 0.0, 1.0) * mix(1.0, 0.55, smoothstep(5.0, 0.5, depth)));
-        // foam: bands that run up the beach and fade, broken into patches along the shore (noise
-        // that drifts with the waves), so it is never one even white line
-        float wave = sin(depth * 5.0 - time * 1.6 + g.x * 40.0 + vn(vWorld.xz * 0.04) * 6.0) * 0.5 + 0.5;
-        float patches = smoothstep(0.3, 0.7, vn(vWorld.xz * 0.06 + vec2(time * 0.05, 0.0)) * 0.7 + vn(vWorld.xz * 0.21) * 0.3);
-        float foam = (smoothstep(1.6, 0.15, depth) * (0.25 + 0.75 * wave) + smoothstep(0.35, 0.0, depth) * 0.5) * (0.3 + 0.7 * patches);
+        vec3 light = ambient * 0.95 + sunColor * 0.30 * sunUp;
+        // colour of the water itself: deep blue-green, paler over sand; dark patches of sea grass
+        float grassy = smoothstep(0.52, 0.66, texture2D(tNoise, vWorld.xz / 160.0).g) * smoothstep(1.2, 3.0, depth);
+        vec3 body = mix(deep, shallow, smoothstep(11.0, 3.0, depth) * 0.9);
+        body = mix(body, turquoise, smoothstep(4.2, 0.3, depth) * 0.85);
+        body = mix(body, deep * 0.9, grassy * smoothstep(9.0, 4.0, depth) * 0.6);
+        body *= 1.0 + (g.x + g.y) * 0.5;                                          // light through the wave faces
+        vec3 col = mix(body * light, sky, fres * mix(1.0, 0.45, smoothstep(4.0, 0.3, depth)));
+        // foam: a thin lacy line where the water meets the land, and one or two fainter ones behind it
+        float lace = texture2D(tNoise, vWorld.xz / 7.0 + time * 0.012).b * 0.6 + texture2D(tNoise, vWorld.xz / 2.3 - time * 0.02).g * 0.4;
+        float swash = depth + sin(time * 0.55 + vWorld.x * 0.05 + vWorld.z * 0.037) * 0.16;
+        float line = smoothstep(0.50, 0.05, swash) + 0.55 * smoothstep(0.22, 0.0, abs(swash - 0.95));
+        float foam = clamp(line, 0.0, 1.0) * smoothstep(0.38, 0.62, lace) * smoothstep(1500.0, 300.0, dist);
         // foam is lit like everything else: bright in sun, a faint grey line by moonlight
-        col = mix(col, (ambient * mix(0.7, 1.6, sunUp) + sunColor * 0.6 * sunUp) * 0.95, clamp(foam, 0.0, mix(0.45, 0.85, sunUp)));
+        col = mix(col, ambient * mix(0.6, 1.1, sunUp) + sunColor * 0.45 * sunUp, foam * mix(0.35, 0.8, sunUp));
+        // the sun's path: a glitter of small bright facets inside a broad soft sheen
         float s = max(dot(r, sunDir), 0.0);
-        col += sunColor * (pow(s, 420.0) * 9.0 + pow(s, 60.0) * 0.55) * sunUp;   // the sun's path
+        col += sunColor * (pow(s, 700.0) * 5.0 + pow(s, 90.0) * 0.5 + pow(s, 14.0) * 0.07) * sunUp;
         float m = max(dot(r, lightDir), 0.0);
-        col += vec3(0.75, 0.8, 1.0) * pow(m, 300.0) * 2.5 * night;              // the moon's path
+        col += vec3(0.75, 0.8, 1.0) * (pow(m, 300.0) * 1.6 + pow(m, 40.0) * 0.12) * night;              // the moon's path
         float f = 1.0 - exp(-pow(fogDensity * dist, 2.0));
         gl_FragColor = vec4(mix(col, fogColor, f), 1.0);
       }`,

@@ -9,8 +9,8 @@
 //   glow  a window's number (0 for everything that isn't a window). At night about half the windows
 //         light up warm; which ones is decided per house from the window's number, so neighbours
 //         differ and it never flickers.
-//   part  what the vertex belongs to: 0 fixed colour (stone, doors, glass), 1 wall, 2 trim
-//         (shutters, balconies), 3 roof. Each house carries its own wall, trim and roof colours
+//   part  what the vertex belongs to: 0 fixed colour (marble, doors, glass), 1 wall, 2 trim
+//         (shutters, balconies), 3 roof (drawn with rows of tiles), 4 cut stone (drawn in blocks). Each house carries its own wall, trim and roof colours
 //         (per-instance attributes, from its town's palette: city.js), applied by part; walls also
 //         get the weathered plaster texture, laid on by world position.
 //
@@ -19,6 +19,7 @@
 
 import * as THREE from "../../vendor/three.module.min.js";
 import { mergeGeometries } from "../../vendor/addons/utils/BufferGeometryUtils.js";
+import { noiseTexture } from "./surfaces.js";
 
 const C = hex => new THREE.Color(hex);
 export const PALETTE = {
@@ -103,7 +104,7 @@ function house(kind, { w, d, h }, detail) {
   if (kind === "twostorey") { H = h + 2.9; floors = 2; }
   if (kind === "tower") { H = h + 5.5; floors = 2; w = w * 0.75; d = d * 0.85; }
   P.box(0, -2.5, 0, d, H + 2.5, w, WHITE, wall);                          // the walls (down into the slope)
-  P.box(0, -2.5, 0, d + 0.25, 0.75 + 2.5, w + 0.25, PALETTE.stone);    // a stone plinth
+  P.box(0, -2.5, 0, d + 0.25, 0.75 + 2.5, w + 0.25, PALETTE.stone, { part: 4 });    // a stone plinth
   openings(P, d, w, H, floors, shutter);
   if (kind === "cube" || kind === "courtyard" || kind === "stair") {    // flat roof, parapet, a chimney
     P.box(0, H, 0, d + 0.15, 0.35, w + 0.15, PALETTE.cream, wall);
@@ -118,7 +119,7 @@ function house(kind, { w, d, h }, detail) {
   if (kind === "lshape") {                                              // a lower wing to one side, gabled
     const ww = w * 0.55, wd = d * 0.9, wh = H * 0.8, wz = w / 2 + ww / 2 - 0.2;
     P.box(-d * 0.05, -2.5, wz, wd, wh + 2.5, ww, WHITE, wall);
-    P.box(-d * 0.05, -2.5, wz, wd + 0.25, 0.75 + 2.5, ww + 0.25, PALETTE.stone);
+    P.box(-d * 0.05, -2.5, wz, wd + 0.25, 0.75 + 2.5, ww + 0.25, PALETTE.stone, { part: 4 });
     P.add(gableRoof(wd, ww, Math.min(1.8, wd * 0.3), 0.4).translate(-d * 0.05, wh, wz), WHITE, ROOF);
     P.box(wd / 2 - d * 0.05 + 0.03, 0.9, wz, 0.06, 1.1, 0.8, PALETTE.window, { glow: true });
   }
@@ -164,7 +165,9 @@ export function templeGeometry(t, detail = 1) {
   const W = t.w, D = t.d;
   // crepidoma: three steps
   const step = 0.42 * S;
-  for (let k = 0; k < 3; k++) P.box(0, -3 + k * step, 0, D + 2.4 - k * 0.9 * S, (k === 0 ? 3 : 0) + step, W + 2.4 - k * 0.9 * S, PALETTE.marbleShade);
+  for (let k = 0; k < 3; k++) P.box(0, k * step - (k ? 0 : 1), 0, D + 2.4 - k * 0.9 * S, (k ? 0 : 1) + step, W + 2.4 - k * 0.9 * S, PALETTE.marbleShade);
+  // the podium: on a slope the downhill side stands on a tall stone base, down into the ground
+  P.box(0, -16, 0, D + 3.2, 15.2, W + 3.2, PALETTE.stone, { part: 4 });
   const base = -3 + 3 + 3 * step;
   // the hall inside the columns, with its door
   P.box(0, base, 0, D * 0.62, H * 0.95, W * 0.56, PALETTE.cella);
@@ -212,7 +215,7 @@ export function templeGeometry(t, detail = 1) {
   const tri = new THREE.Shape([new THREE.Vector2(-(W + r0 * 3.2) / 2, 0), new THREE.Vector2((W + r0 * 3.2) / 2, 0), new THREE.Vector2(0, rise)]);
   const roof = new THREE.ExtrudeGeometry(tri, { depth: D + r0 * 3.2, bevelEnabled: false })
     .translate(0, 0, -(D + r0 * 3.2) / 2).rotateY(Math.PI / 2).translate(0, ry, 0);
-  P.add(roof, PALETTE.roofTemple);
+  P.add(roof, PALETTE.roofTemple, { part: 3 });
   // the triangular gable faces in marble, with a recessed, darker tympanum
   for (const sgn of [1, -1]) {
     const face = new THREE.ShapeGeometry(tri).rotateY(sgn * Math.PI / 2).translate(sgn * ((D + r0 * 3.2) / 2 + 0.02), ry, 0);
@@ -234,15 +237,16 @@ export function buildingMaterial(plaster = null, { instanced = false } = {}) {
   mat.userData.night = { value: 0 };
   mat.onBeforeCompile = shader => {
     shader.uniforms.night = mat.userData.night;
+    shader.uniforms.tNoise = { value: noiseTexture() };
     shader.uniforms.plaster = { value: plaster };
     shader.vertexShader = shader.vertexShader
       .replace("#include <common>", `#include <common>
         attribute float glow; attribute float part;
         ${V ? "attribute vec3 iWall; attribute vec3 iTrim; attribute vec3 iRoof; varying vec3 vTint;" : ""}
-        varying float vGlow; varying float vWall; varying float vSeed; varying vec3 vWorldPos; varying vec3 vWorldNormal;`)
+        varying float vGlow; varying float vWall; varying float vPart; varying float vUpY; varying float vSeed; varying vec3 vWorldPos; varying vec3 vWorldNormal;`)
       .replace("#include <begin_vertex>", `#include <begin_vertex>
-        vGlow = glow; vWall = part > 0.5 && part < 1.5 ? 1.0 : 0.0;
-        ${V ? "vTint = part < 0.5 ? vec3(1.0) : part < 1.5 ? iWall : part < 2.5 ? iTrim : iRoof;" : ""}
+        vGlow = glow; vWall = part > 0.5 && part < 1.5 ? 1.0 : 0.0; vPart = part; vUpY = position.y;
+        ${V ? "vTint = part < 0.5 ? vec3(1.0) : part < 1.5 ? iWall : part < 2.5 ? iTrim : part < 3.5 ? iRoof : vec3(1.0);" : ""}
         #ifdef USE_INSTANCING
           vSeed = float(gl_InstanceID);
           mat4 placeM = modelMatrix * instanceMatrix;
@@ -255,7 +259,9 @@ export function buildingMaterial(plaster = null, { instanced = false } = {}) {
     shader.fragmentShader = shader.fragmentShader
       .replace("#include <common>", `#include <common>
         uniform float night; ${plaster ? "uniform sampler2D plaster;" : ""}
-        varying float vGlow; varying float vWall; varying float vSeed; varying vec3 vWorldPos; varying vec3 vWorldNormal;
+        uniform sampler2D tNoise;
+        varying float vGlow; varying float vWall; varying float vPart; varying float vUpY; varying float vSeed; varying vec3 vWorldPos; varying vec3 vWorldNormal;
+        float h2(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
         ${V ? "varying vec3 vTint;" : ""}
         float hash11(float p) { p = fract(p * 0.1031); p *= p + 33.33; p *= p + p; return fract(p); }`)
       .replace("#include <color_fragment>", `#include <color_fragment>
@@ -267,11 +273,38 @@ export function buildingMaterial(plaster = null, { instanced = false } = {}) {
           vec2 uv = n.x > n.z ? vWorldPos.zy : vWorldPos.xy;
           if (n.y > 0.7) uv = vWorldPos.xz;
           float fade = smoothstep(260.0, 90.0, length(vViewPosition));
-          diffuseColor.rgb *= mix(vec3(1.0), texture2D(plaster, uv / 5.0).rgb * 1.08, fade * 0.85);
-        }` : ""}`)
+          diffuseColor.rgb *= mix(vec3(1.0), texture2D(plaster, uv / 5.0).rgb * 1.08, fade * 0.7);
+        }` : ""}
+        {
+          vec3 N = normalize(vWorldNormal);
+          float far = length(vViewPosition), near = smoothstep(240.0, 50.0, far);
+          vec2 side = normalize(vec2(-N.z, N.x) + 1e-4);
+          float along = dot(vWorldPos.xz, side);
+          float stain = texture2D(tNoise, vec2(along, vWorldPos.y * 0.45) / 9.0).r;
+          if (vPart > 2.5 && vPart < 3.5) {
+            // rows of half-round tiles running down the roof, each course a little out of line
+            float run = dot(vWorldPos.xz, normalize(N.xz + 1e-4)) / max(N.y, 0.3);
+            float col = along / 0.42, course = run / 0.85;
+            float barrel = abs(sin(col * 3.14159));
+            float t = h2(vec2(floor(col), floor(course)));
+            float tiles = (0.55 + 0.55 * barrel) * (0.80 + 0.40 * t) * (1.0 - 0.30 * smoothstep(0.80, 1.0, fract(course)));
+            diffuseColor.rgb *= mix(0.90, tiles, near);
+            diffuseColor.rgb *= 0.74 + 0.5 * texture2D(tNoise, vWorldPos.xz / 11.0).g;       // sun-bleached and lichened patches
+          } else if (vPart > 3.5) {
+            // blocks of cut stone, in courses
+            float row = floor(vWorldPos.y / 0.6);
+            vec2 cell = vec2(along / 1.3 + h2(vec2(row, 3.0)), vWorldPos.y / 0.6), f = fract(cell);
+            float joint = 1.0 - smoothstep(0.02, 0.08, min(min(f.x, 1.0 - f.x) * 1.3, min(f.y, 1.0 - f.y) * 0.6));
+            diffuseColor.rgb *= (0.70 + 0.45 * stain) * (1.0 + (h2(floor(cell)) - 0.5) * 0.34 * near) * (1.0 - 0.45 * joint * near);
+          } else if (vGlow < 0.5) {
+            // weather: streaks down the walls, and dirt splashed up from the street
+            diffuseColor.rgb *= 0.86 + 0.24 * stain;
+            if (vWall > 0.5) diffuseColor.rgb *= mix(vec3(0.76, 0.70, 0.62), vec3(1.0), smoothstep(0.5, 2.2, vUpY + stain));
+          }
+        }`)
       .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
         if (vGlow > 0.5 && hash11(vSeed * 17.31 + vGlow * 3.7) < 0.55) {
-          totalEmissiveRadiance += vec3(1.0, 0.62, 0.28) * night * 2.4;
+          totalEmissiveRadiance += vec3(1.0, 0.47, 0.14) * night * 0.8;
         }`);
   };
   return mat;

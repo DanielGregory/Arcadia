@@ -14,14 +14,14 @@
   .bar { position: fixed; left: 50%; transform: translateX(-50%); bottom: max(14px, env(safe-area-inset-bottom));
          display: flex; gap: 6px; align-items: center; padding: 6px; border-radius: 99px;
          background: var(--glass); border: 1px solid var(--line); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
-         max-width: calc(100vw - 32px); flex-wrap: wrap; justify-content: center; }
+         width: max-content; max-width: calc(100vw - 32px); box-sizing: border-box; flex-wrap: wrap; justify-content: center; }
   .bar button, .bar select { font: inherit; color: var(--ink); background: none; border: 0; padding: 7px 11px; border-radius: 99px; cursor: pointer; }
   @media (max-width: 520px) { .bar { gap: 0; padding: 4px; } .bar button, .bar select { padding: 7px 8px; } #clock { display: none; } }
   .bar button[aria-pressed="true"] { background: rgba(246, 234, 210, .18); }
   .bar select option { color: #222; }
   #clock { font-variant-numeric: tabular-nums; color: var(--muted); padding: 0 8px; letter-spacing: .08em; }
   .title { position: fixed; top: max(16px, env(safe-area-inset-top)); left: 18px; letter-spacing: .32em; text-transform: uppercase;
-           font-size: 12px; color: var(--muted); text-shadow: 0 1px 3px rgba(0,0,0,.4); }
+           font-size: 12px; color: var(--muted); text-shadow: 0 1px 3px rgba(0,0,0,.6), 0 0 12px rgba(0,0,0,.45); }
   .title a { color: inherit; text-decoration: none; }
   #hint { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 10px 16px; border-radius: 12px;
           background: var(--glass); border: 1px solid var(--line); color: var(--ink); pointer-events: none; text-align: center;

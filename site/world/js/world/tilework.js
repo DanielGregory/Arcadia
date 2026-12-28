@@ -21,7 +21,7 @@ export function buildTile(x0, z0, size, res) {
   const h = (i, j) => H[(j + 1) * (n + 2) + (i + 1)];
 
   const verts = n * n + 4 * n;                       // the grid, then the skirt (4 edges of n points)
-  const pos = new Float32Array(verts * 3), nor = new Int8Array(verts * 3), col = new Uint8Array(verts * 3), uv = new Float32Array(verts * 2);
+  const pos = new Float32Array(verts * 3), nor = new Int16Array(verts * 3), col = new Uint16Array(verts * 3)   /* 16 bits: 8 show as bands on smooth slopes */, uv = new Float32Array(verts * 2);
   const c = [0, 0, 0];
   let minY = Infinity, maxY = -Infinity;
   const put = (k, x, y, z, nx, ny, nz, r, g, b) => {
@@ -35,8 +35,8 @@ export function buildTile(x0, z0, size, res) {
     const dx = (h(i + 1, j) - h(i - 1, j)) / (2 * step), dz = (h(i, j + 1) - h(i, j - 1)) / (2 * step);
     const len = Math.hypot(dx, 1, dz);
     groundColor(x, z, y, Math.hypot(dx, dz), c, step);
-    put(j * n + i, x, y, z, Math.round(-dx / len * 127), Math.round(1 / len * 127), Math.round(-dz / len * 127),
-        Math.min(255, c[0] * 255), Math.min(255, c[1] * 255), Math.min(255, c[2] * 255));
+    put(j * n + i, x, y, z, Math.round(-dx / len * 32767), Math.round(1 / len * 32767), Math.round(-dz / len * 32767),
+        Math.min(65535, c[0] * 65535), Math.min(65535, c[1] * 65535), Math.min(65535, c[2] * 65535));
     if (y < minY) minY = y;
     if (y > maxY) maxY = y;
   }
@@ -160,7 +160,7 @@ export function tileTrees(x0, z0, size, step, spacing, near = false) {
       const rv = riverAt(x, z);
       if (rv && rv.d < rv.w + 2) continue;
       const slope = slopeHere(x, z), r = hash2(gx, gz, 23);
-      const bush = (0.18 + 0.4 * fbm(x * 0.01 + 7, z * 0.01, 2)) * (y < 900 ? 1 : 0.3) * (1 - groveAt(x, z, y, slope));
+      const bush = (0.26 + 0.5 * fbm(x * 0.01 + 7, z * 0.01, 2)) * (y < 900 ? 1 : 0.3) * (slope < 0.75 ? 1 : 0.12) * (1 - groveAt(x, z, y, slope));
       if (r < bush) add("scrub", x, y, z, 0.6 + hash2(gx, gz, 24) * 0.9);
       else if (r < bush + 0.03 + Math.min(0.2, slope * 0.15)) add("boulder", x, y, z, 0.6 + Math.pow(hash2(gx, gz, 25), 2) * 1.6);
     }

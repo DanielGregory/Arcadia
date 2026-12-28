@@ -18,6 +18,9 @@ js/world/layout.js      the city as data: houses, temples, stairs, walls, trees,
 js/world/daycycle.js    time of day -> sun, sky, light and fog colours
 js/scene/terrain.js     the ground in 640 m tiles, finer near the camera, built in workers,
                         with each near tile's trees (forests, olive groves, cypresses)
+js/scene/surfaces.js    what things are made of: shaders for ground, rock, cut stone; the noise and ripple
+                        textures they share with the sea and rivers
+js/scene/foliage.js     trees and bushes: leaf cards lit as one round crown; boulders
 js/scene/architecture.js houses (8 kinds x 3 sizes, lit windows, plaster) and Doric temples
 js/scene/paths.js       roads, lanes, quays, squares, a footpath to every door; bridges over rivers
 js/scene/boats.js       merchant ships, galleys and fishing boats, lofted from their lines
@@ -26,7 +29,7 @@ js/scene/labels.js      place names; tap one to fly there
 tools/make_features.mjs makes assets/island/features-<seed>.json (and a map to check by eye)
 js/scene/horizon.js     other islands far out at sea (shapes on the horizon)
 js/scene/*.js           the rest: sky and sea, the city, life (ships, smoke, lanterns, clouds), AI assets
-js/render/painterly.js  Kuwahara oil-paint filter, aerial perspective, ACES, warm Lorrain grade
+js/render/painterly.js  ambient occlusion, aerial perspective, glow, ACES and grade; a light oil-paint filter
 ```
 
 The island: about 7 x 9.5 km, its centre ~3.8 km east of the city, Mount Aetos (~1,100 m) in the
@@ -35,9 +38,9 @@ river mouths, river villages Kryoneri and Platanos inland on the banks, and Meli
 with no river) joined to Corva by roads, five rivers from the mountain to the sea, forests on the middle slopes,
 olive groves round the villages. Change the terrain or the rules and run
 `node site/world/tools/make_features.mjs 1717 map.ppm` to remake the saved features. Near the city (within ~0.7-1.5 km) the hand-tuned bay of
-stage 1 is blended in, so the city and the first view are unchanged.
+stage 1 is blended in, so the city keeps its shape.
 
-URL switches: `?q=low|medium|high`, `?t=0.735` (fixed time: 0.285 dawn, 0.735 golden hour,
+URL switches: `?q=low|medium|high`, `?t=0.715` (fixed time: 0.305 dawn, 0.715 golden hour,
 0.95 night), `?still=1` (no drift), `?shot=1` (render 6 frames and stop, for screenshots),
 `?seed=1717`, `?view=x,z,dist,az,el` (start looking at a place), `?fps` (frame counter),
 `?ai=0` (hand-built only), `?backdrop=sdxl` (stage 1's painted backdrops, for comparison).
@@ -59,3 +62,11 @@ city, and its land: olive rows for groves, cut stone benches for quarries, a wal
 city gate stands where the gate place is, and an active shrine practice (sandbox_practices, once published) gets a
 small temple. Without `?world=sandbox`, or if the tables can't be read, the layout is exactly as before.
 Still to do for Step C: objects, people as walkers on routes, weather from vital_signs, damaged places.
+
+**The look (Dec 28 2026).** The aim is the canonical painting (assets/canonical/corva.png): a clear, sunlit
+Mediterranean town, sharp close up and painterly only in the distance. What that means in practice: the oil filter is a
+light touch (it used to erase the windows, leaves and masonry); shadows get a fill of sky light, so the shaded side of
+the city can be read; colour detail is made per pixel in `scene/surfaces.js`, not per grid point; the sun sets to the
+north-west so golden hour falls across the city's fronts. If the frame rate stays under 27, `keepUp()` in main.js lowers
+the resolution step by step, then turns shadows off. After changing the look, also run the page live
+(without `?shot=1`), because screenshots stop after six frames.

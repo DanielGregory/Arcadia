@@ -5,6 +5,8 @@
 
 import * as THREE from "../../vendor/three.module.min.js";
 import { rng } from "../world/layout.js";
+import { stoneMaterial } from "./surfaces.js";
+import { treeKinds } from "./foliage.js";
 import { houseKit, HOUSE_SIZES, templeGeometry, buildingMaterial } from "./architecture.js";
 
 // Place a unit box (base at y = 0) with a transform.
@@ -26,17 +28,17 @@ const TOWNS = {
   corva: {
     kinds: { cube: 0.26, stair: 0.1, twostorey: 0.16, lshape: 0.1, gable: 0.1, hip: 0.1, tower: 0.1, courtyard: 0.08 },
     walls: ["#f1e6cf", "#ecdcbb", "#e8d3ad", "#f0dfc0", "#e6d6bb", "#f3eadb"], trims: ["#3f6f8f", "#4f7254", "#7a3b2e", "#5a3f2a", "#2f5f6f"],
-    roofs: ["#b0603d", "#a8573a", "#bf7350", "#9c5034"],
+    roofs: ["#b8744c", "#ad6844", "#c48a5e", "#a05f40"],
   },
   harbour: {
     kinds: { cube: 0.4, stair: 0.2, courtyard: 0.14, twostorey: 0.1, gable: 0.08, lshape: 0.08 },
     walls: ["#f6f3ec", "#f4f1ea", "#f2efe8", "#eef0ef", "#f1ebdc"], trims: ["#2f6fa0", "#3a86a8", "#2f5f8f", "#4f8a6a", "#a83a2e"],
-    roofs: ["#b0603d", "#a8573a"],
+    roofs: ["#b8744c", "#ad6844"],
   },
   river: {
     kinds: { gable: 0.3, hip: 0.18, twostorey: 0.18, lshape: 0.16, courtyard: 0.12, cube: 0.06 },
     walls: ["#e8cf9e", "#ecdcb8", "#e6c79a", "#efe2c6", "#e2c6a8"], trims: ["#4f7254", "#5f7a3a", "#5a3f2a", "#7a3b2e"],
-    roofs: ["#b0603d", "#9c5034", "#a86a48", "#c07a52"],
+    roofs: ["#b8744c", "#a05f40", "#ad7450", "#c48a5e"],
   },
   hill: {
     kinds: { gable: 0.28, hip: 0.22, courtyard: 0.18, lshape: 0.14, tower: 0.08, cube: 0.1 },
@@ -57,7 +59,6 @@ const pickOf = (r, list) => list[Math.floor(r() * list.length)];
 export function makeCity(L, quality, seed = 1717, { plaster = null, detail = 1 } = {}) {
   const r = rng(seed + 1);
   const group = new THREE.Group();
-  const lambert = c => new THREE.MeshLambertMaterial({ color: c });
   const material = buildingMaterial(plaster);                        // temples
   const houseMat = buildingMaterial(plaster, { instanced: true });   // houses, with their own colours
 
@@ -104,28 +105,33 @@ export function makeCity(L, quality, seed = 1717, { plaster = null, detail = 1 }
 
   // --- stairway, quay walls, harbour moles -------------------------------------------------------
   const box = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
-  const stairs = new THREE.InstancedMesh(box, lambert("#d9cbb2"), L.stairs.length);
+  const stairs = new THREE.InstancedMesh(box, stoneMaterial("#d2c3a6", { block: [0.9, 0.3] }), L.stairs.length);
   L.stairs.forEach((s, i) => place(stairs, i, s.x, s.y - 0.9, s.z, s.rot, 3.2, 1.2, 1.3));
-  const walls = new THREE.InstancedMesh(box, lambert("#b5a387"), L.walls.length);
+  const walls = new THREE.InstancedMesh(box, stoneMaterial("#bfae90", { block: [1.9, 0.75] }), L.walls.length);
   L.walls.forEach((w, i) => place(walls, i, w.x, -3, w.z, w.rot, w.wide || 2.6, w.h + 3, w.len));
   stairs.receiveShadow = walls.receiveShadow = true;
   group.add(stairs, walls);
   // retaining walls under the terraces: stone, from below the street up to the house's floor
   const ret = L.retaining || [];
-  const retaining = new THREE.InstancedMesh(box, lambert("#c2b293"), Math.max(1, ret.length));
+  const retaining = new THREE.InstancedMesh(box, stoneMaterial("#c4b28f"), Math.max(1, ret.length));
   ret.forEach((w, i) => place(retaining, i, w.x, w.y - 1.5, w.z, w.rot, 1.1, w.top - w.y + 1.5, w.len));
   retaining.count = ret.length;
   retaining.castShadow = retaining.receiveShadow = true;
   // sea stacks: tall broken pillars of rock in the water below the cliffs
   const rocks = L.rocks || [];
-  const stacks = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 1).translate(0, 0.5, 0), lambert("#b4a088"), Math.max(1, rocks.length));
-  const rp = stacks.geometry.attributes.position;
-  for (let i = 0; i < rp.count; i++) {                            // rough them up, narrower toward the top
-    const y = rp.getY(i), n = 0.75 + 0.5 * Math.abs(Math.sin(i * 12.9898) * 0.6);
-    rp.setXYZ(i, rp.getX(i) * n * (1.15 - y * 0.5), y, rp.getZ(i) * n * (1.15 - y * 0.5));
+  const stackGeo = new THREE.IcosahedronGeometry(1, 4);
+  const stacks = new THREE.InstancedMesh(stackGeo, stoneMaterial("#c2ad8d", { rough: true }), Math.max(1, rocks.length));
+  const rp = stackGeo.attributes.position;
+  for (let i = 0; i < rp.count; i++) {                            // rough them up: shoulders, clefts, a broken top
+    const x = rp.getX(i), y = rp.getY(i), z = rp.getZ(i), a = Math.atan2(z, x);
+    const t = (y + 1) / 2;                                         // 0 at the foot .. 1 at the top
+    const cleft = 0.13 * Math.sin(a * 3 + t * 5) + 0.09 * Math.sin(a * 7 - t * 9 + 1) + 0.05 * Math.sin(a * 13 + t * 21);
+    const flat = Math.hypot(x, z) || 1e-4;
+    const rad = (1.05 - 0.34 * t - 0.16 * Math.pow(t, 5)) * Math.min(1, flat * 2.6) * (1 + cleft * 1.5);
+    rp.setXYZ(i, (x / flat) * rad, t * (0.9 + 0.12 * Math.sin(a * 2 + 0.7) + 0.06 * Math.sin(a * 5)), (z / flat) * rad);
   }
   stacks.geometry.computeVertexNormals();
-  rocks.forEach((k, i) => place(stacks, i, k.x, -12, k.z, k.rot, k.w, k.h + 12, k.w * 0.8));
+  rocks.forEach((k, i) => place(stacks, i, k.x, -10, k.z, k.rot, k.w * 1.05, k.h + 10, k.w * 0.8));
   stacks.count = rocks.length;
   stacks.castShadow = stacks.receiveShadow = true;
   group.add(retaining, stacks);
@@ -138,23 +144,24 @@ export function makeCity(L, quality, seed = 1717, { plaster = null, detail = 1 }
   };
 }
 
-export function makeTrees(L) {
-  const group = new THREE.Group();
-  const cyp = L.trees.filter(t => t.kind === "cypress"), oli = L.trees.filter(t => t.kind === "olive");
-  const cypress = new THREE.InstancedMesh(new THREE.ConeGeometry(1, 1, 7).translate(0, 0.5, 0),
-                                          new THREE.MeshLambertMaterial({ color: "#ffffff" }), cyp.length);
-  const olive = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1),
-                                        new THREE.MeshLambertMaterial({ color: "#ffffff" }), oli.length);
-  const c = new THREE.Color(), r = rng(99);
-  cyp.forEach((t, i) => {
-    place(cypress, i, t.x, t.y - 0.4, t.z, 0, 1.0 * t.s, 9 * t.s, 1.0 * t.s);
-    cypress.setColorAt(i, c.set("#2c3a20").multiplyScalar(0.8 + r() * 0.4));
-  });
-  oli.forEach((t, i) => {
-    place(olive, i, t.x, t.y + 1.3 * t.s, t.z, r() * 6, 1.7 * t.s, 1.3 * t.s, 1.7 * t.s);
-    olive.setColorAt(i, c.set("#5e6a44").lerp(new THREE.Color("#7d7a52"), r() * 0.6).multiplyScalar(0.85 + r() * 0.3));
-  });
-  cypress.castShadow = olive.castShadow = true;
-  group.add(cypress, olive);
+// Corva's own trees (the layout's list), from the same kinds as the wild ones (foliage.js).
+// `kinds` can be shared with the terrain's, so the season colours both.
+export function makeTrees(L, kinds = treeKinds()) {
+  const group = new THREE.Group(), c = new THREE.Color(), r = rng(99);
+  for (const [kind, K] of Object.entries(kinds)) {
+    const list = L.trees.filter(t => t.kind === kind);
+    if (!list.length) continue;
+    const mesh = new THREE.InstancedMesh(K.geo, K.mat, list.length);
+    list.forEach((t, i) => {
+      const [dy, sx, sy, sz] = K.fit(t.s);
+      place(mesh, i, t.x, t.y + dy, t.z, r() * 6.283, sx * (0.9 + r() * 0.2), sy * (0.9 + r() * 0.25), sz * (0.9 + r() * 0.2));
+      c.copy(K.base).multiplyScalar(0.8 + r() * 0.45);
+      if (t.bloom) c.set(t.bloom).multiplyScalar(1.1);              // bougainvillea and oleander by the doors
+      mesh.setColorAt(i, c);
+    });
+    mesh.castShadow = mesh.receiveShadow = true;
+    mesh.computeBoundingSphere();
+    group.add(mesh);
+  }
   return group;
 }

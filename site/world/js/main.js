@@ -108,21 +108,6 @@ terrain.update(camera.position, { sync: true });
 const shoreReady = terrain.shoreMap().then(m => sea.setIslandShore(islandShoreTexture(m)));
 if (params.get("shot") === "1") await shoreReady;
 const distant = makeDistantIslands();
-if (tex.stone) for (const k of ["stairs", "walls", "retaining"]) { city.materials[k].map = tex.stone; city.materials[k].needsUpdate = true; }
-if (tex.hillside) {
-  // A detail map (mean 0.5, doubled), faded out beyond ~400 m: further away its 24 m repeat would
-  // show as a grid of squares, and at that distance it can't be seen as texture anyway.
-  terrain.material.map = tex.hillside;
-  terrain.material.onBeforeCompile = shader => {
-    shader.fragmentShader = shader.fragmentShader.replace("#include <map_fragment>", `
-      #ifdef USE_MAP
-        float detailFade = smoothstep(420.0, 160.0, length(vViewPosition));
-        // not on steep faces: its world-space squares would stretch down a cliff into stripes
-        detailFade *= smoothstep(0.55, 0.8, dot(normalize(vNormal), normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz)));
-        diffuseColor.rgb *= mix(vec3(1.0), texture2D(map, vMapUv).rgb * 2.0, detailFade);
-      #endif`);
-  };
-}
 // the sandbox: load the engine's world, and let its season colour the leaves and grass
 let sandbox = null;
 if (sandboxMode) {
@@ -131,7 +116,7 @@ if (sandboxMode) {
     sandbox = makeSandbox(sandboxData, { onFly: v => rig.flyTo(v) });
     scene.add(sandbox.group);
     seasonize(terrain.material, sandbox.season);
-    for (const k of Object.values(terrain.treeKinds)) seasonize(k.mat, sandbox.season);
+    for (const m of new Set(Object.values(terrain.treeKinds).map(k => k.mat))) seasonize(m, sandbox.season);   // (the trees share one)
     document.querySelector(".title").innerHTML = `<a href="/">Arcadia</a> · Corva · <a href="/#chronicle">${sandbox.title}</a>`;
     const tap = rig.tap.bind(rig);
     rig.tap = (x, y) => { if (!sandbox.tap(x, y, camera)) tap(x, y); };   // a lantern first, else fly
@@ -141,7 +126,7 @@ if (sandboxMode) {
 }
 for (const m of Object.values(city.materials)) m.needsUpdate = true;
 terrain.material.needsUpdate = true;
-scene.add(sky.mesh, sea.mesh, land, distant, rivers.group, paths, city.group, makeTrees(layout), ships.group,
+scene.add(sky.mesh, sea.mesh, land, distant, rivers.group, paths, city.group, makeTrees(layout, terrain.treeKinds), ships.group,
           smoke.points, lanterns.points, clouds.group, ...lanterns.lights);
 
 const sunLight = new THREE.DirectionalLight(0xffffff, 2);
@@ -176,11 +161,12 @@ function applyDay(state, time) {
 
   // (the sun light's position follows the camera's target: set in frame())
   sunLight.color.copy(state.sunColor);
-  // a strong low sun and a weaker fill from the sky: real shadows, the contrast of the painting
-  sunLight.intensity = state.sunPower * (state.sunUp > 0.02 ? 1.9 : 0.9);
+  // a strong sun, and a fill from the sky of about a quarter of it: shadows are cool and clear, never
+  // black (from the bay at golden hour much of the city is in shade, and has to read)
+  sunLight.intensity = state.sunPower * (state.sunUp > 0.02 ? 1.75 : 1.3);
   hemi.color.copy(state.skyAmbient);
   hemi.groundColor.copy(state.groundAmbient);
-  hemi.intensity = 1.25 + 0.35 * state.night;
+  hemi.intensity = 2.7 - 0.9 * state.night;
   sandbox?.light({ sunLight, hemi });
   scene.fog.color.copy(state.fog);
   // the air thins as you climb: from high up the whole island should be visible, so the haze
@@ -206,12 +192,13 @@ function resize() {
 addEventListener("resize", resize);
 resize();
 
-const hazeNear = new THREE.Color(), hazeFar = new THREE.Color(), VIOLET = new THREE.Color("#7f8cbf");
+const hazeNear = new THREE.Color(), hazeFar = new THREE.Color(), skyEdge = new THREE.Color(), VIOLET = new THREE.Color("#7f8cbf");
 let dayT = fixedTime ?? START_TIME, live = fixedTime === null, clock = 0, lastNow = performance.now(), frames = 0;
 const shot = params.get("shot") === "1";
 if (shot) clock = 40;   // as if the scene had been running a while
 function frame(now) {
-  const dt = Math.min(0.1, (now - lastNow) / 1000);
+  // (never negative: the first frame's timestamp can be from before loading finished)
+  const dt = Math.max(0, Math.min(0.1, (now - lastNow) / 1000));
   lastNow = now;
   clock += dt;
   if (live) dayT = (dayT + dt / DAY_SECONDS) % 1;
@@ -240,10 +227,11 @@ function frame(now) {
   // aerial perspective: near haze is the light in the air, far haze cools toward violet-blue
   // aerial perspective: warm light in the near air, cooling to blue-violet with distance (the
   // beige wash over everything came from too much of the warm near haze)
-  hazeNear.copy(state.fog).lerp(state.horizon, 0.35).lerp(VIOLET, 0.15);
-  hazeFar.copy(state.horizon).lerp(VIOLET, 0.55).multiplyScalar(0.55 + 0.45 * state.sunUp);
-  painter.render(scene, camera, { exposure: 1.28 + 0.9 * state.night, night: state.night, hazeNear, hazeFar,
-                                  hazeScale: (0.00032 + 0.00014 * (1 - Math.abs(state.sun.y))) * airAbove() });
+  // (at the very far end it meets the sky's own colour at the horizon, 0.74 x horizon: skysea.js)
+  hazeNear.copy(state.fog).lerp(state.horizon, 0.35).lerp(VIOLET, 0.25).multiplyScalar(0.8);
+  hazeFar.copy(state.horizon).multiplyScalar(0.76).lerp(VIOLET, 0.22 * state.sunUp);
+  painter.render(scene, camera, { exposure: 1.2 + 0.9 * state.night, night: state.night, hazeNear, hazeFar, skyEdge: skyEdge.copy(state.horizon).multiplyScalar(0.75),
+                                  hazeScale: (0.00028 + 0.00012 * (1 - Math.abs(state.sun.y))) * airAbove() });
   document.getElementById("clock").textContent = timeLabel(dayT);
   frames++;
   // ?shot=1: draw a few frames (so smoke and lanterns settle), then stop, for screenshots
@@ -273,10 +261,19 @@ qsel.addEventListener("change", () => { safeSet("corva-quality", qsel.value); lo
 const fpsEl = params.has("fps") && params.get("fps") !== "0"
   ? Object.assign(document.createElement("div"), { id: "fps", textContent: "measuring…" }) : null;
 if (fpsEl) document.body.append(fpsEl);
+// If the device can't keep up, draw fewer pixels: a step down after three slow seconds in a row, to
+// no less than 0.55 of the screen's. (Not in screenshots, and not while the tab is just starting.)
+let slow = 0;
+function keepUp(fps) {
+  if (shot || clock < 6 || document.hidden) return;
+  slow = fps < 27 ? slow + 1 : 0;
+  if (slow >= 3 && painter.scale > 0.56) { painter.setScale(Math.max(0.55, painter.scale * 0.82)); slow = 0; }
+  else if (slow >= 5 && sunLight.castShadow) sunLight.castShadow = false;     // the last resort
+}
 let fpsFrames = 0, fpsTime = 0, fpsValue = 0;
 function fpsCount(dt) {
   fpsFrames++; fpsTime += dt;
-  if (fpsTime >= 1) { fpsValue = fpsFrames / fpsTime; fpsFrames = 0; fpsTime = 0; if (fpsEl) fpsEl.textContent = `${fpsValue.toFixed(0)} fps · ${qualityName}`; }
+  if (fpsTime >= 1) { fpsValue = fpsFrames / fpsTime; keepUp(fpsValue); fpsFrames = 0; fpsTime = 0; if (fpsEl) fpsEl.textContent = `${fpsValue.toFixed(0)} fps · ${qualityName}`; }
 }
 // Place names: tap one to fly there
 const labels = makeLabels([
@@ -294,4 +291,4 @@ if (hint && !shot) {
   canvas.addEventListener("pointerdown", hide, { once: true });
   setTimeout(hide, 9000);
 } else hint?.remove();
-window.__corva = { sandbox, camera, layout, features, renderer, rig, terrain, fps: () => fpsValue, setTime: t => { live = false; dayT = t; } };   // for tests
+window.__corva = { painter, sandbox, camera, layout, features, renderer, rig, terrain, fps: () => fpsValue, setTime: t => { live = false; dayT = t; } };   // for tests

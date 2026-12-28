@@ -7,8 +7,8 @@
 // doesn't stutter; until then it keeps its old mesh. Tiles that are all sea are never built (the
 // sea plane covers them).
 //
-// Every tile shares one material, so the hillside detail texture and the lighting apply to the
-// whole island at once.
+// Every tile shares one material (surfaces.js), so the fine detail of rock, bushes and grass and
+// the lighting apply to the whole island at once.
 //
 // The nearest tiles also carry their trees (forests, olive groves, cypresses; tilework.js says
 // where), drawn as instanced meshes: one draw call per kind of tree per tile, however many trees.
@@ -18,23 +18,9 @@ import * as THREE from "../../vendor/three.module.min.js";
 import { BOUNDS, heightAt } from "../world/terrain.js";
 import { buildTile, tileIndex, shoreBytes, tileTrees } from "../world/tilework.js";
 import { getFeatures } from "../world/featuremap.js";
+import { groundMaterial } from "./surfaces.js";
+import { treeKinds } from "./foliage.js";
 
-// The trees: a simple shape each, scaled and tinted per tree. (geometry, colour, how to stand it:
-// y offset and scale from its size s)
-const TREES = {
-  pine:    { geo: () => new THREE.ConeGeometry(1, 1, 7).translate(0, 0.5, 0), color: "#2f3d25",
-             fit: s => [-0.5, 2.6 * s, 9 * s, 2.6 * s] },
-  oak:     { geo: () => new THREE.IcosahedronGeometry(1, 0), color: "#45502e",
-             fit: s => [3.3 * s, 3.4 * s, 2.8 * s, 3.4 * s] },
-  olive:   { geo: () => new THREE.IcosahedronGeometry(1, 0), color: "#6e7652",
-             fit: s => [1.3 * s, 1.9 * s, 1.35 * s, 1.9 * s] },
-  cypress: { geo: () => new THREE.ConeGeometry(1, 1, 6).translate(0, 0.5, 0), color: "#2c3a20",
-             fit: s => [-0.4, 1.0 * s, 9 * s, 1.0 * s] },
-  scrub:   { geo: () => new THREE.IcosahedronGeometry(1, 0), color: "#6b7446",
-             fit: s => [0.25 * s, 0.85 * s, 0.6 * s, 0.85 * s] },
-  boulder: { geo: () => new THREE.DodecahedronGeometry(1, 0), color: "#c2b39c",
-             fit: s => [0.1 * s, 0.8 * s, 0.5 * s, 0.7 * s] },
-};
 const m4 = new THREE.Matrix4(), qt = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), v3 = new THREE.Vector3(), sc = new THREE.Vector3(), tint = new THREE.Color();
 
 export class Terrain {
@@ -48,11 +34,8 @@ export class Terrain {
     this.treeSpacing = treeSpacing;
     this.treeLevels = treeLevels;
     this.group = new THREE.Group();
-    this.material = new THREE.MeshLambertMaterial({ vertexColors: true });
-    this.treeKinds = {};
-    for (const [k, t] of Object.entries(TREES)) {
-      this.treeKinds[k] = { geo: t.geo(), mat: new THREE.MeshLambertMaterial({ color: "#ffffff" }), base: new THREE.Color(t.color), fit: t.fit };
-    }
+    this.material = groundMaterial();               // colours from ground.js, fine detail from surfaces.js
+    this.treeKinds = treeKinds();                   // foliage.js
     this.indices = new Map();                       // res -> shared index buffer
     this.tiles = [];
     this.pending = 0;
@@ -172,7 +155,8 @@ export class Terrain {
         mesh.setMatrixAt(i, m4);
         mesh.setColorAt(i, tint.copy(K.base).multiplyScalar(shade));
       }
-      mesh.castShadow = level === 0;           // shadows only from the nearest trees
+      mesh.castShadow = level === 0 && kind !== "scrub";           // shadows only from the nearest trees
+      mesh.receiveShadow = true;
       mesh.computeBoundingSphere();
       this.group.add(mesh);
       t.trees.push(mesh);

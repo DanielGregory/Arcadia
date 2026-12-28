@@ -100,6 +100,8 @@ function seaFloor(x, z, s) { return Math.max(-14, s * 0.35) + fbm(x * 0.05, z * 
 // receding up the north shore. (Lowered by a third in step B: built as a backdrop for one fixed
 // view, from the air they stood as a 700 m wall behind the city.)
 function bayLand(x, z, s) {
+  // north of the harbour the cliff line is broken into buttresses and gullies
+  if (z < -80) s += (fbm(x * 0.028 + 3, z * 0.028 - 9, 3) - 0.45) * 34 * smooth(Math.min(1, (-z - 80) / 60)) * smooth(Math.min(1, Math.max(0, s / 14)));
   const hill = 66 * (1 - Math.exp(-Math.max(0, s - 8) / 52));      // (steeper than stage 1's: the city is stacked up it)
   // sheer cliffs about 30 m high north of the harbour (z < -90): the city above them stands on the
   // clifftop, as in the painting; the beach and quay south of them stay low (and so does the south
@@ -114,7 +116,11 @@ function bayLand(x, z, s) {
   const far = Math.pow(1 - Math.abs(fbm(x * 0.0022 + 9.1, z * 0.0022 - 4.4, 3) * 2 - 1), 4);      // the distant ranges
   const mountains = m > 0 ? (m * 0.3 + 110 * ridge + 120 * peaks + 150 * far * smooth(Math.min(1, m / 600)))
                            * smooth(Math.min(1, m / 260)) : 0;
-  return hill + summit + mountains + cliffs;
+  // crags: sharp ridges and gullies on the wild ground round the city (none in it)
+  const wild = Math.max(smooth(Math.min(1, Math.max(0, ((z < 0 ? -z - 170 : z - 260) / 90)))), smooth(Math.min(1, Math.max(0, (s - 190) / 80))));
+  const crags = wild > 0 ? wild * smooth(Math.min(1, Math.max(0, (s - 12) / 70)))
+    * (46 * Math.pow(1 - Math.abs(fbm(x * 0.0095 + 1.3, z * 0.0095 + 6.2, 5) * 2 - 1), 3) + 16 * (fbm(x * 0.03, z * 0.03 + 4, 3) - 0.5)) : 0;
+  return hill + summit + mountains + cliffs + crags;
 }
 
 // The rest of the island: rolling hills and basins (room for villages and olive groves), rising to
