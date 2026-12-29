@@ -28,11 +28,15 @@ import { makeCity, makeTrees } from "./scene/city.js";
 import { makeShips, makeSmoke, makeClouds } from "./scene/life.js";
 import { buildDaily, DAY, rate } from "./world/daily.js";
 import { makePeople } from "./scene/people.js";
+import { makeWalk } from "./walk.js";
+import { makeGallery } from "./scene/gallery.js";
+import { makeDreams } from "./scene/dream.js";
 import { breeze } from "./scene/foliage.js";
 import { Painter } from "./render/painterly.js";
 import { FlyRig } from "./camera.js";
 import { loadManifest, loadBackdrops, loadTextures, loadObject } from "./scene/aiassets.js";
 import { at } from "./world/layout.js";
+import { STORAGE } from "../../js/sandbox-data.js";
 import { loadSandbox, makeSandbox, seasonize } from "./sandbox.js";
 
 const qualityName = chooseQuality();
@@ -115,6 +119,7 @@ const daily = buildDaily(layout, features, sandboxData && !sandboxData.error ? s
 let following = null;                 // whoever the camera is keeping up with
 function follow(agent, close = true) {
   following = agent;
+  rig.chase = null;
   const p = people.whereIs(agent);
   if (close) rig.flyTo({ x: p.x, z: p.z, dist: Math.min(rig.goal.dist, 23), el: Math.max(rig.goal.el, 0.62) }, 1.6);
   let look = 0;
@@ -154,10 +159,20 @@ if (sandboxMode) {
 const shot = params.get("shot") === "1";
 const people = makePeople(daily, { lights: Q.lights, still: shot });
 sandbox?.setPeople(people);
+const gallery = makeGallery(daily.boards);                                 // the dream paintings, on the mole
+const dreams = makeDreams({ W: sandbox ? sandboxData.W : null, daily, mole: layout.mole });   // the lights over sleepers, and going into a dream
+// the mole's deck stands above the sea bed under it: the camera looks at the deck
+rig.raise = (x, z) => (layout.mole?.some(p => Math.hypot(p.x - x, p.z - z) < 3.6) ? 1.95 : null);
 // a tap: someone's lantern, someone in the street (the camera goes along with them), else fly to the place
 const flyTap = rig.tap.bind(rig), note = document.getElementById("note");
 rig.tap = (x, y) => {
+  if (dreams.on) { dreams.next(); return; }                               // in a dream: on to the next line
+  const dreamer = !walk.on && dreams.pick(x, y, camera);
+  if (dreamer) { walk.start(dreamer, false); walk.sleep(); return; }
+  const picture = gallery.pick(x, y, camera);
+  if (picture) { showPicture(picture); return; }
   const who = people.pick(x, y, camera);
+  if (walk.on) { if (who && who !== walk.agent) walk.start(who, false); return; }      // walking with someone: tap another to go with them
   if (who?.person && sandbox) { sandbox.showPerson(who.person); follow(who); return; }
   if (who) { follow(who); return; }
   following = null;
@@ -166,7 +181,7 @@ rig.tap = (x, y) => {
 for (const m of Object.values(city.materials)) m.needsUpdate = true;
 terrain.material.needsUpdate = true;
 scene.add(sky.mesh, sea.mesh, land, distant, rivers.group, paths, city.group, makeTrees(layout, terrain.treeKinds), ships.group,
-          smoke.points, people.group, clouds.group, ...people.lights);
+          smoke.points, people.group, gallery.group, dreams.group, clouds.group, ...people.lights);
 
 const sunLight = new THREE.DirectionalLight(0xffffff, 2);
 const hemi = new THREE.HemisphereLight(0xffffff, 0x444444, 1);
@@ -233,6 +248,7 @@ resize();
 
 const hazeNear = new THREE.Color(), hazeFar = new THREE.Color(), skyEdge = new THREE.Color(), VIOLET = new THREE.Color("#7f8cbf");
 // (time always runs, except in screenshots: a held clock would freeze everyone mid-step)
+let raised = 0;
 let dayT = fixedTime ?? START_TIME, live = !(shot && fixedTime !== null), clock = 0, lastNow = performance.now(), frames = 0;
 if (shot) clock = 40;   // as if the scene had been running a while
 function frame(now) {
@@ -240,10 +256,21 @@ function frame(now) {
   const dt = Math.max(0, Math.min(0.1, (now - lastNow) / 1000));
   lastNow = now;
   clock += dt;
-  if (live) dayT = (dayT + (dt * rate(dayT)) / DAY.seconds) % 1;
+  if (live) {
+    dayT += (dt * rate(dayT)) / DAY.seconds;
+    if (dayT >= 1) { dayT -= 1; people.newDay(); }
+  }
+  walk.update(dt, dayT);
   const state = dayState(dayT);
+  dreams.tint(state);
   applyDay(state, clock);
   rig.update(dt, clock);
+  dreams.update(dt, clock, state, camera);
+  // walking with someone, the words take the bottom of the screen: slide the picture up so they stay in view
+  const lift = (walk.on ? 1 : 0) - raised;
+  if (Math.abs(lift) > 0.001 || raised > 0.001) { raised += lift * Math.min(1, dt * 4); camera.setViewOffset(innerWidth, innerHeight, 0, innerHeight * 0.17 * raised, innerWidth, innerHeight); }
+  else if (camera.view?.enabled) camera.clearViewOffset();
+  gallery.update(camera, state, dt);
   sky.follow(camera);
   sea.follow(camera);
   terrain.update(camera.position);
@@ -282,12 +309,37 @@ function frame(now) {
 }
 requestAnimationFrame(frame);
 
+// walk a day with someone, waking to sleep (walk.js)
+const walk = makeWalk({ rig, people, daily, dreams, W: sandbox ? sandboxData.W : null, setTime: t => { dayT = t; } });
+sandbox?.onWalk(p => { const a = daily.agentOf.get(p.id); if (a) walk.start(a); });
+document.getElementById("walkStart").addEventListener("click", () => walk.start(following || walk.someone()));
+// (?walk=ID starts with one of the engine's people: links to a person's day)
+if (params.has("walk")) { const a = daily.agentOf.get(Number(params.get("walk"))) || walk.someone(); setTimeout(() => walk.start(a), 50); }
+
+// a painting, seen close: the picture and the dream it came from
+const picture = document.getElementById("picture");
+function showPicture(row) {
+  const day = new Date(row.day + "T12:00:00").toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" });
+  picture.querySelector("img").src = STORAGE + row.painting;
+  picture.querySelector("h2").textContent = `Dreamt on ${day}`;
+  picture.querySelector("p").textContent = row.remembered || row.raw || "";
+  picture.showModal();
+}
+picture.addEventListener("click", e => { if (e.target === picture || e.target.closest("button")) picture.close(); });
+document.getElementById("seeDreams").addEventListener("click", () => {
+  const b = daily.boards[1];
+  following = null; rig.follow = rig.chase = null;
+  if (b) rig.flyTo({ x: b.x, z: b.z, dist: 7.5, az: Math.atan2(b.at.z - b.z, b.at.x - b.x) + 0.85, el: 0.1 }, 4);
+});
+
 // who the camera is following and what they are doing: a line above the bar
 let said = "";
+const hour = t => t > 0.9 || t < 0.2;        // when most of the island is asleep
 function sayWho() {
+  if (walk.on) following = null;
   if (following && !rig.follow) following = null;      // (dragging the view lets go of them)
   const p = following;
-  const text = p ? `${p.person ? p.person.name : p.kind[0].toUpperCase() + p.kind.slice(1)}: ${p.now.label}` : "";
+  const text = !p && sandbox && !walk.on && hour(dayT) && rig.view.dist < 900 ? "Tap a light over a house to go into a dream" : p ? `${p.person ? p.person.name : p.kind[0].toUpperCase() + p.kind.slice(1)}: ${p.now.label}` : "";
   if (text !== said && note) { said = text; note.textContent = text; note.hidden = !text; }
 }
 
@@ -347,4 +399,4 @@ if (hint && !shot) {
   canvas.addEventListener("pointerdown", hide, { once: true });
   setTimeout(hide, 9000);
 } else hint?.remove();
-window.__corva = { painter, people, daily, follow, sandbox, camera, layout, features, renderer, rig, terrain, fps: () => fpsValue, setTime: t => { dayT = t; } };   // for tests
+window.__corva = { walk, gallery, dreams, showPicture, painter, people, daily, follow, sandbox, camera, layout, features, renderer, rig, terrain, fps: () => fpsValue, setTime: t => { dayT = t; } };   // for tests

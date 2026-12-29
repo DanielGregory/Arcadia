@@ -107,6 +107,7 @@ export class Ways {
   // is (x, z) inside a building (with a margin)?
   inside(x, z, m = 0.35) {
     for (const s of this.solidCells.get(key(Math.floor(x / 12), Math.floor(z / 12))) || []) {
+      if (s.soft) continue;                               // (a tree: it hides a view but nobody walks into it)
       const dx = x - s.x, dz = z - s.z;
       if (Math.abs(dx * s.c - dz * s.n) < s.d / 2 + m && Math.abs(dx * s.n + dz * s.c) < s.w / 2 + m) return true;
     }

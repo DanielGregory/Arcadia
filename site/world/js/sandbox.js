@@ -332,14 +332,16 @@ export function makeSandbox(data, { onFly, onFollow, daily } = {}) {
       <p class="sub">Home: ${esc(w.home.name)} · Routine this season: ${esc(w.routine.name)}</p>
       ${w.moved ? `<p class="sub">Last season: ${esc(w.prev.name)} → came to ${esc(w.now.name)}</p>` : ""}`;
   }
+  let startWalk = null;
   let folk = null, shown = null;             // everyone as they are drawn (scene/people.js), and whose panel is open
   const agentOf = new Map(daily.people.filter(a => a.person).map(a => [a.person.id, a]));
   function showPerson(p, fly = false) {
     show(personHtml(W, p, { codexLink: true, maxDreams: 24 }));
     shown = agentOf.get(p.id) || null;
     const head = panel.querySelector(".person-head");
-    (head || panel.firstElementChild).insertAdjacentHTML("afterend", (shown ? `<p class="now"><b></b> <button class="follow">Follow</button></p>` : "") + whereHtml(p));
+    (head || panel.firstElementChild).insertAdjacentHTML("afterend", (shown ? `<p class="now"><b></b> <button class="follow">Follow</button> <button class="follow day">Walk their day</button></p>` : "") + whereHtml(p));
     panel.querySelector(".follow")?.addEventListener("click", () => onFollow?.(agentOf.get(p.id)));
+    panel.querySelector(".day")?.addEventListener("click", () => { panel.hidden = true; startWalk?.(p); });
     const l = litById.get(p.id);
     if (fly && shown && folk && !folk.whereIs(shown).hidden) onFollow?.(shown);
     else if (fly && l) onFly?.({ x: l.v.x, z: l.v.z, dist: Math.hypot(l.v.x, l.v.z) < 400 ? 70 : 220, el: 0.5 });
@@ -523,5 +525,5 @@ export function makeSandbox(data, { onFly, onFollow, daily } = {}) {
   const moved = paths.length;
   const title = `Sandbox · ${world.season[0].toUpperCase() + world.season.slice(1)}, year ${world.year} · ${present.length} people · ${moved} on the move` +
                 (nowDreams.length ? ` · ${nowDreams.length} dreams in the sky` : "");
-  return { group, update, tap, light, title, showPerson, setPeople: q => { folk = q; }, season: world.season };
+  return { group, update, tap, light, title, showPerson, onWalk: f => { startWalk = f; }, setPeople: q => { folk = q; }, season: world.season };
 }

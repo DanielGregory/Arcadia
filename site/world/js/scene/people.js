@@ -36,12 +36,14 @@ export function makePeople(daily, { lights = 0, still = false } = {}) {
   for (const p of people) dress(p);
   const max = people.length + 240;           // (room for event crowds, added after this)
   const short = makeBodies(max, false), long = makeBodies(max, true);
-  group.add(short.mesh, long.mesh);
+  const FINE = 36, shortFine = makeBodies(FINE, false, true), longFine = makeBodies(FINE, true, true);      // the few close by, in detail
+  group.add(short.mesh, long.mesh, shortFine.mesh, longFine.mesh);
 
   // planning everyone's day takes a moment: a few at a time, so the first seconds stay smooth
   let planned = 0;
   function prepare(ms) {
     const end = performance.now() + ms;
+    while (waiting.length && planned >= people.length && performance.now() < end) daily.plan(waiting.pop());
     while (planned < people.length && (still || performance.now() < end)) { const p = people[planned++]; dress(p); daily.plan(p); }
   }
 
@@ -80,14 +82,16 @@ export function makePeople(daily, { lights = 0, still = false } = {}) {
     prepare(9);
     sailors.update(t, time, state);
     const cx = camera.position.x, cy = camera.position.y, cz = camera.position.z;
-    let a = 0, b = 0, l = 0;
+    let a = 0, b = 0, l = 0, fa = 0, fb = 0;
     near.length = 0;
     for (let i = 0; i < planned; i++) {
       const p = people[i], o = whereAt(p, t, time, p.now);
       if (o.hidden) continue;
       const d = Math.hypot(o.x - cx, o.y - cy, o.z - cz);
       if (d > DRAW) continue;
-      if (p.robe) long.set(b++, o, p); else short.set(a++, o, p);
+      const fine = d < 26;
+      if (p.robe) fine && fb < FINE ? longFine.set(fb++, o, p) : long.set(b++, o, p);
+      else fine && fa < FINE ? shortFine.set(fa++, o, p) : short.set(a++, o, p);
       if (state.night > 0.02 && (p.lamp || (o.walking && hash(p.id, 21) < 0.7) || hash(p.id, 22) < 0.3)) {
         const s = Math.sin(o.yaw), k = Math.cos(o.yaw);
         lampPos[l * 3] = o.x + k * 0.3 + s * 0.15; lampPos[l * 3 + 1] = o.y + 0.85; lampPos[l * 3 + 2] = o.z - s * 0.3 + k * 0.15;
@@ -97,7 +101,7 @@ export function makePeople(daily, { lights = 0, still = false } = {}) {
       }
     }
     for (const boat of sailors.boats) for (const m of boat.crew) if (Math.hypot(m.now.x - cx, m.now.z - cz) < DRAW && a < max) short.set(a++, m.now, m);
-    short.done(a); long.done(b);
+    short.done(a); long.done(b); shortFine.done(fa); longFine.done(fb);
     lampGeo.setDrawRange(0, l);
     lampGeo.attributes.position.needsUpdate = lampGeo.attributes.bright.needsUpdate = true;
     lampU.night.value = state.night;
@@ -105,8 +109,10 @@ export function makePeople(daily, { lights = 0, still = false } = {}) {
     near.sort((p, q) => p.d - q.d);
     pools.forEach((L, i) => {
       const n = near[i];
-      L.intensity = n ? state.night * 45 * lampOn[n.l] : 0;
-      if (n) L.position.set(lampPos[n.l * 3], lampPos[n.l * 3 + 1] + 0.7, lampPos[n.l * 3 + 2]);
+      // (dimmer and higher up when you stand beside it, or it burns out the person carrying it)
+      const by = n ? Math.min(1, Math.max(0.16, Math.hypot(lampPos[n.l * 3] - camera.position.x, lampPos[n.l * 3 + 2] - camera.position.z) / 40)) : 1;
+      L.intensity = n ? state.night * 45 * by * lampOn[n.l] : 0;
+      if (n) L.position.set(lampPos[n.l * 3], lampPos[n.l * 3 + 1] + 0.7 + (1 - by) * 1.1, lampPos[n.l * 3 + 2]);
     });
 
     // sheep: the flock wanders a slow curve; each one ambles after its own place in it, head down most of the time
@@ -145,6 +151,11 @@ export function makePeople(daily, { lights = 0, still = false } = {}) {
     gulls.done();
   }
 
+  // a new day (time has run past midnight): the engine's people choose again what to do with it. They are planned a
+  // few at a time like everyone else; until then the end of yesterday (at home, asleep) still holds
+  let waiting = [];
+  function newDay() { daily.newDay(daily.day + 1); waiting = daily.named.slice(); }
+
   // the nearest person on screen within a finger's width of a tap (not from too far off to see them)
   const v = new THREE.Vector3();
   function pick(x, y, camera, reach = 24) {
@@ -162,7 +173,7 @@ export function makePeople(daily, { lights = 0, still = false } = {}) {
     }
     return best?.p || null;
   }
-  return { group, lights: pools, update, pick, people, boats: sailors.boats, prepare,
+  return { group, lights: pools, newDay, update, pick, people, boats: sailors.boats, prepare,
            whereIs: p => whereAt(p, t0, clock, p.now), get ready() { return planned >= people.length; } };
 }
 

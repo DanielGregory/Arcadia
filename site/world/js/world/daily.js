@@ -14,14 +14,16 @@
 
 import { rng } from "./layout.js";
 import { coastX } from "./terrain.js";
+import { boardsAlong } from "./boards.js";
+import { personalDay } from "./character.js";
 import { Ways, makeRoute, along, walkHeight } from "./ways.js";
 
 export const POSE = { stand: 0, walk: 1, talk: 2, work: 3, sit: 4, pray: 5, dance: 6, reach: 7, hold: 8 };
 export const PROP = { none: 0, jar: 1, sack: 2, staff: 3, hammer: 4, spear: 5 };
 
-// How long a day lasts on screen. A minute is an hour by day, so walking looks like walking; the night goes by
-// three times as fast.
-export const DAY = { seconds: 1440, nightRate: 3, dusk: 0.88, dawn: 0.235 };
+// How long a day lasts on screen. Forty minutes at the daytime pace (an hour is a hundred seconds), so walking
+// looks like walking and doesn't eat the whole day; the night goes by four times as fast.
+export const DAY = { seconds: 2400, nightRate: 4, dusk: 0.88, dawn: 0.235 };
 export const rate = t => ((t % 1) > DAY.dusk || (t % 1) < DAY.dawn ? DAY.nightRate : 1);
 
 const hash = (a, b = 0) => { const s = Math.sin(a * 127.1 + b * 311.7 + 74.7) * 43758.5453; return s - Math.floor(s); };
@@ -37,17 +39,21 @@ export function buildDaily(L, features, W, { townsfolk = 300, seed = 1717 } = {}
   if (L.mole) lines.push({ pts: L.mole.map(p => ({ x: p.x, z: p.z, y: 1.95 })), step: 3 });
   const ways = new Ways(lines, [
     ...L.houses.map(h => ({ x: h.x, z: h.z, w: h.w, d: h.d, rot: h.rot, top: h.y + h.h + 2.4 })),
+    ...boardsAlong(L.mole).map(b => ({ x: b.x, z: b.z, w: 0.7, d: 2.9, rot: b.yaw, soft: true, top: b.y + 2.6 })),
+    ...(L.retaining || []).map(w => ({ x: w.x, z: w.z, w: w.len, d: 1.1, rot: w.rot, soft: true, top: w.top })),
+    ...L.trees.filter(t => t.kind !== "scrub").map(t => ({ x: t.x, z: t.z, w: 1.5, d: 1.5, rot: 0, soft: true, top: t.y + 5 * t.s })),
     ...L.temples.map(t => ({ x: t.x, z: t.z, w: t.w + 3.2, d: t.d + 3.2, rot: t.rot, top: t.y + 11.5 * t.scale })),
   ]);
 
   // --- places people go to --------------------------------------------------------------------------
-  const taken = [];
-  const clear = (x, z, gap) => taken.every(q => Math.abs(q.x - x) > gap || Math.abs(q.z - z) > gap || Math.hypot(q.x - x, q.z - z) > gap);
+  const taken = [], today = [];                 // spots spoken for: for good, and for today only (the engine's people)
+  let spots = taken;
+  const clear = (x, z, gap) => [taken, today].every(l => l.every(q => Math.abs(q.x - x) > gap || Math.abs(q.z - z) > gap || Math.hypot(q.x - x, q.z - z) > gap));
   // an open bit of ground near (x, z), the closest that is free; reserved for whoever asked
   function open(x, z, gap = 1, reach = 45, steep = 0.75) {
     for (let k = 0; k < 420; k++) {
       const d = reach * Math.sqrt(k / 420), a = k * 2.399963, px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d;
-      if (ways.standable(px, pz, steep) && clear(px, pz, gap)) { const s = { x: px, z: pz }; taken.push(s); return s; }
+      if (ways.standable(px, pz, steep) && clear(px, pz, gap)) { const s = { x: px, z: pz }; spots.push(s); return s; }
     }
     return { x, z };
   }
@@ -74,6 +80,10 @@ export function buildDaily(L, features, W, { townsfolk = 300, seed = 1717 } = {}
   const market = new Place("the market", -32.6, 4), harbour = new Place("the harbour", quayX(6), 6);
   const temple = new Place("the sea temple", 14, -26), summit = new Place("the summit temple", -92, -8);
   const upper = new Place("the terraces", -55, -36), gate = new Place("the western gate", -150, 6);
+  const hall = new Place("the council hall", -8, 47);
+  // the end of the mole, out in the water: a line of places to stand on its stones
+  const mole = new Place("the mole", 0, 0, { center: L.mole ? L.mole[L.mole.length - 2] : { x: harbour.x, z: harbour.z } });
+  mole.alone = () => { const q = L.mole ? L.mole[L.mole.length - 1 - (mole.i = ((mole.i || 0) + 1) % 6)] : harbour; return mole.at({ x: q.x + 0.8, z: q.z, y: L.mole ? 1.95 : undefined }, 1.2 + hash(mole.i) * 0.8); };
   const squares = L.squares.map((q, i) => ({ ...new Place((features.villages[i]?.name || "the village") + "'s square", q.x, q.z, { reach: 16 }), v: features.villages[i] }))
     .map(o => Object.setPrototypeOf(o, Place.prototype));
 
@@ -100,6 +110,9 @@ export function buildDaily(L, features, W, { townsfolk = 300, seed = 1717 } = {}
   for (const z of [-20, -8, 30, 44]) stall(harbour, quayX(z) - 2.4, z, 6);
   for (const q of squares) for (let i = 0; i < 2; i++) stall(q, q.x + Math.cos(i * 2.2 + 1) * 8, q.z + Math.sin(i * 2.2 + 1) * 8, 8);
   const inFront = (s, k) => { const a = s.yaw + (k - 0.5) * 0.9; return s.place.at({ x: s.x + Math.sin(a) * 2.1, z: s.z + Math.cos(a) * 2.1 }, a + Math.PI, { pose: POSE.talk }); };
+  // the dream paintings on the mole (scene/gallery.js), and the places to stand in front of them
+  const boards = boardsAlong(L.mole), paintings = { front: k => { const b = boards[Math.floor(k * boards.length)]; return b && mole.at({ x: b.at.x, z: b.at.z, y: 1.95 }, Math.atan2(b.x - b.at.x, b.z - b.at.z), { pose: POSE.stand }); } };
+  for (const q of [market, harbour]) q.stallFront = k => { const own = stalls.filter(s => s.place === q); return own.length ? inFront(own[Math.floor(k * own.length)], hash(k, 7)) : q.alone(); };
   const behind = s => s.place.at({ x: s.x - Math.sin(s.yaw) * 1.15, z: s.z - Math.cos(s.yaw) * 1.15 }, s.yaw, { pose: POSE.talk });
 
   // --- homes -------------------------------------------------------------------------------------------
@@ -128,43 +141,84 @@ export function buildDaily(L, features, W, { townsfolk = 300, seed = 1717 } = {}
     return placeOf.get(p.id);
   };
   const WORK = {   // what work looks like at each kind of place
-    market: s => ({ ...s.talking() }), harbour: s => ({ ...s.alone(), pose: POSE.work }), shipyard: s => ({ ...s.alone(), pose: POSE.work, prop: PROP.hammer }),
+    market: s => s.talking(), harbour: s => ({ ...s.alone(), pose: POSE.work }), shipyard: s => ({ ...s.alone(), pose: POSE.work, prop: PROP.hammer }),
     quarry: s => ({ ...s.alone(2.5), pose: POSE.work, prop: PROP.hammer }), groves: s => ({ ...s.alone(4), pose: POSE.reach }),
     temple: s => ({ ...s.alone(), pose: POSE.pray }), pasture: s => ({ ...s.alone(6), pose: POSE.hold, prop: PROP.staff }), hall: s => s.talking(),
   };
+  const named = [];
   if (W) for (const p of W.people) {
     const w = W.where(p.id);
     if (!w) continue;
     const age = W.age(p) ?? 30, k = p.id;
-    if (age < 3) continue;                                         // babies stay in
-    const now = enginePlace(w.now), away = w.now.id !== w.home.id;
     // they sleep at home if it is within reach of their day, else near where they are staying
     const far = Math.hypot(w.home.x - w.now.x, w.home.z - w.now.z) > 380, bed = far ? w.now : w.home;
     const h = nearestHouse(bed.x, bed.z, Math.floor(hash(k, 1) * (Math.hypot(bed.x, bed.z) < 400 ? 4 : 3)));
-    const home = door(h), inCity = Math.hypot(h.x + 60, h.z) < 330;
-    const square = inCity ? (hash(k, 2) < 0.6 ? market : harbour) : squares.find(q => Math.hypot(q.x - h.x, q.z - h.z) < 260);
-    const homeName = far ? "where they are staying" : "home", stops = [];
-    if (age < 12) stops.push({ spot: yard(home, 1), until: 0.4, play: 5, label: "playing outside" }, ...(square ? [{ spot: square.alone(), until: 0.62, play: 7, label: `playing in ${square.name}` }] : []),
-                             { spot: yard(home, 2), until: 0.74, play: 5, label: "playing outside" });
-    else if (away) {
-      const work = (WORK[w.now.kind] || (s => s.talking()))(now), label = w.why === "act" ? `at ${w.now.name}` : `${w.doing}${w.doing.includes(w.now.name.replace("the ", "")) ? "" : `, at ${w.now.name}`}`;
-      stops.push({ spot: work, until: 0.47 + hash(k, 3) * 0.05, label });
-      if (square && square !== now && hash(k, 4) < 0.6) stops.push({ spot: square.talking(), until: 0.57, label: `resting in ${square.name}` });
-      stops.push({ spot: work, until: 0.68 + hash(k, 5) * 0.06, label });
-    } else {
-      stops.push({ spot: yard(home, 1), until: 0.4 + hash(k, 6) * 0.05, pose: age > 60 ? POSE.sit : POSE.work, label: "busy about the house" });
-      if (square && age < 78) stops.push({ spot: square.talking(), until: 0.56 + hash(k, 7) * 0.06, label: `on an errand to ${square.name}` });
-      stops.push({ spot: yard(home, 3), until: 0.7, pose: age > 50 ? POSE.sit : POSE.stand, label: "sitting outside the house" });
+    add({ person: p, home: door(h), homeName: far ? "where they are staying" : "home", bed, w, tall: age < 3 ? 0.44 : Math.min(1, 0.52 + age * 0.03) * (p.sex === "f" ? 0.95 : 1.01), old: age > 58,
+          robe: p.sex === "f" || age > 58 || ["head", "priest"].includes(p.role), beard: p.sex === "m" && age > 24 && hash(k, 12) < 0.75,
+          color: W.houseColor(p.house_id), hair: hairOf(p, age), speed: age < 12 ? 1.5 : age > 62 ? 0.9 : 1.25 + hash(k, 11) * 0.25 });
+    named.push(people[people.length - 1]);
+  }
+  const agentOf = new Map(named.map(a => [a.person.id, a]));
+
+  // A new day for the engine's people: where each will go, and with whom (world/character.js says why).
+  let dayNumber = -1;
+  function newDay(n) {
+    dayNumber = n;
+    today.length = 0;                                 // yesterday's places to stand are free again
+    const circles = new Map(), hearths = new Map(), couples = new Map();
+    // a seat among others at a place at a time of day: circles of up to four fill one after another, so people
+    // who go to the same place at the same hour do meet; family and friends are looked for first
+    const meet = (place, slot, p) => {
+      const k = place.name + slot, list = circles.get(k) || circles.set(k, []).get(k);
+      const kin = c => c.who.some(q => q.house_id === p.house_id || W.ties(p.id).some(t => t.p.id === q.id));
+      let c = list.find(c => c.who.length < 4 && kin(c) && hash(p.id, n) < 0.6) || list.find(c => c.who.length < 4 && c.who.length > 0 && (c.who.length < 2 || hash(p.id, c.s.x) < 0.7));
+      if (!c) { c = { s: open(place.x, place.z, 2.4, place.reach, place.steep), who: [], a0: hash(p.id, n) * 6.283 }; list.push(c); }
+      const a = c.a0 + [0, 0.5, 0.25, 0.75][c.who.length] * Math.PI * 2;
+      c.who.push(p);
+      return place.at({ x: c.s.x + Math.cos(a) * 0.8, z: c.s.z + Math.sin(a) * 0.8 }, Math.atan2(-Math.cos(a), -Math.sin(a)), { pose: POSE.talk });
+    };
+    // supper: everyone of a house sleeping at the same place sits down together outside it
+    const table = a => {
+      const k = a.person.house_id + ":" + a.bed.id;
+      if (!hearths.has(k)) {
+        const n = named.filter(b => b.person.house_id === a.person.house_id && b.bed.id === a.bed.id && (W.age(b.person) ?? 30) >= 3).length;
+        const place = enginePlace(a.bed), r = Math.max(0.9, n * 0.13), s = open(place.x, place.z, r + 1.6, 60, 0.6);
+        for (let i = 0; i < 8; i++) today.push({ x: s.x + Math.cos(i * 0.785) * r, z: s.z + Math.sin(i * 0.785) * r });
+        hearths.set(k, { s, r, n, i: 0, place });
+      }
+      const q = hearths.get(k);
+      if (q.n < 2) return null;
+      return () => { const a = (q.i++ / q.n) * Math.PI * 2; return q.place.at({ x: q.s.x + Math.cos(a) * q.r, z: q.s.z + Math.sin(a) * q.r }, Math.atan2(-Math.cos(a), -Math.sin(a))); };
+    };
+    // couples keep an hour together, some days
+    const partnerOf = a => {
+      const tie = W.ties(a.person.id).find(t => (t.kind === "spouse" || t.kind === "betrothed") && agentOf.has(t.p.id)), b = tie && agentOf.get(tie.p.id);
+      if (!b || Math.hypot(a.home.x - b.home.x, a.home.z - b.home.z) > 330) return null;
+      const k = Math.min(a.person.id, b.person.id) * 1000 + Math.max(a.person.id, b.person.id);
+      if (hash(k, n * 5.1) > (tie.kind === "betrothed" ? 0.8 : 0.45)) return null;
+      const inCity = Math.hypot(a.home.x + 60, a.home.z) < 330;
+      if (!couples.has(k)) { const place = inCity ? [mole, summit, upper, temple][Math.floor(hash(k, n) * 4)] : squareNear(a); if (!place) return null; couples.set(k, { place, s: place.alone(2.6), i: 0 }); }
+      const c = couples.get(k), side = c.i++ ? 1 : -1;
+      return { kind: tie.kind, name: b.person.name, spot: c.place.at({ x: c.s.x + side * 0.42, z: c.s.z, y: c.s.y }, -side * Math.PI / 2, { pose: POSE.talk }) };
+    };
+    const squareNear = a => (Math.hypot(a.home.x + 60, a.home.z) < 330 ? market : squares.find(q => Math.hypot(q.x - a.home.x, q.z - a.home.z) < 260));
+    spots = today;
+    for (const a of named) {
+      const w = a.w, now = enginePlace(w.now), away = w.now.id !== w.home.id;
+      const label = w.why === "act" ? `at ${w.now.name}` : `${w.doing}${w.doing.includes(w.now.name.split(" ").pop()) ? "" : `, at ${w.now.name}`}`;
+      const work = away && { spot: (WORK[w.now.kind] || (s => s.talking()))(now), label, why: w.why === "act" ? "this is where the season has taken them" : null, event: w.event };
+      const ctx = { POSE, places: { market, harbour, temple, summit, upper, gate, mole, hall, paintings }, city: Math.hypot(a.home.x + 60, a.home.z) < 330, square: squareNear(a), yard: k => yard(a.home, k), work, meet,
+                    hearth: table(a), partner: (W.age(a.person) ?? 30) >= 14 ? partnerOf(a) : null };
+      const d = personalDay(a.person, W, ctx, n);
+      Object.assign(a, { stops: d.stops, wake: d.wake, bedWhy: d.bed, sleep: 0.93 });
     }
-    if (square && age >= 14 && hash(k, 8) < 0.6) stops.push({ spot: square.talking(), until: 0.8 + hash(k, 9) * 0.07, label: `out for the evening in ${square.name}` });
-    add({ person: p, home, homeName, stops, tall: Math.min(1, 0.52 + age * 0.03) * (p.sex === "f" ? 0.95 : 1.01), old: age > 58, robe: p.sex === "f" || age > 58 || ["head", "priest"].includes(p.role),
-          color: W.houseColor(p.house_id), hair: hairOf(p, age), speed: age < 12 ? 1.5 : age > 62 ? 0.85 : 1.2 + hash(k, 11) * 0.3 });
+    spots = taken;
   }
 
   // --- townsfolk ----------------------------------------------------------------------------------------
   const cityHouses = L.houses.filter(h => Math.hypot(h.x + 60, h.z) < 210), DYES = ["#c9b28a", "#d8cdb4", "#b0785a", "#8a9a86", "#a89a80", "#9c5f4a", "#7f8ea0", "#c79a5a", "#e2dac8", "#8d7560"];
   const nobody = (kind, home, stops, extra = {}) => add({ kind, home, homeName: "home", stops, tall: 0.93 + r() * 0.12, robe: r() < 0.45, color: pick(r, DYES),
-                                                          hair: pick(r, ["#2a1d14", "#3a2618", "#1c1512", "#5a4028", "#8a8078"]), ...extra });
+                                                          beard: r() < 0.4, hair: pick(r, ["#2a1d14", "#3a2618", "#1c1512", "#5a4028", "#8a8078"]), ...extra });
   const ROLES = [
     [16, "porter", h => { const a = harbour.alone(), b = market.alone(), s = [];       // back and forth between quay and market
       for (let t = 0.36; t < 0.72; t += 0.1) s.push({ spot: a, until: t, pose: POSE.work, carry: PROP.none, label: "loading at the quay" }, { spot: b, until: t + 0.05, carry: PROP.sack, label: "bringing goods to market" });
@@ -246,7 +300,8 @@ export function buildDaily(L, features, W, { townsfolk = 300, seed = 1717 } = {}
     return c;
   }
 
-  return { people, ways, stalls, herds, donkeys, scene, market, harbour, squares, plan: p => plan(p, ways) };
+  if (W) newDay(0);
+  return { people, boards, named, agentOf, newDay, get day() { return dayNumber; }, ways, stalls, herds, donkeys, scene, market, harbour, squares, plan: p => plan(p, ways) };
 }
 
 function hairOf(p, age) {
@@ -257,6 +312,22 @@ function hairOf(p, age) {
   if (/fair|blond|gold|honey/.test(h)) return "#b08a4c";
   if (/brown|chestnut/.test(h)) return "#4a2f1c";
   return "#1e1612";
+}
+
+// Who is with them: everyone standing within a few steps through (most of) a stretch spent somewhere.
+export function company(p, leg, people) {
+  const s = p.day[leg];
+  if (!s || s.route || s.hidden) return [];
+  const mid = (s.t0 + s.t1) / 2, out = [], reach = s.supper ? 4.5 : 2.3;
+  for (const q of people) {
+    if (q === p || !q.day) continue;
+    for (const o of q.day) for (const u of [mid, mid + 1]) {
+      if (o.route || o.hidden || u < o.t0 || u >= o.t1) continue;
+      const d = Math.hypot(o.x - s.x, o.z - s.z);
+      if (d < reach && (!s.supper || o.supper || d < 2) && !out.some(e => e.q === q)) out.push({ q, d: d - (q.person ? 10 : 0) });
+    }
+  }
+  return out.sort((a, b) => a.d - b.d).map(o => o.q);
 }
 
 // Turn a person's stops into their day: stretches [{ t0, t1, ... }] from waking to the next waking. Walking takes
@@ -277,10 +348,10 @@ function plan(p, ways) {
   for (const s of p.stops) {
     if (t > sleep - 0.02 || s.until < t) continue;
     const nm = s.spot.place?.name || (s.spot.home ? "home" : s.spot.name), going = s.inside || s.spot.home ? `walking ${p.homeName === "home" ? "home" : "back"}` : `on the way to ${nm || "work"}`;
-    if (!walk(s.spot, s.carry ?? p.prop, `${going}${last && last !== nm ? ` from ${last}` : ""}`)) continue;
+    if (!walk(s.spot, s.carry ?? p.prop, s.supper ? "going in to supper" : `${going}${last && last !== nm ? ` from ${last}` : ""}`)) continue;
     const until = Math.max(t + 0.008, s.until);
     const q = { t0: t, t1: until, x: s.spot.x, z: s.spot.z, y: s.spot.y ?? walkHeight(s.spot.x, s.spot.z), yaw: s.spot.yaw || 0, hidden: s.inside,
-                pose: s.pose ?? s.spot.pose ?? POSE.stand, prop: s.prop ?? s.spot.prop ?? PROP.none, label: s.label };
+                pose: s.pose ?? s.spot.pose ?? POSE.stand, prop: s.prop ?? s.spot.prop ?? PROP.none, label: s.label, why: s.why, supper: s.supper, deed: s.deed, place: nm };
     if (s.play) q.play = loop(s.spot, s.play, p.seed, ways);
     day.push(q);
     t = until; here = s.spot; last = s.inside ? "home" : nm || "work";
@@ -288,7 +359,7 @@ function plan(p, ways) {
   if (here !== p.home && day.length) walk(p.home.hub == null && here.hub == null ? { ...p.home, hub: ways.access(p.home.x, p.home.z) } : p.home, p.prop, `walking ${p.homeName === "home" ? "home" : "back to " + p.homeName}`);
   const y = walkHeight(p.home.x, p.home.z);
   day.push({ t0: t, t1: p.wake + 1, x: p.home.x, y, z: p.home.z, yaw: p.home.yaw || 0, hidden: true, pose: 0, prop: 0, label: p.homeName === "home" ? "at home, indoors" : "indoors" });
-  p.day = day;
+  p.day = day; p.leg = 0;
   return day;
 }
 // a wobbly ring to run round (children at play, a search party going over the ground), kept off the houses and the water

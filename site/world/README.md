@@ -27,6 +27,11 @@ js/scene/boats.js       merchant ships, galleys and fishing boats, lofted from t
 js/scene/rivers.js      the rivers' flowing water
 js/world/ways.js         every street, stair and road as one network; the way from anywhere to anywhere (no three.js)
 js/world/daily.js        everyone's day: who, where to, when, doing what; stalls, herds, event crowds     (no three.js)
+js/world/character.js    how one of the engine's people spends a day, from their temperament, values, quirks and family
+js/world/boards.js       where the dream paintings stand on the mole
+js/walk.js               walk a day with someone: the camera beside them, the words, the strip of their day
+js/scene/dream.js        lights over sleepers; the still sea a dream is told on
+js/scene/gallery.js      the dream paintings (`mornings` table), hung on the mole as you come near
 js/scene/people.js       draws them all where they are now; lamps, sheep, donkeys, gulls, stalls, boats under way
 js/scene/figures.js      the bodies, and the shader that moves their limbs
 js/scene/labels.js      place names; tap one to fly there
@@ -79,6 +84,12 @@ the resolution step by step, then turns shadows off. After changing the look, al
 (`whereAt(person, t)`), not a simulation stepped forward, so the time buttons can jump about and it costs about a tenth
 of a millisecond a frame. In `?world=sandbox` the engine's own people walk about, at the places the location model
 gives them (`site/js/locations.js`); unnamed townsfolk fill the streets (`townsfolk` in config.js). **The hours,
-errands and poses are imagined and are never written back: the engine alone says what happened.** A day lasts 24
-minutes (`DAY` in daily.js), the night going by three times as fast. Tap anyone to follow them; drag to let go.
+errands and poses are imagined and are never written back: the engine alone says what happened.** A day lasts
+about 30 minutes (`DAY` in daily.js), the night going by four times as fast. Tap anyone to follow them; drag to let go.
 The babies stay in, and so do Livia and Soren: the location model has no place for the absent.
+
+**Walking a day (Dec 29 2026).** `?walk=ID` (a person's number) or the button. The day is cut to a few minutes:
+long roads and long stops are skipped through; the strip can be dragged. Each stop says why, from the person's
+traits; the thoughts are their beliefs and the dreams their dreams, both as the Codex already shows them, so nothing
+sealed can appear. The day ends in their newest dream: shapes are matched to its words (`WORDS` in dream.js), and
+if a painting of it exists it closes the dream. At night, tapping a light over a house goes straight into a dream.

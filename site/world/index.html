@@ -46,8 +46,53 @@
   .sb-label.event { background: rgba(80, 30, 14, .55); font-style: normal; }
   .sb-name { position: absolute; left: 0; top: 0; pointer-events: none; font: 12px Georgia, serif; color: #fff8ea; white-space: nowrap;
              padding: 0 2px 1px; border-bottom: 2px solid transparent; text-shadow: 0 1px 2px rgba(0,0,0,.8), 0 0 8px rgba(0,0,0,.5); }
-  #note { position: fixed; left: 50%; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 62px); transform: translateX(-50%); max-width: min(560px, calc(100vw - 32px));
+  #note { position: fixed; left: 50%; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 106px); transform: translateX(-50%); max-width: min(560px, calc(100vw - 32px));
           font: 15px/1.35 Georgia, serif; color: #fff8ea; text-align: center; text-shadow: 0 1px 3px rgba(0,0,0,.85), 0 0 14px rgba(0,0,0,.6); pointer-events: none; }
+  #starts { position: fixed; left: 50%; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 56px); transform: translateX(-50%); display: flex; gap: 8px; }
+  #starts button { font: 15px Georgia, serif; color: #2b1c10;
+               background: #f0c987; border: 0; border-radius: 99px; padding: 9px 18px; cursor: pointer; box-shadow: 0 2px 10px rgba(0,0,0,.35); white-space: nowrap; }
+  #starts button:hover { background: #f7d79e; }
+  #seeDreams { background: #dfe6e2 !important; }
+  @media (max-width: 520px) { #starts button { font-size: 14px; padding: 9px 13px; } }
+  #picture { border: 0; border-radius: 8px; padding: 0 0 18px; width: min(900px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); background: #1c120b; color: #fff6e6; font: 17px/1.5 Georgia, serif; }
+  #picture::backdrop { background: rgba(10,6,3,.8); }
+  #picture img { display: block; width: 100%; max-height: 62dvh; object-fit: contain; background: #0d0805; }
+  #picture h2 { font: 22px/1.2 Georgia, serif; margin: 16px 20px 6px; } #picture p { margin: 0 20px 14px; max-width: 66ch; white-space: pre-line; color: #ecdcc0; }
+  #picture button { font: 15px Georgia, serif; color: inherit; background: rgba(255,240,210,.14); border: 1px solid rgba(255,240,210,.32); border-radius: 99px; padding: 8px 16px; margin-left: 20px; cursor: pointer; }
+  body.dreaming .sb-label, body.dreaming .sb-name, body.dreaming #walk .strip, body.dreaming .labels { display: none !important; }
+  #walk .told { font-size: 21px; line-height: 1.4; }
+  /* walking a day with someone */
+  body.walking .bar, body.walking .title, body.walking #sbPeople, body.walking #note, body.walking #hint, body.walking #starts, body.walking #sbPanel, body.walking .labels .place,
+  body.walking .sb-label.estate { display: none; }
+  #walk { position: fixed; inset: auto 0 0 0; padding: 70px max(18px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left)); color: #fff6e6; pointer-events: none;
+          font: 17px/1.45 Georgia, serif; text-shadow: 0 1px 2px rgba(0,0,0,.7); background: linear-gradient(to top, rgba(18,11,6,.86), rgba(18,11,6,.62) 55%, rgba(18,11,6,0)); }
+  #walk[hidden], #walkEnd[hidden] { display: none; }
+  #walk .in { max-width: 760px; margin: 0 auto; }
+  #walk .who { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+  #walk .who img, #walk .who svg { width: 46px; height: 56px; object-fit: cover; border-radius: 5px; flex: none; }
+  #walk .who b { font-weight: 400; font-size: 22px; line-height: 1.15; display: block; }
+  #walk .who small { color: #dcc8a6; font-size: 14px; }
+  #walk .who time { margin-left: auto; font-size: 22px; font-variant-numeric: tabular-nums; }
+  #walk .say { min-height: 4.4em; margin: 0 0 10px; max-width: 62ch; }
+  #walk .say p { margin: 0 0 3px; }
+  #walk .say .soft { color: #e6d3b1; font-style: italic; }
+  #walk .strip { position: relative; display: flex; height: 26px; border-radius: 5px; overflow: hidden; pointer-events: auto; cursor: pointer; background: rgba(255,240,210,.14); touch-action: none; }
+  #walk .strip i { display: block; height: 100%; border-right: 1px solid rgba(18,11,6,.7); box-sizing: border-box; }
+  #walk .strip i.go { background: rgba(255,240,210,.2); height: 40%; align-self: center; border: 0; }
+  #walk .strip i.stay { background: #b98a4e; } #walk .strip i.home { background: #55606e; } #walk .strip i.supper { background: #c5603f; }
+  #walk .strip span { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -1px; background: #fff; box-shadow: 0 0 5px rgba(0,0,0,.8); }
+  #walk .strip:focus-visible, #walk button:focus-visible, #starts button:focus-visible, #walkEnd button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  #walk .keys { display: flex; gap: 8px; margin-top: 10px; pointer-events: auto; }
+  #walk .keys button, #walkEnd button { font: 15px Georgia, serif; color: inherit; background: rgba(255,240,210,.14); border: 1px solid rgba(255,240,210,.32); border-radius: 99px; padding: 8px 15px; cursor: pointer; text-shadow: none; }
+  #walk .keys button:hover, #walkEnd button:hover { background: rgba(255,240,210,.26); }
+  #walk .keys .leave { margin-left: auto; }
+  #walkEnd { position: fixed; left: 50%; top: 42%; transform: translate(-50%, -50%); width: min(520px, calc(100vw - 32px)); box-sizing: border-box; padding: 22px 24px; border-radius: 10px;
+             background: rgba(28,18,11,.93); color: #fff6e6; font: 17px/1.45 Georgia, serif; }
+  #walkEnd h2 { font: 24px/1.2 Georgia, serif; margin: 0 0 8px; } #walkEnd p { margin: 0 0 14px; color: #e6d3b1; }
+  #walkEnd div { display: flex; flex-wrap: wrap; gap: 8px; }
+  #walkCut { position: fixed; inset: 0; background: #120b06; opacity: 0; pointer-events: none; transition: opacity .35s; }
+  @media (max-width: 520px) { #walk { font-size: 16px; } #walk .say { min-height: 5.8em; } }
+  @media (prefers-reduced-motion: reduce) { #walkCut { transition: none; } }
   #sbPanel .now { font-size: 14px; margin: 8px 0; }
   #sbPanel .now b { font-weight: 400; }
   #sbPanel .follow { font: 13px Georgia, serif; color: inherit; background: rgba(255,240,210,.12); border: 1px solid rgba(255,240,210,.35); border-radius: 12px; padding: 3px 11px; margin-left: 6px; cursor: pointer; }
@@ -107,6 +152,11 @@
     <option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option>
   </select>
 </div>
+<div id="starts"><button id="walkStart">Walk a day with someone</button><button id="seeDreams">See the dream paintings</button></div>
+<dialog id="picture"><img alt="The painting"><h2></h2><p></p><button>Close</button></dialog>
+<div id="walkCut"></div>
+<section id="walk" hidden aria-label="A day with someone"></section>
+<section id="walkEnd" hidden></section>
 <div id="note" hidden aria-live="polite"></div>
 <div id="hint">Drag to move · pinch or scroll to zoom · twist or right-drag to turn · tap a place to fly there, or a person to follow them</div>
 <noscript>Corva needs JavaScript and WebGL.</noscript>

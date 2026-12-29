@@ -48,8 +48,10 @@ class Shape {
 }
 
 // A person 1.72 m tall, facing +z. robe: a long gown to the ankles; otherwise a tunic to the knee.
-function person(robe) {
-  const S = new Shape();
+// fine: the same body with rounder limbs, hands, a face and folds, for the few people nearest the camera.
+function person(robe, fine = false) {
+  const S = new Shape(), plain = S.loft.bind(S);
+  if (fine) S.loft = (rings, o = {}) => plain(rings, { ...o, seg: Math.round((o.seg || 8) * 2.2) });
   for (const [part, x] of [[LEG_L, 0.095], [LEG_R, -0.095]]) {
     S.loft([[0.02, 0.05, 0.05, x], [0.12, 0.042, 0.048, x], [0.34, 0.06, 0.066, x, -0.01], [0.5, 0.058, 0.062, x], [0.86, 0.085, 0.09, x]], { seg: 6, part, role: SKIN });
     S.loft([[0, 0.05, 0.13, x, 0.05], [0.05, 0.05, 0.13, x, 0.05], [0.09, 0.035, 0.05, x, 0]], { seg: 6, part, role: OWN, own: "#5a3c26" });      // sandals
@@ -66,6 +68,21 @@ function person(robe) {
     S.loft([[0.78, 0.028, 0.036, x, 0.01], [0.86, 0.034, 0.036, x], [1.1, 0.038, 0.04, x], [1.22, 0.045, 0.047, x]], { seg: 6, part, role: SKIN });
     S.loft([[1.16, 0.075, 0.07, x], [1.32, 0.066, 0.066, x * 0.97], [1.42, 0.04, 0.05, x * 0.8]], { seg: 6, part, role: TUNIC });               // the sleeve
   }
+  // a beard (drawn only for those who have one: prop number 9)
+  S.loft([[1.475, 0.02, 0.025, 0, 0.07], [1.515, 0.055, 0.05, 0, 0.055], [1.565, 0.074, 0.062, 0, 0.043], [1.585, 0.05, 0.03, 0, 0.06]], { seg: 8, part: HEAD, role: HAIR, prop: 9 });
+  if (fine) {
+    S.loft([[1.565, 0.006, 0.01, 0, 0.1], [1.578, 0.015, 0.024, 0, 0.103], [1.625, 0.007, 0.01, 0, 0.098]], { seg: 4, part: HEAD, role: SKIN });                                 // nose
+    S.loft([[1.548, 0.024, 0.008, 0, 0.094], [1.558, 0.022, 0.006, 0, 0.095]], { seg: 5, part: HEAD, role: OWN, own: "#8a4a3c" });                                              // mouth
+    for (const s of [1, -1]) {
+      S.loft([[1.615, 0.011, 0.006, s * 0.034, 0.096], [1.624, 0.014, 0.006, s * 0.034, 0.097], [1.632, 0.009, 0.005, s * 0.034, 0.097]], { seg: 5, part: HEAD, role: OWN, own: "#1c130e" });  // eyes
+      S.loft([[1.645, 0.02, 0.006, s * 0.036, 0.098], [1.65, 0.018, 0.005, s * 0.037, 0.097]], { seg: 4, part: HEAD, role: HAIR });                                             // brows
+      S.loft([[1.585, 0.01, 0.018, s * 0.088, 0], [1.63, 0.012, 0.022, s * 0.09, -0.004]], { seg: 4, part: HEAD, role: SKIN });                                                 // ears
+      S.loft([[0.67, 0.012, 0.022, s * 0.225, 0.025], [0.72, 0.017, 0.034, s * 0.225, 0.018], [0.79, 0.022, 0.032, s * 0.225, 0.01]], { seg: 5, part: s > 0 ? ARM_L : ARM_R, role: SKIN });   // hands
+    }
+    // a girdle, and a darker border at the hem
+    S.loft([[0.985, 0.166, 0.122], [1.035, 0.17, 0.125]], { seg: 10, role: OWN, own: "#6d4a2c", cap: false });
+    S.loft(robe ? [[0.095, 0.256, 0.226], [0.15, 0.249, 0.219]] : [[0.495, 0.221, 0.181], [0.54, 0.216, 0.176]], { seg: 10, role: MANTLE, cap: false });
+  }
   // things carried; each is drawn only for people whose `prop` has its number (PROP in world/daily.js)
   S.loft([[1.76, 0.07, 0.07], [1.83, 0.15, 0.15], [1.96, 0.17, 0.17], [2.08, 0.07, 0.07], [2.14, 0.09, 0.09]], { seg: 8, part: HEAD, role: OWN, prop: 1, own: "#b5653c" });            // a jar on the head
   S.loft([[1.42, 0.1, 0.2, -0.17], [1.5, 0.17, 0.29, -0.17], [1.62, 0.16, 0.27, -0.16], [1.7, 0.06, 0.12, -0.16]], { seg: 8, role: OWN, prop: 2, own: "#cbb083" });                 // a sack on the shoulder
@@ -73,13 +90,14 @@ function person(robe) {
   S.loft([[0.76, 0.016, 0.016, -0.225, 0.02], [0.8, 0.018, 0.42, -0.225, 0.3], [0.83, 0.016, 0.016, -0.225, 0.02]], { seg: 6, part: ARM_R, role: OWN, prop: 4, own: "#6b4a2c" });    // a mallet: handle
   S.loft([[0.68, 0.05, 0.05, -0.225, 0.68], [0.92, 0.05, 0.05, -0.225, 0.68]], { seg: 6, part: ARM_R, role: OWN, prop: 4, own: "#8a8580" });                                            //           head
   S.loft([[0, 0.016, 0.016, -0.36, 0.16], [2.15, 0.018, 0.018, -0.34, 0.12], [2.2, 0.045, 0.02, -0.34, 0.12], [2.45, 0.003, 0.003, -0.34, 0.12]], { seg: 5, role: OWN, prop: 5, own: "#7a5a3a" });   // a spear
+  S.loft([[0, 0.2, 0.2, 0, -0.04], [0.34, 0.17, 0.17, 0, -0.04], [0.4, 0.21, 0.21, 0, -0.04]], { seg: 8, role: OWN, prop: 6, own: "#8d6a44" });                                             // a stool (sitting only)
   return S.build();
 }
 
 const MOVE = /* glsl */`
   attribute float aPart, aRole, aProp;
   attribute vec3 aOwn;
-  attribute vec4 iMove;      // pose, phase, prop, unused
+  attribute vec4 iMove;      // pose, phase, prop (+10: bearded), a number of their own
   vec3 turnX(vec3 p, float y, float a) {          // turn about a sideways axis at height y (negative: forward and up)
     float s = sin(a), c = cos(a); p.y -= y;
     return vec3(p.x, p.y * c - p.z * s + y, p.y * s + p.z * c);
@@ -87,18 +105,20 @@ const MOVE = /* glsl */`
   vec3 turnZ(vec3 p, vec2 o, float a) { float s = sin(a), c = cos(a); p.xy -= o; return vec3(p.x * c - p.y * s + o.x, p.x * s + p.y * c + o.y, p.z); }
   // where a point of the body goes; the same function turns the normals (o = 0: a direction, only turned)
   vec3 act(vec3 p, float at) {
-    float pose = floor(iMove.x + 0.5), ph = iMove.y, sw = sin(ph), prop = floor(iMove.z + 0.5);
+    float pose = floor(iMove.x + 0.5), ph = iMove.y, sw = sin(ph), prop = mod(floor(iMove.z + 0.5), 10.0);
     float legL = 0.0, legR = 0.0, armL = 0.04 * sin(ph * 0.5), armR = -armL, out_ = 0.07, bend = 0.0, drop = 0.0, nod = 0.0;
     if (pose == 1.0) { legL = -0.55 * sw; legR = 0.55 * sw; armL = 0.42 * sw; armR = -0.42 * sw; bend = 0.05; drop = -0.025 * abs(cos(ph)); }
     else if (pose == 2.0) { float g = smoothstep(0.1, 0.9, sin(ph * 0.23)); armR = -g * (1.0 + 0.45 * sin(ph * 1.9)); armL = -0.35 * smoothstep(0.3, 1.0, sin(ph * 0.31 + 2.0)); nod = 0.09 * sin(ph * 0.8); }
     else if (pose == 3.0) { bend = 0.42 + 0.16 * sw; armR = -1.35 - 0.95 * sw; armL = -1.0 - 0.45 * sw; legL = -0.3; legR = 0.2; drop = -0.03; }
-    else if (pose == 4.0) { legL = -1.45; legR = -1.4; drop = -0.46; armL = -0.55; armR = -0.6 - 0.15 * smoothstep(0.7, 1.0, sin(ph * 0.2)); nod = 0.06 * sin(ph * 0.3); }
+    else if (pose == 4.0) { legL = -1.45; legR = -1.4; drop = -0.42; armL = -0.55; armR = -0.6 - 0.15 * smoothstep(0.7, 1.0, sin(ph * 0.2)); nod = 0.06 * sin(ph * 0.3); }
     else if (pose == 5.0) { float g = 0.5 + 0.5 * sin(ph * 0.25); armL = armR = -1.2 - 1.3 * g; nod = -0.25 * g; }
     else if (pose == 6.0) { legL = -0.4 * sw; legR = 0.4 * sw; armL = armR = -2.0; out_ = 0.5; drop = 0.06 * abs(sw); }
     else if (pose == 7.0) { armL = -2.4 + 0.5 * sw; armR = -2.4 - 0.5 * sw; nod = -0.3; }
     if (prop == 1.0) { armR = -2.85; out_ = 0.12; bend = 0.0; nod = 0.0; }                 // steadying the jar
     else if (prop == 2.0) { armR = -2.3; bend += 0.1; }
     else if (prop == 3.0 || prop == 5.0) armR = -0.45;
+    // sitting: the shins (and the cloth over them) hang from the knee
+    if (pose == 4.0 && (aPart == 1.0 || aPart == 2.0 || (aPart == 0.0 && aRole != 4.0 && position.y < 0.95))) p = turnX(p, 0.46 * at, 1.4 * smoothstep(0.52, 0.4, position.y));
     if (aPart == 1.0) p = turnX(p, 0.86 * at, legL);
     else if (aPart == 2.0) p = turnX(p, 0.86 * at, legR);
     else if (aPart == 3.0) p = turnX(turnZ(p, vec2(0.2, 1.38) * at, out_), 1.38 * at, armL);
@@ -110,7 +130,7 @@ const MOVE = /* glsl */`
       if (pose == 4.0) { p = turnX(p, 0.86, leg * smoothstep(0.0, 0.25, low)); } else p.z -= sin(leg) * low * 0.42;
     }
     if (aPart != 1.0 && aPart != 2.0 && position.y > 0.9 && !(aRole == 4.0 && (aProp == 3.0 || aProp == 5.0))) p = turnX(p, 0.92 * at, bend);
-    p.y += drop * at;
+    if (aProp != 6.0) p.y += drop * at;
     return p;
   }`;
 
@@ -118,7 +138,7 @@ function animate(shader, withColour) {
   shader.vertexShader = MOVE + (withColour ? "\nattribute vec3 iMantle, iHair;\nvarying vec3 vBody;\n" : "\n") + shader.vertexShader
     .replace("#include <beginnormal_vertex>", "vec3 objectNormal = act(normal, 0.0);")
     .replace("#include <begin_vertex>", `vec3 transformed = act(position, 1.0);
-      if (aProp > 0.5 && abs(aProp - iMove.z) > 0.5) transformed = vec3(0.0);
+      if (aProp > 8.5 ? iMove.z < 9.5 : aProp > 0.5 && abs(aProp - mod(floor(iMove.z + 0.5), 10.0)) > 0.5) transformed = vec3(0.0);
       ${withColour ? `vBody = aRole < 0.5 ? instanceColor : aRole < 1.5 ? vec3(0.50, 0.29, 0.18) * (0.75 + 0.5 * fract(iMove.w * 7.3)) : aRole < 2.5 ? iHair : aRole < 3.5 ? iMantle : aOwn;` : ""}`);
 }
 
@@ -152,8 +172,8 @@ const herdMove = ({ neck, hip }) => /* glsl */`
   }`;
 
 // a set of people drawn together: set(i, ...) each frame, then done(count)
-export function makeBodies(count, robe) {
-  const geo = person(robe), move = new THREE.InstancedBufferAttribute(new Float32Array(count * 4), 4);
+export function makeBodies(count, robe, fine = false) {
+  const geo = person(robe, fine), move = new THREE.InstancedBufferAttribute(new Float32Array(count * 4), 4);
   const mantle = new THREE.InstancedBufferAttribute(new Float32Array(count * 3), 3), hair = new THREE.InstancedBufferAttribute(new Float32Array(count * 3), 3);
   move.setUsage(THREE.DynamicDrawUsage);
   geo.setAttribute("iMove", move); geo.setAttribute("iMantle", mantle); geo.setAttribute("iHair", hair);
@@ -161,8 +181,14 @@ export function makeBodies(count, robe) {
   mat.name = "people";
   mat.onBeforeCompile = sh => {
     animate(sh, true);
-    sh.fragmentShader = "varying vec3 vBody;\n" + sh.fragmentShader.replace("#include <color_fragment>", "diffuseColor.rgb = vBody;");
+    if (fine) sh.vertexShader = sh.vertexShader.replace("vec3 transformed = act(position, 1.0);",
+      // the cloth falls in folds: the skirt's surface goes in and out round the body, deeper towards the hem
+      `float round_ = atan(position.x, position.z), cloth = aRole < 0.5 && aPart == 0.0 ? smoothstep(1.0, 0.45, position.y) : 0.0;
+       vec3 transformed = act(position * vec3(1.0 + cloth * 0.07 * sin(round_ * 11.0), 1.0, 1.0 + cloth * 0.07 * sin(round_ * 11.0)), 1.0);
+       vFold = cloth > 0.0 || aRole == 3.0 ? 0.5 * sin(round_ * 11.0) * max(cloth, 0.35) : 0.0;`).replace("varying vec3 vBody;", "varying vec3 vBody; varying float vFold;");
+    sh.fragmentShader = (fine ? "varying float vFold;\n" : "") + "varying vec3 vBody;\n" + sh.fragmentShader.replace("#include <color_fragment>", fine ? "diffuseColor.rgb = vBody * (1.0 + 0.45 * vFold);" : "diffuseColor.rgb = vBody;");
   };
+  mat.customProgramCacheKey = () => "people-" + fine;
   const mesh = new THREE.InstancedMesh(geo, mat, count);
   mesh.setColorAt(0, new THREE.Color());
   // shadows are drawn by a material of their own, which has to move the limbs too
@@ -177,7 +203,7 @@ export function makeBodies(count, robe) {
       const s = look.tall, c = Math.cos(o.yaw) * s, n = Math.sin(o.yaw) * s, k = i * 16;
       M[k] = c; M[k + 1] = 0; M[k + 2] = -n; M[k + 3] = 0; M[k + 4] = 0; M[k + 5] = s; M[k + 6] = 0; M[k + 7] = 0;
       M[k + 8] = n; M[k + 9] = 0; M[k + 10] = c; M[k + 11] = 0; M[k + 12] = o.x; M[k + 13] = o.y; M[k + 14] = o.z; M[k + 15] = 1;
-      move.array.set([o.pose, o.phase % 6283, o.prop, look.seed], i * 4);
+      move.array.set([o.pose, o.phase % 6283, (o.pose === 4 && !o.prop ? 6 : o.prop) + (look.beard ? 10 : 0), look.seed], i * 4);
       C.set(look.tunic, i * 3); mantle.array.set(look.mantle, i * 3); hair.array.set(look.hairRGB, i * 3);
     },
     done(n) { mesh.count = n; for (const a of [mesh.instanceMatrix, mesh.instanceColor, move, mantle, hair]) a.needsUpdate = true; },
