@@ -122,7 +122,7 @@ const shoreReady = terrain.shoreMap().then(m => sea.setIslandShore(islandShoreTe
 if (params.get("shot") === "1") await shoreReady;
 const distant = makeDistantIslands();
 // everyone's day: the engine's people and the townsfolk (world/daily.js), drawn further down (scene/people.js)
-const daily = buildDaily(layout, features, sandboxData && !sandboxData.error ? sandboxData.W : null, { townsfolk: Q.townsfolk, seed });
+const daily = buildDaily(layout, features, sandboxData && !sandboxData.error ? sandboxData.W : null, { townsfolk: Q.townsfolk, seed, trees: Q.treeSpacing, treeStep: 640 / Q.tileRes });
 let following = null;                 // whoever the camera is keeping up with
 function follow(agent, close = true) {
   following = agent;
@@ -166,7 +166,7 @@ if (sandboxMode) {
 const shot = params.get("shot") === "1";
 const people = makePeople(daily, { lights: Q.lights, still: shot });
 sandbox?.setPeople(people);
-const strongholds = makeStrongholds(seats), army = makeArmy({ shadows: Q.shadows, near: { low: 20, medium: 55 }[qualityName] || 100 });
+const strongholds = makeStrongholds(seats), army = makeArmy({ shadows: Q.shadows, near: { low: 20, medium: 55 }[qualityName] || 100, solids: daily.ways.solids });
 const gallery = makeGallery(daily.boards);                                 // the dream paintings, on the mole
 const dreams = makeDreams({ W: sandbox ? sandboxData.W : null, daily, mole: layout.mole });   // the lights over sleepers, and going into a dream
 // the mole's deck stands above the sea bed under it: the camera looks at the deck
@@ -261,6 +261,7 @@ let raised = 0;
 let dayT = fixedTime ?? START_TIME, live = !(shot && fixedTime !== null), clock = 0, lastNow = performance.now(), frames = 0;
 if (shot) clock = 40;   // as if the scene had been running a while
 function frame(now) {
+  requestAnimationFrame(frame);                              // (asked for first, so that one bad moment can't stop the picture for good)
   // (never negative: the first frame's timestamp can be from before loading finished)
   const dt = Math.max(0, Math.min(0.1, (now - lastNow) / 1000));
   lastNow = now;
@@ -316,7 +317,6 @@ function frame(now) {
   frames++;
   // ?shot=1: draw a few frames (so smoke and lanterns settle), then stop, for screenshots
   if (shot && frames >= 6) { window.__corvaDone = true; return; }
-  requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
 

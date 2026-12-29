@@ -79,6 +79,7 @@ class Company:
         self.x, self.y, self.face = x, y, (0.0 if side == 0 else math.pi)
         self.state, self.heart, self.captain, self.start = "stand", ARMS[arm]["heart"], captain, start
         self.home, self.target, self.job, self.kept, self.idle = (x, y), None, None, [], 0.0
+        self.mark = None                                  # the enemy company he is making for
         self.via = None
 
     @property
@@ -104,6 +105,7 @@ class Fight:
         self.kind, self.cs, self.r, self.t, self.limit = kind, companies, r, 0, limit
         self.gate, self.moments, self.said, self.fires = gate, [], set(), []
         self.over = None
+        self.broke = None                                 # when the gate gave way
         self.quiet = 0
 
     def say(self, key, text, x, y):
@@ -137,6 +139,8 @@ class Fight:
                 away = -1 if c.side == 0 else 1
                 if self.gate is not None and c.side == 1:
                     c.go(max(-16, min(16, c.x)), WALL * 0.3, 2.2)     # nowhere to run to: back against the hall
+                elif self.gate is not None and self.inside(c):
+                    c.go(*((0, -WALL + 9) if c.y > -WALL + 12 else (0, -WALL - 16)), 3.0)      # out the way they came
                 else:
                     c.go(c.x + (c.x * 0.004), c.y + away * 20, 3.4 if c.arm != "horse" else 6.5)
                 if abs(c.y) > 235:
@@ -147,8 +151,10 @@ class Fight:
                 if c.state != "wall":
                     c.state = "stand"
                 continue
-            e = min(foes, key=lambda q: math.hypot(q.x - c.x, q.y - c.y) + (0 if self.reach(c, q) else 60) + (8 if q.arm == "horse" and c.arm != "horse" else 0))
+            # the nearest, but not where three of ours are at it already: a line spreads out and laps round the end of the other
+            e = min(foes, key=lambda q: math.hypot(q.x - c.x, q.y - c.y) + 8 * sum(a.mark is q and a is not c and not a.broken for a in self.cs if a.side == c.side) + (0 if self.reach(c, q) else 60) + (8 if q.arm == "horse" and c.arm != "horse" else 0))
             d = math.hypot(e.x - c.x, e.y - c.y)
+            c.mark = e
             if c.job == "wall":                           # the garrison on the battlements
                 c.state = "wall"
                 if d < 95:
@@ -164,6 +170,7 @@ class Fight:
                     self.gate -= c.men / c.full * r.uniform(0.6, 1.4)
                     self.say("ram", "The ram reaches the gate.", 0, -WALL)
                     if self.gate <= 0:
+                        self.broke = t
                         self.say("gate", "The gate breaks.", 0, -WALL)
                 else:
                     c.state = "march"
@@ -222,13 +229,35 @@ class Fight:
                 c.turn(e.x, e.y)
                 continue
             if self.gate is not None and self.gate <= 0 and c.side == 0 and not self.inside(c):
-                c.go(0 + r.uniform(-1, 1), -WALL + 7, A["pace"] * 1.2)       # in by the gate
+                if t < self.broke + 8:                          # the ram has to be hauled out of the gateway first
+                    c.state = "stand"
+                    c.turn(0, -WALL)
+                    continue
+                # in by the gate, one company at a time, going round under the wall to get to it
+                a = math.atan2(c.x, -c.y)                       # how far round from the gate they are
+                far = math.hypot(c.x, c.y + WALL)
+                ahead = any(q is not c and q.side == 0 and not q.broken and math.hypot(q.x, q.y + WALL) < min(far, 19) for q in self.cs)
+                if abs(c.x) > 2.5 and abs(a) > 0.3:
+                    b = a - math.copysign(0.22, a)
+                    c.go(math.sin(b) * (WALL + 17), -math.cos(b) * (WALL + 17), A["pace"] * 1.4)
+                elif far < 34 and ahead:
+                    c.state = "stand"
+                    c.turn(0, -WALL)
+                    continue
+                elif abs(c.x) > 2.5:
+                    c.go(0, -WALL - 17, A["pace"] * 1.4)
+                else:
+                    c.go(0, -WALL + 12, A["pace"] * 1.6)
                 c.state = "march"
                 self.say("in", "They pour through the gateway.", 0, -WALL + 3)
                 continue
             if self.gate is not None and self.gate > 0 and c.side == 0 and not c.job:
                 gx, gy = c.home[0] * 0.85, -WALL - 40 - 0.6 * (-148 - c.home[1])
                 c.state = "stand" if c.go(gx, gy, A["pace"]) else "march"
+                continue
+            if c.arm != "horse" and d < 24 and any(self.before(c, q) for q in self.cs):
+                c.state = "stand"                              # his own side is in front of him: wait behind them for a gap
+                c.turn(e.x, e.y)
                 continue
             pace = A["pace"]
             if c.arm == "horse" and c.via and not c.job:
@@ -272,10 +301,22 @@ class Fight:
                     continue
                 dx, dy = b.x - a.x, b.y - a.y
                 d = math.hypot(dx, dy)
-                near = 11 if a.state != "fight" else 9
-                if 0.01 < d < near:
-                    k = (near - d) * 0.12 / d
+                if self.gate is not None and any(math.hypot(q.x, q.y + WALL) < 24 for q in (a, b)):
+                    continue                              # in the gateway there is no room to step aside
+                # (a company is about sixteen paces across and six deep: it needs more room beside it than behind it)
+                sn, cs = math.sin(a.face), math.cos(a.face)
+                q = math.hypot((dx * cs - dy * sn) / 15.5, (dx * sn + dy * cs) / 8.5)
+                if d > 0.01 and q < 1:
+                    k = min(0.9, (1 - q) * 1.6) / d
                     a.x -= dx * k; a.y -= dy * k; b.x += dx * k; b.y += dy * k
+
+    def before(self, c, q):
+        """Is company q, of the same side and already fighting, standing in c's way?"""
+        if q is c or q.side != c.side or q.broken or q.state != "fight":
+            return False
+        dx, dy = q.x - c.x, q.y - c.y
+        ahead, beside = dx * math.sin(c.face) + dy * math.cos(c.face), dx * math.cos(c.face) - dy * math.sin(c.face)
+        return 0 < ahead < 10 and abs(beside) < 8
 
     def keep(self):
         for c in self.cs:

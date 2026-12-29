@@ -95,7 +95,13 @@ function hash2(x, z, s) {
   return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
 }
 
-export function tileTrees(x0, z0, size, step, spacing, near = false) {
+// `only` ({x0, z0, x1, z1}) asks for the trees of a part of the tile: the same ones, found quicker (world/solids.js).
+export const TILE = 640;                               // metres along a tile's edge
+export function tileTrees(x0, z0, size, step, spacing, near = false, only = null) {
+  // a grid's first line at or after which something can stand inside `only`, and where to stop
+  const lo = (from, sp, w) => (only ? from + Math.max(0, Math.floor((w - from) / sp) - 1) * sp : from);
+  const X1 = only ? Math.min(x0 + size, only.x1) : x0 + size, Z1 = only ? Math.min(z0 + size, only.z1) : z0 + size;
+  const outside = (x, z) => only && (x < only.x0 || z < only.z0 || x >= only.x1 || z >= only.z1);
   const kinds = { pine: [], oak: [], olive: [], cypress: [], scrub: [], boulder: [] };
   const ground = (x, z) => heightAt(x, z, step);
   const slopeHere = (x, z) => Math.hypot(ground(x + 3, z) - ground(x - 3, z), ground(x, z + 3) - ground(x, z - 3)) / 6;
@@ -111,8 +117,9 @@ export function tileTrees(x0, z0, size, step, spacing, near = false) {
   const add = (kind, x, y, z, size) => kinds[kind].push(x, y, z, size, hash2(x, z, 5) * 6.28, 0.8 + hash2(z, x, 6) * 0.4);
 
   // forests, river trees and the odd lone tree: a jittered grid
-  for (let gz = z0; gz < z0 + size; gz += spacing) for (let gx = x0; gx < x0 + size; gx += spacing) {
+  for (let gz = lo(z0, spacing, only?.z0); gz < Z1; gz += spacing) for (let gx = lo(x0, spacing, only?.x0); gx < X1; gx += spacing) {
     const x = gx + hash2(gx, gz, 1) * spacing, z = gz + hash2(gx, gz, 2) * spacing;
+    if (outside(x, z)) continue;
     const y = ground(x, z);
     if (!clear(x, z, y)) continue;
     const slope = slopeHere(x, z);
@@ -132,15 +139,16 @@ export function tileTrees(x0, z0, size, step, spacing, near = false) {
   for (let v = -half; v < half; v += row) for (let u = -half; u < half; u += row) {
     const x = mx + u * c - v * sn + (hash2(u + x0, v + z0, 8) - 0.5) * 1.2;
     const z = mz + u * sn + v * c + (hash2(u + x0, v + z0, 9) - 0.5) * 1.2;
-    if (x < x0 || z < z0 || x >= x0 + size || z >= z0 + size) continue;
+    if (x < x0 || z < z0 || x >= x0 + size || z >= z0 + size || outside(x, z)) continue;
     const y = ground(x, z);
     if (!clear(x, z, y)) continue;
     const g = groveAt(x, z, y, slopeHere(x, z));
     if (g > 0.45 && hash2(x, z, 10) < 0.92) add("olive", x, y, z, 0.75 + hash2(x, z, 11) * 0.4);
   }
   // cypresses: in and round the villages, and lining stretches of the roads
-  for (let gz = z0; gz < z0 + size; gz += 14) for (let gx = x0; gx < x0 + size; gx += 14) {
+  for (let gz = lo(z0, 14, only?.z0); gz < Z1; gz += 14) for (let gx = lo(x0, 14, only?.x0); gx < X1; gx += 14) {
     const x = gx + hash2(gx, gz, 12) * 14, z = gz + hash2(gx, gz, 13) * 14;
+    if (outside(x, z)) continue;
     const v = villageNear(x, z), rd = roadDist(x, z);
     const villageRing = v ? v.d > v.v.r * 0.85 && v.d < v.v.r * 1.6 : false;
     const roadside = rd > 5.5 && rd < 9 && fbm(x * 0.01, z * 0.01, 1) > 0.55;
@@ -153,8 +161,9 @@ export function tileTrees(x0, z0, size, step, spacing, near = false) {
   // slopes round Corva (not in its streets)
   if (near) {
     const sp = Math.max(6, spacing * 0.45);
-    for (let gz = z0; gz < z0 + size; gz += sp) for (let gx = x0; gx < x0 + size; gx += sp) {
+    for (let gz = lo(z0, sp, only?.z0); gz < Z1; gz += sp) for (let gx = lo(x0, sp, only?.x0); gx < X1; gx += sp) {
       const x = gx + hash2(gx, gz, 21) * sp, z = gz + hash2(gx, gz, 22) * sp;
+      if (outside(x, z)) continue;
       const y = ground(x, z);
       if (y < 2 || openGround(x, z) || cityCore(x, z) || roadDist(x, z) < 4 || pathClearance(x, z) < 1) continue;
       const rv = riverAt(x, z);

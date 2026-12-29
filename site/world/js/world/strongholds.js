@@ -38,7 +38,7 @@ export function frame(x, z, ux, uz) {
 }
 
 export function addStrongholds(L, features, W, seed = 1717) {
-  const S = features.seats, list = [];
+  const S = features.seats, list = L.seats = [];
   if (!S) return list;
   const grid = L.grid ||= new Grid();
   for (const [id, p] of Object.entries(S.seats)) {
@@ -76,7 +76,11 @@ export function addStrongholds(L, features, W, seed = 1717) {
     // the way up to the gate and across the yard, and a few cypresses
     const lane = []; for (let d = -170; d <= 14; d += 6) lane.push(f.to(Math.sin(d * 0.05) * 3 * Math.min(1, Math.max(0, (-d - 62) / 40)), d));
     L.paths.push({ pts: lane, width: 5, surface: "earth" });
-    L.squares.push({ ...f.to(0, 4), r: 31, surface: "earth" });
+    // a lane round the foot of the wall, that the town outside looks onto
+    const round = []; for (let k = 0; k <= 72; k++) round.push(f.to(Math.sin((k / 72) * Math.PI * 2) * 69.5, -Math.cos((k / 72) * Math.PI * 2) * 69.5));
+    L.paths.push({ pts: round, width: 3, surface: "earth" });
+    L.paths.push({ pts: [f.to(-29, 2), f.to(-14, 4), f.to(0, 4), f.to(14, 4), f.to(29, 2)], width: 2.4, surface: "earth" });      // and across the yard inside
+    L.squares.push({ ...f.to(0, 4), name: "the stronghold's yard", r: 31, surface: "earth" });
     for (const [a, b] of [[-13, 24], [13, 24], [-24, 30], [24, 30], [-66, 26], [67, 20], [-72, 8]]) { const q = f.to(a, b); L.trees.push({ x: q.x, z: q.z, y: heightAt(q.x, q.z), kind: "cypress", s: 0.8 + r() * 0.35 }); }
     grid.take(p.x, p.z, 132, 132);
     list.push(S1);

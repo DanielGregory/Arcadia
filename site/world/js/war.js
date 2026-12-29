@@ -19,7 +19,7 @@ const list = a => (a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and
 export function makeWar({ rig, army, strongholds, seats, setTime, onStart }) {
   const box = $("war"), pick = $("warPick"), cut = $("walkCut"), tags = $("warTags");
   let W = null, B = null, n = 0, t = 0, speed = 1, playing = true, look = "auto", shot = "", which = 0, hold = 0, over = false, loading = false;
-  const mid = {}, at = {}, focus = { x: 0, y: 0, z: 0 }, v = new THREE.Vector3();
+  const mid = {}, at = {}, hit = {}, focus = { x: 0, y: 0, z: 0 }, v = new THREE.Vector3();
   const house = id => W.houses[id];
 
   async function open() {
@@ -42,7 +42,11 @@ export function makeWar({ rig, army, strongholds, seats, setTime, onStart }) {
   async function start(id, battle = 0) {
     const r = await fetch(`assets/wars/${encodeURIComponent(id)}.json`).catch(() => null);
     if (!r?.ok) { open(); return; }
-    W = await r.json();
+    const next = await r.json();
+    // (one war can be chosen while another is on: put the old one away first, or its battle would be read with the new one's houses)
+    if (W && B) { if (B.at) strongholds.gate(B.at, "open"); army.unload(); tags.innerHTML = ""; }
+    B = null; focus.c = null;
+    W = next;
     onStart?.();
     document.body.classList.add("warring");
     box.hidden = false;
@@ -70,13 +74,13 @@ export function makeWar({ rig, army, strongholds, seats, setTime, onStart }) {
     box.querySelector(".next").textContent = n + 1 < W.battles.length ? "Next battle" : "How it ended";
     for (const b of box.querySelectorAll("[data-look]")) b.setAttribute("aria-pressed", b.dataset.look === look);
   }
-  function seek(to) { t = Math.max(0, Math.min(B.seconds, to)); hold = 0; over = false; shot = ""; }
+  function seek(to) { if (!B) return; t = Math.max(0, Math.min(B.seconds, to)); hold = 0; over = false; shot = ""; }
 
   function begin(k) {
     cut.style.opacity = 1;
     setTimeout(() => {
       if (!W) return;
-      if (B?.at) strongholds.gate(B.at, false);
+      if (B?.at) strongholds.gate(B.at, "open");
       n = k; B = W.battles[k]; t = 0; hold = 0; over = false; playing = true; shot = ""; which = 0;
       const s = B.at && seats.find(q => q.house_id === B.at);
       const f = s ? s.frame : frame(B.x, B.z, B.x - B.from.x, B.z - B.from.z);
@@ -117,8 +121,12 @@ export function makeWar({ rig, army, strongholds, seats, setTime, onStart }) {
   function aim(dt) {
     const F = army.frame, want = wants(), line = want.startsWith("line");
     let c = null;
+    // (when a company has done its fighting and others are at it, go and look at them)
+    if (line && focus.c && ![3, 7].includes(focus.c.now.state) && Math.abs(t - focus.since) > 4 && [3, 7].includes(army.thick(t, Number(want.slice(4)) * 5 + 1)?.now.state)) focus.c = null, shot = "";
     if (line) c = want === shot && focus.c && army.companies.includes(focus.c) && ![4, 5].includes(focus.c.now.state) ? focus.c : army.thick(t, Number(want.slice(4)) * 5 + 1);
-    if (c) { army.where(c, t, at); } else { army.middle(t, mid); F.to(mid.x, mid.y, at); at.y = army.high(mid.x, mid.y); }
+    // in the ranks: where two companies meet, seen from the side, along the line; or a company by itself
+    const met = c && army.clash(c, t, hit);
+    if (met) { F.to(met.x, met.y, at); at.y = army.high(met.x, met.y); } else if (c) { army.where(c, t, at); } else { army.middle(t, mid); F.to(mid.x, mid.y, at); at.y = army.high(mid.x, mid.y); }
     focus.c = c;
     const far = want !== shot;
     if (far) { focus.x = at.x; focus.y = at.y; focus.z = at.z; }
@@ -126,16 +134,18 @@ export function makeWar({ rig, army, strongholds, seats, setTime, onStart }) {
     const wasX = focus.x, wasZ = focus.z;
     focus.x += (at.x - focus.x) * k; focus.y += (at.y - focus.y) * k; focus.z += (at.z - focus.z) * k;
     if (far) {
-      shot = want;
+      shot = want; focus.since = t;
       const tall = innerWidth / innerHeight < 0.8, walls = B.kind === "storm";
       const wood = B.kind === "raid", dist = line ? (wood ? 20 : tall ? 17 : 15) : (walls ? 165 : 150) * (tall ? 1.3 : 1), el = line ? (wood ? 0.42 : 0.2) : walls ? 0.4 : 0.27;
       // from the side and a little behind whoever is attacking; or whichever side the land leaves open
       const base = Math.atan2(F.v.z * 0.8 - F.u.z * (line ? 0.9 : 0.35), F.v.x * 0.8 - F.u.x * (line ? 0.9 : 0.35)) + (line && c?.side === 1 ? Math.PI : 0);
-      let az = base, up = el;
-      find: for (const e of [el, el + 0.18, el + 0.4]) for (const d of [0, 0.4, -0.4, 0.8, -0.8, 1.3, -1.3, 2, -2, 3]) if (clear(focus.x, focus.y, focus.z, base + d, e, dist)) { az = base + d; up = e; break find; }
+      const along = met && Math.atan2(F.v.z * -met.dy + F.u.z * met.dx, F.v.x * -met.dy + F.u.x * met.dx);       // (straight along the line where they meet)
+      const from = met ? along : base, high = met ? 0.36 : el, off = met && !wood ? dist * 0.8 : dist;
+      let az = from, up = high;
+      find: for (const e of [high, high + 0.18, high + 0.4]) for (const d of met ? [0, Math.PI, 0.35, -0.35, 2.8, 3.5, 0.8, -0.8] : [0, 0.4, -0.4, 0.8, -0.8, 1.3, -1.3, 2, -2, 3]) if (clear(focus.x, focus.y, focus.z, from + d, e, off)) { az = from + d; up = e; break find; }
       // the words cover the bottom of the picture: look a little short of the middle, so the battle sits above them
-      const short = line ? 0 : dist * 0.2;
-      rig.jump({ x: focus.x + Math.cos(az) * short, z: focus.z + Math.sin(az) * short, dist, az, el: up });
+      const short = met ? off * 0.12 : line ? 0 : dist * 0.2;
+      rig.jump({ x: focus.x + Math.cos(az) * short, z: focus.z + Math.sin(az) * short, dist: off, az, el: up });
     } else if (!hands()) { rig.goal.az += dt * 0.02; rig.goal.x += focus.x - wasX; rig.goal.z += focus.z - wasZ; }      // keep up with them, from wherever the hand has put the camera
   }
   const hands = () => rig.pointers.size > 0;
@@ -145,7 +155,7 @@ export function makeWar({ rig, army, strongholds, seats, setTime, onStart }) {
     setTime(B.hour + (t / B.seconds) * 0.02);
     if (playing && !over) t = Math.min(B.seconds, t + dt * speed);
     army.update(t, time, camera, state);
-    if (B.at) strongholds.gate(B.at, B.gate != null && t >= B.gate);
+    if (B.at) strongholds.gate(B.at, B.gate != null && t >= B.gate ? "broken" : "shut");
     aim(dt);
     if (t >= B.seconds && !over) { hold += dt; if (hold > 2.5) { over = true; n + 1 < W.battles.length ? begin(n + 1) : end(); } }
     // the words
@@ -183,7 +193,7 @@ export function makeWar({ rig, army, strongholds, seats, setTime, onStart }) {
   }
   function leave() {
     if (!W) return;
-    if (B?.at) strongholds.gate(B.at, false);
+    if (B?.at) strongholds.gate(B.at, "open");
     W = B = null;
     army.unload(); tags.innerHTML = ""; box.hidden = true; box.innerHTML = "";
     document.body.classList.remove("warring");

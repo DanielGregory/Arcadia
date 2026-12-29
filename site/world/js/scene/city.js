@@ -5,9 +5,10 @@
 
 import * as THREE from "../../vendor/three.module.min.js";
 import { rng } from "../world/layout.js";
+import { houseLooks } from "../world/solids.js";
 import { stoneMaterial } from "./surfaces.js";
 import { treeKinds } from "./foliage.js";
-import { houseKit, HOUSE_SIZES, templeGeometry, buildingMaterial } from "./architecture.js";
+import { houseKit, templeGeometry, buildingMaterial } from "./architecture.js";
 
 // Place a unit box (base at y = 0) with a transform.
 const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
@@ -22,42 +23,30 @@ function place(mesh, i, x, y, z, rot, sx, sy, sz) {
 //   harbour  the fishing towns: whitewashed, flat-roofed Cycladic cubes, blue and green shutters
 //   river    the valley villages: tiled gables and hips, warm ochre and cream walls, green shutters
 //   hill     the mountain village: stone-built, weathered brown-grey roofs, plain wooden shutters
-// kinds: how often each kind of house appears; walls / trims / roofs: colours to pick from.
+// (how often each kind of house appears: world/solids.js); walls / trims / roofs: colours to pick from.
 const C3 = hex => new THREE.Color(hex);
 const TOWNS = {
   corva: {
-    kinds: { cube: 0.26, stair: 0.1, twostorey: 0.16, lshape: 0.1, gable: 0.1, hip: 0.1, tower: 0.1, courtyard: 0.08 },
     walls: ["#f1e6cf", "#ecdcbb", "#e8d3ad", "#f0dfc0", "#e6d6bb", "#f3eadb"], trims: ["#3f6f8f", "#4f7254", "#7a3b2e", "#5a3f2a", "#2f5f6f"],
     roofs: ["#b8744c", "#ad6844", "#c48a5e", "#a05f40"],
   },
   harbour: {
-    kinds: { cube: 0.4, stair: 0.2, courtyard: 0.14, twostorey: 0.1, gable: 0.08, lshape: 0.08 },
     walls: ["#f6f3ec", "#f4f1ea", "#f2efe8", "#eef0ef", "#f1ebdc"], trims: ["#2f6fa0", "#3a86a8", "#2f5f8f", "#4f8a6a", "#a83a2e"],
     roofs: ["#b8744c", "#ad6844"],
   },
   river: {
-    kinds: { gable: 0.3, hip: 0.18, twostorey: 0.18, lshape: 0.16, courtyard: 0.12, cube: 0.06 },
     walls: ["#e8cf9e", "#ecdcb8", "#e6c79a", "#efe2c6", "#e2c6a8"], trims: ["#4f7254", "#5f7a3a", "#5a3f2a", "#7a3b2e"],
     roofs: ["#b8744c", "#a05f40", "#ad7450", "#c48a5e"],
   },
   hill: {
-    kinds: { gable: 0.28, hip: 0.22, courtyard: 0.18, lshape: 0.14, tower: 0.08, cube: 0.1 },
     walls: ["#b9ab94", "#a99c88", "#c2b49c", "#b0a28c", "#9f937f"], trims: ["#5a3f2a", "#6b4e35", "#4a3a2c"],
     roofs: ["#8a6a58", "#7d6a5e", "#94735c", "#6f6258"],
   },
 };
 for (const t of Object.values(TOWNS)) for (const k of ["walls", "trims", "roofs"]) t[k] = t[k].map(C3);
 
-function pickKind(r, town) {
-  let x = r();
-  for (const [k, w] of Object.entries(town.kinds)) { x -= w; if (x <= 0) return k; }
-  return "cube";
-}
-const pickOf = (r, list) => list[Math.floor(r() * list.length)];
-
 // options: { plaster: texture for the walls, detail: 0 (phones) or 1 }
 export function makeCity(L, quality, seed = 1717, { plaster = null, detail = 1 } = {}) {
-  const r = rng(seed + 1);
   const group = new THREE.Group();
   const material = buildingMaterial(plaster);                        // temples
   const houseMat = buildingMaterial(plaster, { instanced: true });   // houses, with their own colours
@@ -66,18 +55,10 @@ export function makeCity(L, quality, seed = 1717, { plaster = null, detail = 1 }
   // Each house keeps its own proportions (a little wider or deeper, taller or lower than the
   // model), a slight turn off the line, and its town's colours for walls, shutters and roof.
   const kit = houseKit(detail);
-  const buckets = {};
-  for (const h of L.houses) {
-    const town = TOWNS[h.town || "corva"];
-    const kind = h.style && kit[h.style] && (!h.town || town.kinds[h.style]) ? h.style : pickKind(r, town);
-    const area = h.w * h.d, size = area < 28 ? 0 : area < 46 ? 1 : 2;
-    const S = HOUSE_SIZES[size], base = THREE.MathUtils.clamp(Math.sqrt(area / (S.w * S.d)), 0.85, 1.2);
-    // a weathered house now and then: its colours a little darker
-    const age = r() < 0.2 ? 0.86 + r() * 0.08 : 1;
-    (buckets[`${kind}:${size}`] ||= []).push({
-      h, sx: base * (0.88 + r() * 0.26), sy: base * (0.9 + r() * 0.25), sz: base * (0.88 + r() * 0.26), turn: (r() - 0.5) * 0.12,
-      wall: pickOf(r, town.walls).clone().multiplyScalar(age), trim: pickOf(r, town.trims), roof: pickOf(r, town.roofs).clone().multiplyScalar(0.92 + r() * 0.12),
-    });
+  const buckets = {}, of = (list, k) => list[Math.floor(k * list.length)];
+  for (const q of houseLooks(L, seed)) {                       // (world/solids.js: the people's paths need to know too)
+    const town = TOWNS[q.h.town || "corva"];
+    (buckets[`${q.kind}:${q.size}`] ||= []).push({ ...q, wall: of(town.walls, q.wall).clone().multiplyScalar(q.shade), trim: of(town.trims, q.trim), roof: of(town.roofs, q.roof).clone().multiplyScalar(q.roofShade) });
   }
   for (const [key, list] of Object.entries(buckets)) {
     const [kind, size] = key.split(":");

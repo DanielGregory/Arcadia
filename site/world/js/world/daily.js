@@ -17,6 +17,7 @@ import { coastX } from "./terrain.js";
 import { boardsAlong } from "./boards.js";
 import { personalDay } from "./character.js";
 import { Ways, makeRoute, along, walkHeight } from "./ways.js";
+import { Solids, solidsOf } from "./solids.js";
 
 export const POSE = { stand: 0, walk: 1, talk: 2, work: 3, sit: 4, pray: 5, dance: 6, reach: 7, hold: 8 };
 export const PROP = { none: 0, jar: 1, sack: 2, staff: 3, hammer: 4, spear: 5 };
@@ -29,41 +30,38 @@ export const rate = t => ((t % 1) > DAY.dusk || (t % 1) < DAY.dawn ? DAY.nightRa
 const hash = (a, b = 0) => { const s = Math.sin(a * 127.1 + b * 311.7 + 74.7) * 43758.5453; return s - Math.floor(s); };
 const pick = (r, list) => list[Math.floor(r() * list.length)];
 
-export function buildDaily(L, features, W, { townsfolk = 300, seed = 1717 } = {}) {
+export function buildDaily(L, features, W, { townsfolk = 300, seed = 1717, trees = 0, treeStep } = {}) {
   const r = rng(seed * 13 + 5);
   const lines = [
     ...L.streets.map(s => ({ pts: s.map(p => ({ x: p.x, z: p.z })), step: 3 })),
     ...L.paths.map(p => ({ pts: p.pts, step: 4 })),
-    ...features.roads.map(rd => ({ pts: rd.pts, step: 10 })),
+    ...features.roads.map(rd => ({ pts: rd.pts, step: 10, road: true })),
   ];
   if (L.mole) lines.push({ pts: L.mole.map(p => ({ x: p.x, z: p.z, y: 1.95 })), step: 3 });
-  const ways = new Ways(lines, [
-    ...L.houses.map(h => ({ x: h.x, z: h.z, w: h.w, d: h.d, rot: h.rot, top: h.y + h.h + 2.4 })),
-    ...boardsAlong(L.mole).map(b => ({ x: b.x, z: b.z, w: 0.7, d: 2.9, rot: b.yaw, soft: true, top: b.y + 2.6 })),
-    ...(L.retaining || []).map(w => ({ x: w.x, z: w.z, w: w.len, d: 1.1, rot: w.rot, soft: true, top: w.top })),
-    ...L.trees.filter(t => t.kind !== "scrub").map(t => ({ x: t.x, z: t.z, w: 1.5, d: 1.5, rot: 0, soft: true, top: t.y + 5 * t.s })),
-    ...L.temples.map(t => ({ x: t.x, z: t.z, w: t.w + 3.2, d: t.d + 3.2, rot: t.rot, top: t.y + 11.5 * t.scale })),
-  ]);
+  // what they must walk round, as it is really drawn (trees: how close together the terrain grows its own)
+  const solids = new Solids(solidsOf(L, seed, L.seats || []), { wild: trees, step: treeStep }), ways = new Ways(lines, solids);
+  // a spot moved off anything solid it landed in
+  const safe = (q, r = 0.34, reach = 4) => { if (!solids.hit(q.x, q.z, r, q.y)) return q; const c = solids.clear(q.x, q.z, r, reach, q.y); return c ? { ...q, x: c.x, z: c.z } : q; };
 
   // --- places people go to --------------------------------------------------------------------------
   const taken = [], today = [];                 // spots spoken for: for good, and for today only (the engine's people)
   let spots = taken;
   const clear = (x, z, gap) => [taken, today].every(l => l.every(q => Math.abs(q.x - x) > gap || Math.abs(q.z - z) > gap || Math.hypot(q.x - x, q.z - z) > gap));
   // an open bit of ground near (x, z), the closest that is free; reserved for whoever asked
-  function open(x, z, gap = 1, reach = 45, steep = 0.75) {
+  function open(x, z, gap = 1, reach = 45, steep = 0.75, room = gap > 2 ? 1.3 : 0.4) {
     for (let k = 0; k < 420; k++) {
       const d = reach * Math.sqrt(k / 420), a = k * 2.399963, px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d;
-      if (ways.standable(px, pz, steep) && clear(px, pz, gap)) { const s = { x: px, z: pz }; spots.push(s); return s; }
+      if (ways.standable(px, pz, steep, room) && clear(px, pz, gap) && !ways.enclosed(px, pz)) { const s = { x: px, z: pz }; spots.push(s); return s; }
     }
-    return { x, z };
+    return solids.clear(x, z, 0.4, reach) || { x, z };
   }
   class Place {
     constructor(name, x, z, { steep = 0.75, reach = 45, center = null } = {}) {
       const c = center || open(x, z, 2, reach, steep);
       Object.assign(this, { name, x: c.x, z: c.z, steep, reach, circle: null });
-      this.hub = ways.access(c.x, c.z);
     }
-    at(s, yaw, extra) { return { x: s.x, z: s.z, y: s.y, yaw, hub: this.hub, place: this, ...extra }; }
+    get hub() { return (this.gate ??= ways.access(this.x, this.z)); }     // where the network is joined (asked for once it is mended)
+    at(s, yaw, extra) { s = safe(s, 0.3, 2.5); return { x: s.x, z: s.z, y: s.y, yaw, hub: this.hub, place: this, ...extra }; }
     // a spot on its own, facing anywhere
     alone(gap = 1.6) { const s = open(this.x, this.z, gap, this.reach, this.steep); return this.at(s, hash(s.x, s.z) * 6.283); }
     // a place in a little group: two to four people facing each other
@@ -84,7 +82,7 @@ export function buildDaily(L, features, W, { townsfolk = 300, seed = 1717 } = {}
   // the end of the mole, out in the water: a line of places to stand on its stones
   const mole = new Place("the mole", 0, 0, { center: L.mole ? L.mole[L.mole.length - 2] : { x: harbour.x, z: harbour.z } });
   mole.alone = () => { const q = L.mole ? L.mole[L.mole.length - 1 - (mole.i = ((mole.i || 0) + 1) % 6)] : harbour; return mole.at({ x: q.x + 0.8, z: q.z, y: L.mole ? 1.95 : undefined }, 1.2 + hash(mole.i) * 0.8); };
-  const squares = L.squares.map((q, i) => ({ ...new Place((features.villages[i]?.name || "the village") + "'s square", q.x, q.z, { reach: 16 }), v: features.villages[i] }))
+  const squares = L.squares.map((q, i) => ({ ...new Place(q.name || (features.villages[i]?.name || "the village") + "'s square", q.x, q.z, { reach: 16 }), v: features.villages[i] }))
     .map(o => Object.setPrototypeOf(o, Place.prototype));
 
   // this season's events get their ground before anyone else picks a place to stand
@@ -109,6 +107,8 @@ export function buildDaily(L, features, W, { townsfolk = 300, seed = 1717 } = {}
   for (let i = 0; i < 7; i++) stall(market, market.x + Math.cos(i * 0.9) * 9, market.z + Math.sin(i * 0.9) * 9, 34);
   for (const z of [-20, -8, 30, 44]) stall(harbour, quayX(z) - 2.4, z, 6);
   for (const q of squares) for (let i = 0; i < 2; i++) stall(q, q.x + Math.cos(i * 2.2 + 1) * 8, q.z + Math.sin(i * 2.2 + 1) * 8, 8);
+  for (const s of stalls) solids.add({ x: s.x, z: s.z, w: 2.7, d: 1.5, rot: s.yaw - Math.PI / 2, top: s.y + 2.5, stall: true });
+  ways.mend();
   const inFront = (s, k) => { const a = s.yaw + (k - 0.5) * 0.9; return s.place.at({ x: s.x + Math.sin(a) * 2.1, z: s.z + Math.cos(a) * 2.1 }, a + Math.PI, { pose: POSE.talk }); };
   // the dream paintings on the mole (scene/gallery.js), and the places to stand in front of them
   const boards = boardsAlong(L.mole), paintings = { front: k => { const b = boards[Math.floor(k * boards.length)]; return b && mole.at({ x: b.at.x, z: b.at.z, y: 1.95 }, Math.atan2(b.x - b.at.x, b.z - b.at.z), { pose: POSE.stand }); } };
@@ -116,14 +116,24 @@ export function buildDaily(L, features, W, { townsfolk = 300, seed = 1717 } = {}
   const behind = s => s.place.at({ x: s.x - Math.sin(s.yaw) * 1.15, z: s.z - Math.cos(s.yaw) * 1.15 }, s.yaw, { pose: POSE.talk });
 
   // --- homes -------------------------------------------------------------------------------------------
-  // a house's door is in the middle of its front; people come out there
+  // a house's door is in the middle of its front; people come out there (or at the gate of its yard, or just below the
+  // terrace wall it stands on)
   const door = h => {
-    const k = h.d / 2 + 0.9, x = h.x + Math.cos(h.rot) * k, z = h.z - Math.sin(h.rot) * k;
-    return { x, z, house: h, yaw: Math.atan2(Math.cos(h.rot), -Math.sin(h.rot)) };
+    const c = Math.cos(h.face), n = -Math.sin(h.face), yaw = Math.atan2(c, n);
+    if (h.door) return { ...h.door };
+    for (let k = (h.gate || h.front) + 0.42; k < h.front + 9; k += 0.3) {
+      const x = h.x + c * k, z = h.z + n * k;
+      if (!solids.hit(x, z, 0.32) && !ways.enclosed(x, z)) return { ...(h.door = { x, z, house: h, yaw }) };
+    }
+    const q = solids.clear(h.x + c * (h.front + 1), h.z + n * (h.front + 1), 0.32, 12, null, (x, z) => !ways.enclosed(x, z)) || h;
+    return { ...(h.door = { x: q.x, z: q.z, house: h, yaw }) };
   };
   const yard = (home, k) => {         // a spot outside one's own door
-    const a = home.yaw + (hash(home.x, k) - 0.5) * 2, d = 0.5 + hash(home.z, k) * 1.4, x = home.x + Math.sin(a) * d, z = home.z + Math.cos(a) * d;
-    return ways.inside(x, z, 0.1) ? { ...home, home: true } : { x, z, home: true, yaw: home.yaw + (hash(k, home.x) - 0.5) * 1.6 };
+    for (let i = 0; i < 6; i++) {
+      const a = home.yaw + (hash(home.x, k + i * 7) - 0.5) * 2, d = 0.5 + hash(home.z, k + i * 7) * 1.4, x = home.x + Math.sin(a) * d, z = home.z + Math.cos(a) * d;
+      if (!solids.crosses(home.x, home.z, x, z, 0.3)) return { x, z, home: true, yaw: home.yaw + (hash(k, home.x) - 0.5) * 1.6 };
+    }
+    return { ...home, home: true };
   };
   const nearestHouse = (x, z, k = 0) => L.houses.map(h => ({ h, d: Math.hypot(h.x - x, h.z - z) })).sort((a, b) => a.d - b.d)[k]?.h;
 
@@ -182,7 +192,7 @@ export function buildDaily(L, features, W, { townsfolk = 300, seed = 1717 } = {}
       const k = a.person.house_id + ":" + a.bed.id;
       if (!hearths.has(k)) {
         const n = named.filter(b => b.person.house_id === a.person.house_id && b.bed.id === a.bed.id && (W.age(b.person) ?? 30) >= 3).length;
-        const place = enginePlace(a.bed), r = Math.max(0.9, n * 0.13), s = open(place.x, place.z, r + 1.6, 60, 0.6);
+        const place = enginePlace(a.bed), r = Math.max(0.9, n * 0.13), s = open(place.x, place.z, r + 1.6, 60, 0.6, r + 0.4);
         for (let i = 0; i < 8; i++) today.push({ x: s.x + Math.cos(i * 0.785) * r, z: s.z + Math.sin(i * 0.785) * r });
         hearths.set(k, { s, r, n, i: 0, place });
       }
@@ -268,7 +278,7 @@ export function buildDaily(L, features, W, { townsfolk = 300, seed = 1717 } = {}
   features.roads.forEach((rd, i) => {
     for (let k = 0; k < 3; k++) {
       const n = rd.pts.length, a = Math.floor(n * (k ? 0.3 + 0.25 * k : 0)), z = rd.pts[Math.min(n - 1, a + 1)], reach = rd.pts[Math.min(n - 1, a + Math.max(2, Math.round(420 / 28)))];
-      const from = { x: z.x, z: z.z, yaw: 0 }, to = { x: reach.x, z: reach.z, yaw: 0, hub: ways.access(reach.x, reach.z) };
+      const from = { ...safe({ x: z.x, z: z.z }), yaw: 0 }, to = { ...safe({ x: reach.x, z: reach.z }), yaw: 0, hub: ways.access(reach.x, reach.z) };
       nobody("traveller", from, [{ spot: to, until: 0.48, label: "resting by the road" }], { wake: 0.26 + r() * 0.1, prop: PROP.staff, robe: r() < 0.5, sleep: 0.9 });
       donkeys.push(people.length - 1);
     }
@@ -281,7 +291,7 @@ export function buildDaily(L, features, W, { townsfolk = 300, seed = 1717 } = {}
     if (!ways.standable(c.x, c.z, 0.7)) return;
     herds.push({ x: c.x, z: c.z, n, seed: hash(x, z) * 100 });
     const h = nearestHouse(c.x, c.z);
-    const s = { x: c.x + 9, z: c.z + 5, yaw: -2.1, hub: ways.access(c.x, c.z), pose: POSE.hold, prop: PROP.staff };
+    const s = { ...safe({ x: c.x + 9, z: c.z + 5 }, 0.4, 8), yaw: -2.1, hub: ways.access(c.x, c.z), pose: POSE.hold, prop: PROP.staff };
     if (Math.hypot(h.x - c.x, h.z - c.z) < 400) nobody("shepherd", door(h), [{ spot: s, until: 0.75, label: `watching the flock ${name}` }], { prop: PROP.staff, wake: 0.25, robe: false, color: "#a8906a" });
   };
   herd(-20, 200, 12, "above the bay"); herd(-230, 90, 14, "outside the gate"); herd(-260, -120, 12, "on the hill");
@@ -293,7 +303,7 @@ export function buildDaily(L, features, W, { townsfolk = 300, seed = 1717 } = {}
   function scene(event, x, z, list) {
     const c = kept.get(event) || open(x, z, 7, 60, 0.6), hub = ways.access(c.x, c.z);
     for (const q of list) {
-      const h = nearestHouse(c.x, c.z, Math.floor(r() * 12)), s = { x: c.x + q.dx, z: c.z + q.dz, yaw: q.yaw ?? Math.atan2(-q.dx, -q.dz), hub };
+      const h = nearestHouse(c.x, c.z, Math.floor(r() * 12)), s = { ...safe({ x: c.x + q.dx, z: c.z + q.dz }), yaw: q.yaw ?? Math.atan2(-q.dx, -q.dz), hub };
       nobody(q.who, door(h), [{ spot: s, until: q.until, pose: q.pose, prop: q.prop, play: q.roam, label: q.label }],
              { wake: q.from, color: q.color || pick(r, DYES), sleep: q.until + 0.1, lamp: q.lamp, prop: q.prop || 0 });
     }
@@ -339,7 +349,7 @@ function plan(p, ways) {
   const walk = (to, carry, label) => {
     const w = ways.way(here, to);
     if (!w) return false;
-    const route = makeRoute(w, p.side), dt = take(t, route.length);
+    const route = makeRoute(w, p.side, ways), dt = take(t, route.length);
     if (t + dt > sleep + 0.12) return false;
     if (route.length > 0.5) day.push({ t0: t, t1: t + dt, route, prop: carry, label });
     t += dt;
@@ -350,7 +360,7 @@ function plan(p, ways) {
     const nm = s.spot.place?.name || (s.spot.home ? "home" : s.spot.name), going = s.inside || s.spot.home ? `walking ${p.homeName === "home" ? "home" : "back"}` : `on the way to ${nm || "work"}`;
     if (!walk(s.spot, s.carry ?? p.prop, s.supper ? "going in to supper" : `${going}${last && last !== nm ? ` from ${last}` : ""}`)) continue;
     const until = Math.max(t + 0.008, s.until);
-    const q = { t0: t, t1: until, x: s.spot.x, z: s.spot.z, y: s.spot.y ?? walkHeight(s.spot.x, s.spot.z), yaw: s.spot.yaw || 0, hidden: s.inside,
+    const q = { t0: t, t1: until, x: s.spot.x, z: s.spot.z, y: s.spot.y ?? ways.solids.floor(s.spot.x, s.spot.z), yaw: s.spot.yaw || 0, hidden: s.inside,
                 pose: s.pose ?? s.spot.pose ?? POSE.stand, prop: s.prop ?? s.spot.prop ?? PROP.none, label: s.label, why: s.why, supper: s.supper, deed: s.deed, place: nm };
     if (s.play) q.play = loop(s.spot, s.play, p.seed, ways);
     day.push(q);
@@ -368,11 +378,15 @@ function loop(c, size, seed, ways) {
   for (let i = 0; i < n; i++) {
     const a = (i / n) * 6.283 * (seed < 0.5 ? 1 : -1);
     let d = size * (0.5 + 0.5 * hash(i, seed * 50));
-    while (d > 0.4 && !ways.standable(c.x + Math.cos(a) * d, c.z + Math.sin(a) * d, 1)) d *= 0.6;
+    // (a point they can run to from the middle, and from the last point)
+    const bad = () => { const x = c.x + Math.cos(a) * d, z = c.z + Math.sin(a) * d, q = pts.at(-1); return !ways.standable(x, z, 1) || ways.blocked(c.x, c.z, x, z) || (q && ways.blocked(q.x, q.z, x, z)); };
+    while (d > 0.4 && bad()) d *= 0.6;
+    if (d <= 0.4) d = 0;
     pts.push({ x: c.x + Math.cos(a) * d, z: c.z + Math.sin(a) * d });
   }
+  while (pts.length > 1 && ways.blocked(pts.at(-1).x, pts.at(-1).z, pts[0].x, pts[0].z)) pts.pop();
   pts.push(pts[0]);
-  return makeRoute(pts);
+  return makeRoute(pts, 0, ways);
 }
 
 // Where someone is at time of day t (0..1). `time` is the running clock in seconds, for idle movement. Writes into out:
@@ -396,6 +410,9 @@ export function whereAt(p, t, time, out) {
     const at = ((Math.floor(c) + go) * L * 0.5) % L;
     along(s.play, at, out);
     out.pose = f < 0.75 ? POSE.walk : POSE.talk; out.phase = f < 0.75 ? (at / 1.2) * 6.283 : time * 3; out.walking = f < 0.75;
+    // they run out from where they came to a stop, and back to it when it's time to go
+    const k = Math.min(1, ((u - s.t0) * DAY.seconds) / 4, ((s.t1 - u) * DAY.seconds) / 4);
+    if (k < 1) { out.x = s.x + (out.x - s.x) * k; out.y = s.y + (out.y - s.y) * k; out.z = s.z + (out.z - s.z) * k; }
   } else {
     out.x = s.x; out.y = s.y; out.z = s.z; out.yaw = s.yaw + Math.sin(time * 0.17 + p.seed * 40) * 0.22; out.pose = s.pose;
     out.phase = time * (s.pose === POSE.work ? 3.1 + p.seed : s.pose === POSE.dance ? 5.5 : 1.5 + p.seed) + p.seed * 60;

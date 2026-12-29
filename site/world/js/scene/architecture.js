@@ -20,6 +20,7 @@
 import * as THREE from "../../vendor/three.module.min.js";
 import { mergeGeometries } from "../../vendor/addons/utils/BufferGeometryUtils.js";
 import { noiseTexture } from "./surfaces.js";
+import { HOUSE_KINDS, HOUSE_SIZES } from "../world/solids.js";      // (their sizes are there too: people walk round them)
 
 const C = hex => new THREE.Color(hex);
 export const PALETTE = {
@@ -92,9 +93,7 @@ function openings(P, d, w, h, floors, shutter, { side = true, door = true } = {}
 // kinds: cube (flat Cycladic roof with a parapet), gable and hip (tiled roofs), two-storey (with a
 // wooden balcony), courtyard (a walled yard in front), tower (a tall merchant's house), lshape (a
 // side wing with its own roof), stair (a flat-roofed house with an outside stair up to a roof room)
-export const HOUSE_KINDS = ["cube", "gable", "hip", "twostorey", "courtyard", "tower", "lshape", "stair"];
 const TRIM = { part: 2 }, ROOF = { part: 3 }, WHITE = new THREE.Color(1, 1, 1), RIDGE = new THREE.Color(0.8, 0.78, 0.76);
-export const HOUSE_SIZES = [{ w: 5, d: 4.5, h: 3.3 }, { w: 7, d: 5.5, h: 3.8 }, { w: 9.5, d: 7, h: 4.4 }];
 
 function house(kind, { w, d, h }, detail) {
   const P = new Parts();

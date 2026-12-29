@@ -28,6 +28,9 @@ const HEAD = /* glsl */`
   // who wears this piece?
   bool worn() {
     float k = aTag.z, kit = mod(floor(iMove.z + 0.5), 10.0), bow = kit == 2.0 ? 1.0 : 0.0;
+    if (aTag.x > 5.5 && kit < 3.5) return false;                                     // a sword, once his spear is broken
+    if (aTag.x > 4.5 && aTag.x < 5.5 && (kit > 3.5 || iMove.x == 15.0)) return false;
+    if (kit > 4.5) kit = 3.0;
     if (k < 0.5) return true;
     if (k < 1.5) return bow == 0.0;
     if (k < 2.5) return bow == 1.0 && !(aTag.y == 0.0 && aTag.x == 0.0 && position.y > 1.6 && own(13.7) < 0.5);
@@ -38,46 +41,94 @@ const HEAD = /* glsl */`
     if (k < 7.5) return bow == 0.0 && own(41.7) < 0.3;
     return bow == 1.0 && own(13.7) < 0.5;
   }`;
+// what a man is doing (iMove.x), and how far through it he is (iMove.y):
+//   0 stand  1 walk  2 run  4 shoot  5 fall (seconds since)  6 ride  7 climb, push the ram  8 shelter under his shield
+//   the fighting ones all start and end in the same guard, so they follow each other smoothly (0..1 through each):
+//   3 overhand thrust  9 low thrust  10 shove with the shield  11 sword cut  12 guard, or block  13 knocked back
+//   14 cheer  15 throw a stone  16 beat spear on shield  17 ride a rearing horse  18 strike from the saddle
 const MAN = HEAD + /* glsl */`
+  vec3 turnY(vec3 p, float a) { float s = sin(a), c = cos(a); return vec3(p.x * c + p.z * s, p.y, p.z * c - p.x * s); }
+  float bump(float x, float a, float b) { float t = clamp((x - a) / (b - a), 0.0, 1.0); return sin(3.14159 * t) * sin(3.14159 * t); }        // rises and falls between a and b
+  float hold(float x, float a, float b, float c, float d) { return smoothstep(a, b, x) * (1.0 - smoothstep(c, d, x)); }                   // up from a to b, down from c to d
   vec3 act(vec3 p, float at) {
-    float pose = floor(iMove.x + 0.5), ph = iMove.y, sw = sin(ph), arm = 0.0, off = 0.0, level = 0.0, push = 0.0, lean = 0.0, leg = 0.0, bob = 0.0, tilt = 0.0, part = aTag.x, bow = mod(floor(iMove.z + 0.5), 10.0) == 2.0 ? 1.0 : 0.0;
-    if (pose == 0.0) { lean = 0.02 * sin(ph); leg = 0.06; arm = 0.04 * sin(ph * 0.7); }
-    else if (pose == 1.0) { leg = 0.5 * sw; arm = 0.12 * sw; off = -0.08 * sw; bob = 0.035 * abs(cos(ph)); lean = 0.05; }
-    else if (pose == 2.0) { leg = 0.85 * sw; arm = 0.45 * sw - 0.2; off = -0.4 * sw * (0.3 + bow); lean = 0.24; level = 0.75; bob = 0.07 * abs(cos(ph)); }
-    else if (pose == 3.0) { float hit = pow(max(0.0, sin(ph)), 5.0), wind = max(0.0, sin(ph - 1.9)); leg = 0.34 + 0.1 * hit; arm = -1.05 - 0.25 * hit + 0.35 * wind; level = 1.62; push = 0.5 * hit - 0.22 * wind; lean = 0.1 + 0.16 * hit; off = -0.12 - 0.1 * sin(ph * 0.6); }     // the spear goes in overhand
-    else if (pose == 4.0) { float draw = smoothstep(0.0, 0.55, fract(ph)) * step(fract(ph), 0.9); off = -1.8; arm = -1.15 + 0.5 * draw; lean = -0.1; leg = 0.2; }
+    float pose = floor(iMove.x + 0.5), ph = iMove.y, sw = sin(ph), arm = 0.0, off = 0.0, level = 0.0, push = 0.0, lean = 0.0, leg = 0.0, bob = 0.0, tilt = 0.0, twist = 0.0, step_ = 0.0, out_ = 0.0, part = aTag.x, kit = mod(floor(iMove.z + 0.5), 10.0), bow = kit == 2.0 ? 1.0 : 0.0, sword = kit > 3.5 ? 1.0 : 0.0;
+    if (pose == 0.0) { lean = 0.02 * sin(ph); leg = 0.06; arm = 0.04 * sin(ph * 0.7); twist = 0.12 * sin(ph * 0.31); }
+    else if (pose == 1.0) { leg = 0.5 * sw; arm = 0.12 * sw; off = -0.08 * sw; bob = 0.035 * abs(cos(ph)); lean = 0.05; twist = -0.06 * sw; }
+    else if (pose == 2.0) { leg = 0.85 * sw; arm = 0.45 * sw - 0.2; off = -0.4 * sw * (0.3 + bow); lean = 0.24; level = 0.75; bob = 0.07 * abs(cos(ph)); twist = -0.12 * sw; }
+    else if (pose == 4.0) {                                                                           // an arrow from the quiver, on to the string, drawn, held, loosed
+      float f = fract(ph), reach_ = hold(f, 0.0, 0.1, 0.16, 0.28), draw = hold(f, 0.38, 0.7, 0.895, 0.905), aim = hold(f, 0.2, 0.36, 0.93, 1.0);
+      off = -0.75 - 1.05 * aim; arm = -0.75 - 2.0 * reach_ - 0.4 * aim + 0.55 * draw; lean = -0.1 * aim; leg = 0.2; twist = -0.35 * aim; bob = -0.02 * draw;
+    }
     else if (pose == 6.0) { arm = -0.35; level = 1.0; bob = 0.05 * abs(sw); lean = 0.08; }
+    else if (pose == 17.0) { arm = -1.5; level = 1.1; lean = 0.3; }
+    else if (pose == 18.0) { float hit = bump(ph, 0.35, 0.65), wind = bump(ph, 0.05, 0.42); arm = -1.0 - 0.5 * hit + 0.5 * wind; level = 1.75 + 0.3 * hit; push = 0.5 * hit - 0.2 * wind; lean = 0.1 + 0.28 * hit; twist = 0.3 * hit - 0.25 * wind; }
     else if (pose == 7.0) { leg = 0.35 * sw; arm = -0.9; off = -0.9; level = 0.4; lean = 0.32; }
     else if (pose == 8.0) { off = -1.75 + 0.05 * sin(ph); tilt = 0.55; leg = 0.15; lean = -0.03; }                             // sheltering under a raised shield
-    if (part == 5.0) {
-      // the spear turns in the hand, and the hand goes where the arm goes
+    else if (pose == 14.0) { float up = 0.8 + 0.2 * sin(ph * 5.0); arm = -2.75 * up; level = 0.12; off = -0.5; lean = -0.1; bob = 0.05 * max(0.0, sin(ph * 5.0)); leg = 0.12; twist = 0.1 * sin(ph * 1.3); }
+    else if (pose == 15.0) { float up = hold(ph, 0.05, 0.45, 0.5, 0.62), go = bump(ph, 0.45, 0.85); arm = -2.9 * up - 1.1 * go; off = -2.7 * up - 1.0 * go; lean = -0.22 * up + 0.55 * go; leg = 0.2; }
+    else if (pose == 16.0) { float hit = pow(max(0.0, sin(ph)), 4.0); arm = -0.55 - 0.25 * hit; level = 0.5 + 0.5 * hit; off = -0.18 - 0.08 * hit; leg = 0.14; twist = 0.12 * hit; }
+    else if (pose == 3.0 || (pose > 8.5 && pose < 13.5)) {
+      // the guard: left foot forward, shield up, the spear over the shoulder (or the sword back, ready)
+      float sway = sin(iMove.w * 40.0 + ph * 6.283);
+      leg = 0.36; lean = 0.1; off = -0.16 - 0.04 * sway; bob = -0.035; arm = sword > 0.5 ? -0.55 : -1.05; level = sword > 0.5 ? 0.35 : 1.62; twist = 0.05 * sway;
+      if (pose == 3.0) { float hit = bump(ph, 0.34, 0.62), wind = bump(ph, 0.06, 0.42); arm += -0.3 * hit + 0.42 * wind; push = 0.62 * hit - 0.26 * wind; lean += 0.22 * hit - 0.06 * wind; twist += 0.4 * hit - 0.3 * wind; leg += 0.22 * hit; step_ = 0.24 * hit; }
+      else if (pose == 9.0) { float in_ = hold(ph, 0.0, 0.24, 0.72, 1.0), hit = bump(ph, 0.36, 0.64), wind = bump(ph, 0.1, 0.42); arm = mix(arm, 0.3 - 0.7 * hit + 0.35 * wind, in_); level = mix(level, 1.42 + 0.1 * hit, in_); push = 0.55 * hit - 0.3 * wind; bob -= 0.1 * in_; lean += 0.24 * hit; leg += 0.3 * hit; step_ = 0.3 * hit; twist += 0.45 * hit - 0.3 * wind; off -= 0.12 * in_; }
+      else if (pose == 10.0) { float wind = bump(ph, 0.05, 0.4), hit = hold(ph, 0.3, 0.42, 0.55, 0.85); off += 0.2 * wind - 0.72 * hit; lean += 0.34 * hit - 0.12 * wind; leg += 0.4 * hit; step_ = 0.42 * hit - 0.1 * wind; twist += 0.3 * wind - 0.55 * hit; bob -= 0.07 * hit; }
+      else if (pose == 11.0) { float up = hold(ph, 0.04, 0.32, 0.36, 0.52), cut = bump(ph, 0.36, 0.8); arm += -2.0 * up - 0.35 * cut; level += -0.75 * up + 1.35 * cut; twist += -0.5 * up + 0.7 * cut; lean += 0.26 * cut - 0.08 * up; step_ = 0.28 * cut; leg += 0.24 * cut; out_ = 0.35 * up - 0.5 * cut; }
+      else if (pose == 12.0) { float e = bump(ph, 0.2, 0.75) * step(0.0, ph); off -= 0.5 * e; lean -= 0.12 * e; bob -= 0.1 * e; step_ = -0.12 * e; twist -= 0.35 * e; tilt = 0.25 * e; }
+      else { float e = hold(ph, 0.0, 0.16, 0.35, 0.95); lean -= 0.42 * e; step_ = -0.45 * e; off += 0.55 * e; arm += 0.7 * e; level -= 0.6 * e; leg -= 0.75 * e; twist += 0.5 * e; bob -= 0.05 * e; }
+    }
+    float knee = 0.0, fall = 0.0, way = 0.0, roll = 0.0;
+    if (pose == 5.0) {                                                                                                         // struck down: four ways to go
+      float kind = own(5.1), t = max(ph, 0.0);
+      way = kind < 0.34 ? -1.0 : 1.0;
+      knee = kind > 0.6 && kind < 0.87 ? smoothstep(0.0, 0.45, t) : 0.0;                                                       // some go to their knees first
+      fall = knee > 0.0 ? smoothstep(0.75, 1.5, t) : smoothstep(0.05, 0.85, t); fall *= fall;
+      roll = kind > 0.87 ? 1.0 : 0.0;                                                                                          // and some are spun round
+      twist = roll * 2.4 * smoothstep(0.0, 0.7, t); lean = -0.3 * way * bump(t, 0.0, 0.5);
+      arm = -1.0 * bump(t, 0.0, 0.8); off = 0.6 * bump(t, 0.0, 0.7);
+      float hurt = own(8.8) < 0.3 ? (1.0 - smoothstep(9.0, 16.0, t)) * smoothstep(1.4, 2.4, t) : 0.0;                         // a while before he lies still
+      arm += hurt * 0.35 * sin(t * 2.1 + own(2.2) * 6.0); leg = hurt * 0.25 * sin(t * 1.6);
+    }
+    if (part > 4.5) {
+      // the spear (or the sword) turns in the hand, and the hand goes where the arm goes
       vec2 hand = vec2(1.115, 0.25), sh = vec2(1.38, 0.0);
       p = turnX(p, hand * at, level);
       vec3 h = turnX(vec3(0.0, hand), sh, arm);
       p.yz += (h.yz - hand) * at; p.z += push * at;
+      if (out_ != 0.0) p = turnZ(p, vec2(-0.2, 1.38) * at, -out_);
     }
-    else if (part == 1.0) p = pose == 6.0 ? turnX(turnZ(p, vec2(0.1, 0.9) * at, 0.42), vec2(0.9, 0.0) * at, -0.55) : turnX(p, vec2(0.9, 0.0) * at, leg);
-    else if (part == 2.0) p = pose == 6.0 ? turnX(turnZ(p, vec2(-0.1, 0.9) * at, -0.42), vec2(0.9, 0.0) * at, -0.55) : turnX(p, vec2(0.9, 0.0) * at, -leg);
+    else if (part == 1.0) p = pose == 6.0 || pose > 16.5 ? turnX(turnZ(p, vec2(0.1, 0.9) * at, 0.42), vec2(0.9, 0.0) * at, -0.55) : turnX(p, vec2(0.9, 0.0) * at, leg);
+    else if (part == 2.0) p = pose == 6.0 || pose > 16.5 ? turnX(turnZ(p, vec2(-0.1, 0.9) * at, -0.42), vec2(0.9, 0.0) * at, -0.55) : turnX(p, vec2(0.9, 0.0) * at, -leg);
     else if (part == 3.0) { p = turnX(p, vec2(1.38, 0.0) * at, off); if (tilt > 0.0 && aTag.y == 5.0) p = turnX(p, vec2(1.62, 0.35) * at, tilt * 0.3); }
-    else if (part == 4.0) { p = turnX(p, vec2(1.38, 0.0) * at, arm); p.z += push * 0.6 * at; }
-    // below the knee, a stepping leg trails
+    else if (part == 4.0) { p = turnX(p, vec2(1.38, 0.0) * at, arm); p.z += push * 0.6 * at; if (out_ != 0.0) p = turnZ(p, vec2(-0.2, 1.38) * at, -out_); }
+    // below the knee, a stepping leg trails; a kneeling man's shins fold back under him
     if ((part == 1.0 || part == 2.0) && (pose == 1.0 || pose == 2.0)) p.z -= at * max(0.0, 0.5 - position.y) * 0.35 * max(0.0, part == 1.0 ? cos(ph) : -cos(ph)) * (pose == 2.0 ? 1.8 : 1.0);
+    if ((part == 1.0 || part == 2.0) && knee > 0.0 && position.y < 0.5) p = turnX(p, vec2(0.5, 0.0) * at, 1.5 * knee);
     // cloaks and skirts lift with the pace
-    if (part == 0.0 && at > 0.5 && position.y < 0.95 && aTag.y > 0.5 && aTag.y < 3.5) { float low = 0.95 - position.y; p.z -= low * (aTag.z > 2.5 ? (pose == 2.0 || pose == 6.0 ? 0.9 : 0.15) : 0.0) + low * 0.35 * leg * sign(position.x) * (aTag.z > 2.5 ? 0.0 : 1.0); if (pose == 6.0 && aTag.z < 0.5) p.y += low * 0.55; }
-    if (pose != 5.0) { if (part != 1.0 && part != 2.0) p = turnX(p, vec2(0.92, 0.0) * at, lean); p.y += bob * at; }
-    else {                                                                                                                    // falling, and lying where he fell
-      float f = clamp(ph, 0.0, 1.0), way = own(5.1) < 0.6 ? -1.0 : 1.0;
-      if (part == 1.0) p = turnX(p, vec2(0.9, 0.0) * at, 0.5 * f * own(3.3)); if (part == 3.0) p = turnZ(p, vec2(0.2, 1.38) * at, 0.8 * f * own(7.9)); if (part == 4.0) p = turnZ(p, vec2(-0.2, 1.38) * at, -1.1 * f * own(9.1));
-      p = turnX(p, vec2(0.1, 0.0) * at, way * 1.5 * f * f);
-      p.y += 0.05 * f * at;
-      if (part == 5.0) { p.x -= 0.35 * f * at; p.y = mix(p.y, 0.04, f * at); }
+    bool rides = pose == 6.0 || pose > 16.5;
+    if (part == 0.0 && at > 0.5 && position.y < 0.95 && aTag.y > 0.5 && aTag.y < 3.5) { float low = 0.95 - position.y; p.z -= low * (aTag.z > 2.5 ? (pose == 2.0 || rides ? 0.9 : 0.15 + step_) : 0.0) + low * 0.35 * leg * sign(position.x) * (aTag.z > 2.5 ? 0.0 : 1.0); if (rides && aTag.z < 0.5) p.y += low * 0.55; }
+    if (part != 1.0 && part != 2.0) { p = turnX(p, vec2(0.92, 0.0) * at, lean); if (twist != 0.0) p = turnY(p, twist); }
+    else if (roll > 0.0) p = turnY(p, twist);
+    p.y += bob * at; p.z += step_ * at * (part == 1.0 || part == 2.0 ? 0.5 : 1.0);
+    if (pose == 17.0) p = turnX(p, vec2(-0.62, -0.65) * at, -ph);                                                              // up with the horse
+    if (pose == 5.0) {
+      p.y -= 0.44 * knee * at;
+      if (part == 1.0) p = turnX(p, vec2(0.9, 0.0) * at, 0.5 * fall * own(3.3)); if (part == 3.0) p = turnZ(p, vec2(0.2, 1.38) * at, 0.8 * fall * own(7.9)); if (part == 4.0) p = turnZ(p, vec2(-0.2, 1.38) * at, -1.1 * fall * own(9.1));
+      p = turnX(p, vec2(0.1, 0.0) * at, way * 1.5 * fall);
+      p.y += 0.05 * fall * at;
+      if (part > 4.5) { p.x -= 0.35 * fall * at; p.y = mix(p.y, 0.04, fall * at); }
     }
     return p;
   }`;
 const BEAST = HEAD + /* glsl */`
   vec3 act(vec3 p, float at) {
-    float ph = iMove.y, go = iMove.x > 0.5 && iMove.x < 4.5 ? 1.0 : 0.0, down = iMove.x > 4.5 ? clamp(ph, 0.0, 1.0) : 0.0;
+    float ph = iMove.y, go = iMove.x > 0.5 && iMove.x < 4.5 ? 1.0 : 0.0, down = iMove.x > 4.5 && iMove.x < 5.5 ? clamp(ph, 0.0, 1.0) : 0.0, up = iMove.x > 7.5 ? ph : 0.0;
     if (aTag.x > 0.5) p = turnX(p, vec2(0.95, position.z > 0.0 ? 0.55 : -0.55) * at, go * 0.75 * sin(ph + (aTag.x > 1.5 ? 1.9 : 0.0) + (position.z > 0.0 ? 0.0 : 0.8)));
+    if (up > 0.0) {                                                              // rearing: forelegs striking, the whole beast turned up on its hind feet
+      if (aTag.x > 0.5) p = position.z > 0.0 ? turnX(p, vec2(0.95, 0.55) * at, -up * (1.1 + 0.5 * sin(up * 14.0 + aTag.x * 2.0))) : turnX(p, vec2(0.95, -0.55) * at, up * 0.55);
+      return turnX(p, vec2(0.0, -0.65) * at, -up);
+    }
     if (down < 0.01) { p = turnX(p, vec2(1.0, 0.0) * at, go * 0.07 * sin(ph + 1.0)); p.y += go * 0.1 * abs(sin(ph)) * at; }
     else p = turnZ(p, vec2(0.0, 0.25) * at, 1.5 * down);
     return p;
@@ -174,7 +225,7 @@ function puffs(count, additive) {
 }
 
 // --- the field ----------------------------------------------------------------------------------------------------
-export function makeArmy({ shadows = true, near = 150 } = {}) {
+export function makeArmy({ shadows = true, near = 150, solids = null } = {}) {
   const group = new THREE.Group(), MAX = 4200;
   const men = troop(soldier(0), MAX, MAN), crowd = troop(soldier(1), near * 4, MAN), fineMen = troop(soldier(2), near, MAN);
   const horses = troop(warhorse(0), 520, BEAST), crowdHorses = troop(warhorse(1), near * 2, BEAST), fineHorses = troop(warhorse(2), Math.ceil(near / 4), BEAST);
@@ -185,6 +236,8 @@ export function makeArmy({ shadows = true, near = 150 } = {}) {
   const ladderGeo = mergeGeometries([[-0.28, 0], [0.28, 0]].map(([x]) => new THREE.CylinderGeometry(0.04, 0.05, 9.2, 6).translate(x, 4.6, 0)).concat(Array.from({ length: 17 }, (_, i) => new THREE.CylinderGeometry(0.022, 0.022, 0.6, 5).rotateZ(Math.PI / 2).translate(0, 0.4 + i * 0.53, 0))));
   const ladders = new THREE.InstancedMesh(ladderGeo, new THREE.MeshLambertMaterial({ color: "#7a5636" }), 24);
   ladders.frustumCulled = false;
+  const stones = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.17, 0), new THREE.MeshLambertMaterial({ color: "#8d8576" }), 160);
+  stones.frustumCulled = false;
   // the ram: a trunk shod with bronze, slung on ropes under a hide-covered roof that rolls on six wheels
   const timber = new THREE.MeshLambertMaterial({ color: "#54391f" }), ram = new THREE.Group(), shed = [], slope = 0.85;
   for (const z of [-3.4, -1.1, 1.2, 3.4]) for (const x of [-1, 1]) { shed.push(new THREE.BoxGeometry(0.17, 2.5, 0.17).translate(x * 1.55, 1.55, z)); shed.push(new THREE.BoxGeometry(2.2, 0.15, 0.15).rotateZ(-x * slope).translate(x * 0.78, 3.6, z)); }
@@ -208,16 +261,80 @@ export function makeArmy({ shadows = true, near = 150 } = {}) {
   const tents = new THREE.InstancedMesh(tentShape, new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }), 120);
   tents.setColorAt(0, new THREE.Color()); tents.frustumCulled = false; tents.castShadow = tents.receiveShadow = true;
   group.add(tents);
-  group.add(men.mesh, crowd.mesh, fineMen.mesh, horses.mesh, crowdHorses.mesh, fineHorses.mesh, flags.group, dust.points, fire.points, arrows, ladders, ram);
+  group.add(men.mesh, crowd.mesh, fineMen.mesh, horses.mesh, crowdHorses.mesh, fineHorses.mesh, flags.group, dust.points, fire.points, arrows, stones, ladders, ram);
   group.visible = false;
 
   let mid = 130, reach = 42;                                          // how near a man must be to be drawn in detail: drawn in when there are too many
-  let B = null, F = null, C = [], ground = null, storm = false, floor = 0;
+  let B = null, F = null, C = [], ground = null, storm = false, floor = 0, end = 1e9;
   const SIZE = 640, STEP = 5, G = SIZE / STEP + 1;
   const high = (a, b) => {                               // the ground under the battle, read once from the island
     const x = clamp((a + SIZE / 2) / STEP, 0, G - 1.001), y = clamp((b + SIZE / 2) / STEP, 0, G - 1.001), i = x | 0, j = y | 0, u = x - i, v = y - j, k = j * G + i;
     return (ground[k] * (1 - u) + ground[k + 1] * u) * (1 - v) + (ground[k + G] * (1 - u) + ground[k + G + 1] * u) * v;
   };
+  // What stands on the field (houses, trees, the hall, the tents), in the battle's own directions: { x, y, hd, hw, r,
+  // fx, fy (which way its front looks) }, by squares 8 m across.
+  const O = 8, ON = SIZE / O;
+  let things = [];
+  function thing(s) {
+    const e = Math.max(s.r || 0, s.hd || 0, s.hw || 0); s.k = 1 + Math.min(1.3, 2.6 / e + 0.25);        // how far out its influence goes, in its own size
+    const reach = (s.r || Math.hypot(s.hd, s.hw)) * s.k + 0.6, lo = v => clamp(Math.floor((v - reach + SIZE / 2) / O), 0, ON - 1), hi = v => clamp(Math.floor((v + reach + SIZE / 2) / O), 0, ON - 1);
+    for (let j = lo(s.y); j <= hi(s.y); j++) for (let i = lo(s.x); i <= hi(s.x); i++) (things[j * ON + i] ||= []).push(s);
+  }
+  function survey(at) {
+    things = [];
+    if (!solids) return;
+    const seen = new Set(), q = {};
+    for (let y = -250; y <= 250; y += 4) for (let x = -170; x <= 170; x += 4) {
+      F.to(x, y, q);
+      for (const s of solids.at(q.x, q.z) || []) {
+        if (seen.has(s) || s.deck || s.low) continue;
+        seen.add(s);
+        if (at != null && s.seat === at && s.ring) continue;                    // (a stormed wall has rules of its own: stand())
+        const dx = s.x - F.x, dz = s.z - F.z, o = { x: dx * F.v.x + dz * F.v.z, y: dx * F.u.x + dz * F.u.z };
+        if (s.r) o.r = s.r + 0.35; else { o.hd = s.hd + 0.35; o.hw = s.hw + 0.35; o.fx = s.c * F.v.x - s.n * F.v.z; o.fy = s.c * F.u.x - s.n * F.u.z; }
+        thing(o);
+      }
+    }
+  }
+  // Where the ram stands: with its crew until the gate gives way (or they run and leave it), then hauled back out of the
+  // gateway and round to one side, so that the others can get in.
+  const RIG = { t: -1, hd: 4.1, hw: 1.95, k: 1.5, on: false }, rigAt = {};
+  function rig(t) {
+    if (RIG.t === t) return RIG;
+    RIG.t = t; RIG.on = false;
+    const c = storm && C.find(c => c.ram);
+    if (!c) return RIG;
+    const gate = B.gate ?? 1e9, held = Math.min(t, c.routAt - 0.01, gate);
+    sample(c, held, rigAt);
+    RIG.x = rigAt.x; RIG.y = rigAt.y; RIG.face = rigAt.face; RIG.state = rigAt.state; RIG.crewed = t < gate && t < c.routAt;
+    if (t > gate) { const back = ease(clamp((t - gate - 0.6) / 5.5, 0, 1)), turn = ease(clamp((t - gate - 4.5) / 6, 0, 1)); RIG.x += 10 * turn; RIG.y -= 13 * back + 3 * turn; RIG.face -= 1.15 * turn; }
+    RIG.fx = Math.sin(RIG.face); RIG.fy = Math.cos(RIG.face); RIG.on = true;
+    return RIG;
+  }
+  // Men flow round things. Everything within a house's reach is eased outwards, most at the middle and not at all at the
+  // edge of its reach, so a company coming straight at it parts and closes up again behind.
+  function part(out) {
+    for (let pass = 0; pass < 2; pass++) {
+      const list = things[clamp(Math.floor((out.y + SIZE / 2) / O), 0, ON - 1) * ON + clamp(Math.floor((out.x + SIZE / 2) / O), 0, ON - 1)];
+      if (!list) break;
+      for (const s of list) {
+        let dx = out.x - s.x, dy = out.y - s.y, q;
+        if (s.r) q = Math.hypot(dx, dy) / s.r;
+        else q = Math.max(Math.abs(dx * s.fx + dy * s.fy) / s.hd, Math.abs(dx * s.fy - dy * s.fx) / s.hw);
+        if (q >= s.k) continue;
+        if (q < 0.02) { dx += 0.05; q = 0.02; }
+        // (second time round only what is still inside something is moved)
+        const to = pass ? Math.max(q, 1) : 1 + (q * (s.k - 1)) / s.k, f = to / q;
+        out.x = s.x + dx * f; out.y = s.y + dy * f;
+      }
+    }
+    if (!RIG.on || RIG.crewed) return;                     // and round the ram, once nobody is pushing it
+    const dx = out.x - RIG.x, dy = out.y - RIG.y, along = dx * RIG.fx + dy * RIG.fy, off = dx * RIG.fy - dy * RIG.fx;
+    if (Math.abs(along) < RIG.hd && Math.abs(off) < RIG.hw * RIG.k) {
+      const q = Math.abs(off) / RIG.hw, end = 1 - ease(clamp((Math.abs(along) - RIG.hd + 0.8) / 0.8, 0, 1)), to = (1 + (q * (RIG.k - 1)) / RIG.k - q) * RIG.hw * end * (off < 0 ? -1 : 1);
+      out.x += RIG.fy * to; out.y -= RIG.fx * to;
+    }
+  }
   const rgb = hex => { const c = new THREE.Color(hex); return [c.r, c.g, c.b]; };
   // a house's bright map colour as something a dyer or a shield painter could make
   const dyed = hex => { const [r, g, b] = rgb(hex), l = r * 0.3 + g * 0.55 + b * 0.15; return [r, g, b].map(v => (v * 0.68 + l * 0.32) * 0.62); };
@@ -230,6 +347,7 @@ export function makeArmy({ shadows = true, near = 150 } = {}) {
     const q = {};
     for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) { F.to(i * STEP - SIZE / 2, j * STEP - SIZE / 2, q); ground[j * G + i] = heightAt(q.x, q.z); }
     floor = high(0, 0);
+    survey(storm ? battle.at : null); RIG.t = -1; lastT = -1e9;
     C = battle.companies.map((c, id) => {
       const wide = c.arm === "horse" ? 9 : c.arm === "bows" ? 14 : 16, gap = c.arm === "horse" ? 2.2 : c.arm === "bows" ? 1.4 : 1.02, rank = c.arm === "horse" ? 3.4 : 1.45, rows = Math.ceil(c.men / wide);
       const path = c.path, dead = [];
@@ -238,23 +356,28 @@ export function makeArmy({ shadows = true, near = 150 } = {}) {
       const order = Array.from({ length: c.men }, (_, i) => ({ i, w: hash(id * 31 + i, 3) + 0.35 * Math.floor(i / wide) / rows + (i === (wide >> 1) ? 9 : 0) })).sort((a, b) => a.w - b.w);
       const falls = new Float32Array(c.men).fill(1e9);
       dead.forEach((t, n) => { if (order[n]) falls[order[n].i] = t; });
-      const rout = path.findIndex(p => p[4] === ROUT), house = dyed(colours[c.house] || "#888888");
-      return { ...c, sign: c.house, id, wide, gap, rank, rows, falls, fell: [], routAt: rout < 0 ? 1e9 : rout * battle.every, house, colour: colours[c.house] || "#888888", flag: new THREE.Color(...house), ram: path.some(p => p[4] === RAM),
-               cloth: CLOTH[c.side], now: { x: 0, y: 0, face: 0, state: GONE, loose: 0, fight: 0, run: 0, wall: 0, men: c.men } };
+      const rout = path.findIndex(p => p[4] === ROUT), met = path.findIndex(p => p[4] === FIGHT), house = dyed(colours[c.house] || "#888888");
+      return { ...c, sign: c.house, id, wide, gap, rank, rows, falls, fell: [], routAt: rout < 0 ? 1e9 : rout * battle.every, metAt: met < 0 ? 1e9 : met * battle.every, house, colour: colours[c.house] || "#888888", flag: new THREE.Color(...house), ram: path.some(p => p[4] === RAM),
+               cloth: CLOTH[c.side], now: { x: 0, y: 0, face: 0, state: GONE, loose: 0, fight: 0, run: 0, wall: 0, back: 0, men: c.men } };
     });
     // the attackers' camp (and, on an open field, the defenders' too)
-    let nt = 0; const cc = new THREE.Color(), q2 = {};
+    let nt = 0; const pitched = [], cc = new THREE.Color(), q2 = {};
     if (battle.kind !== "raid") for (const s of storm ? [-1] : [-1, 1]) for (let i = 0; i < 44; i++) {
       const a = ((i % 11) - 5) * 9.5 + (hash(i, 1) - 0.5) * 4, b = s * (storm ? 186 : 176) + s * Math.floor(i / 11) * 11 + (hash(i, 2) - 0.5) * 3;
       F.to(a, b, q2);
       if (heightAt(q2.x, q2.z) < 3) continue;
       const slope = Math.abs(high(a + 3, b) - high(a - 3, b)) + Math.abs(high(a, b + 3) - high(a, b - 3));
       if (slope > 3) continue;
+      const inWay = things[clamp(Math.floor((b + SIZE / 2) / O), 0, ON - 1) * ON + clamp(Math.floor((a + SIZE / 2) / O), 0, ON - 1)];
+      if (inWay?.some(s => Math.hypot(s.x - a, s.y - b) < (s.r || Math.hypot(s.hd, s.hw)) + 3.2)) continue;
+      pitched.push({ x: a, y: b, r: 2.3 });
       const big = i === 16 ? 1.8 : 0.85 + hash(i, 4) * 0.35;
       tents.setMatrixAt(nt, new THREE.Matrix4().compose(new THREE.Vector3(q2.x, high(a, b) - 0.12, q2.z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), F.yaw + (s < 0 ? 0 : Math.PI) + (hash(i, 3) - 0.5) * 0.4), new THREE.Vector3(big, big, big)));
       tents.setColorAt(nt++, i === 16 ? cc.setRGB(...dyed(colours[s < 0 ? battle.attacker : battle.defender])) : cc.set(["#cfc0a0", "#bda988", "#d8ccb2", "#a8957a"][i % 4]));
     }
+    pitched.forEach(thing);
     tents.count = nt; tents.instanceMatrix.needsUpdate = true; tents.instanceColor.needsUpdate = true;
+    end = battle.moments.at(-1)?.t ?? 1e9;
     group.visible = true;
   }
   function unload() { group.visible = false; B = null; C = []; }
@@ -267,33 +390,153 @@ export function makeArmy({ shadows = true, near = 150 } = {}) {
     o.men = a[3] + (b[3] - a[3]) * f;
     o.state = a[4]; o.pace = Math.hypot(b[0] - a[0], b[1] - a[1]) / B.every;
     const w = s => (a[4] === s ? 1 - f : 0) + (b[4] === s ? f : 0);
-    o.fight = w(FIGHT); o.wall = w(ONWALL); o.loose = o.fight * 0.6;
+    o.fight = w(FIGHT); o.wall = w(ONWALL); o.loose = o.fight * 0.6; o.back = 0;
     return o;
   }
-  // where a man of it stands: his place in the ranks, loosened by fighting, scattered by running
+  // The two front ranks stand a spear's length apart: a company pressing on another draws its middle back by however
+  // much the two would overlap.
+  function facing(c, t, o) {
+    if (o.fight < 0.05 || c.arm === "horse") return o;
+    let best = 1e9;
+    for (const q of C) if (q.side !== c.side && q.now.state !== GONE && q.now.state !== ROUT && q.now.wall < 0.5) best = Math.min(best, Math.hypot(q.now.x - o.x, q.now.y - o.y));
+    if (best < 14) o.back = Math.max(0, ((Math.ceil(o.men / c.wide) - 1) / 2) * c.rank + 0.8 - best / 2) * o.fight;
+    return o;
+  }
+  // where a man of it stands: his place in the ranks, loosened by fighting, scattered by running, and parted by whatever
+  // is in the way
+  const soft = (x, W) => (Math.abs(x) < W * 0.6 ? x : Math.sign(x) * W * (0.6 + 0.4 * Math.tanh((Math.abs(x) / W - 0.6) / 0.4)));     // squeezed into -W..W without a jolt
   function stand(c, i, t, o, out) {
     const col = i % c.wide, row = Math.floor(i / c.wide), h1 = hash(c.id * 57 + i, 1) - 0.5, h2 = hash(c.id * 57 + i, 2) - 0.5;
-    if (o.wall > 0.5) {                                  // along the battlements, two deep
-      const a = Math.atan2(o.x, o.y) + ((Math.floor(i / 2) - c.men / 4) * 1.15) / WALL, r = WALL + 0.3 - (i % 2) * 1.0;
-      out.x = Math.sin(a) * r; out.y = Math.cos(a) * r; out.up = floor + WALK; out.face = a;
-      return out;
+    let wx, wy, wa;
+    if (o.wall > 0) {                                    // along the battlements, two deep
+      wa = Math.atan2(o.x, o.y) + ((Math.floor(i / 2) - c.men / 4) * 1.15) / WALL; const r = WALL + 0.3 - (i % 2) * 1.0;
+      wx = Math.sin(wa) * r; wy = Math.cos(wa) * r;
+      if (o.wall >= 1) { out.x = wx; out.y = wy; out.up = floor + WALK; out.face = wa; return out; }
     }
-    let u = (col - (c.wide - 1) / 2) * c.gap, v = ((c.rows - 1) / 2 - row) * c.rank;
-    if (c.ram && t < c.routAt) { u = (i % 2 ? 1 : -1) * (i < 28 ? 0.72 : 2.5 + 0.9 * (Math.floor(i / 2) % 2)); v = i < 28 ? (Math.floor(i / 2) / 14 - 0.5) * 6.4 : (Math.floor((i - 28) / 4) / 14 - 0.62) * 13; }
+    let u = (col - (c.wide - 1) / 2) * c.gap, v = ((c.rows - 1) / 2 - row) * c.rank - o.back;
+    if (c.ram && t < c.routAt && t < (B.gate ?? 1e9)) { u = (i % 2 ? 1 : -1) * (i < 28 ? 0.72 : 2.5 + 0.9 * (Math.floor(i / 2) % 2)); v = i < 28 ? (Math.floor(i / 2) / 14 - 0.5) * 6.4 : (Math.floor((i - 28) / 4) / 14 - 0.62) * 13; }
     const l = o.loose;
-    u += h1 * (0.35 + 3.2 * l) + Math.sin(t * 0.9 + h1 * 40) * 0.55 * l; v += h2 * (0.3 + 2.8 * l) + (Math.sin(t * 0.7 + h2 * 50) * 0.9 + 1.2) * l;
+    u += h1 * (0.35 + 2.4 * l) + Math.sin(t * 0.9 + h1 * 40) * 0.45 * l; v += h2 * (0.3 + 2.0 * l) + Math.sin(t * 0.7 + h2 * 50) * 0.6 * l;
     if (t > c.routAt) { const far = Math.min(16, (t - c.routAt) * 0.75); u += h1 * far * 2.4; v += h2 * far * 2.4; }
+    // through a broken gate they go in a column
+    const gate = storm && c.side === 0 ? 1 - clamp((Math.hypot(o.x, o.y + WALL) - 14) / 22, 0, 1) : 0, thin = 1 - 0.72 * ease(gate) * clamp(2 - Math.abs(o.x) / 6, 0, 1);
+    if (thin < 1 && !(c.ram && t < (B.gate ?? 1e9))) { u *= thin; v /= Math.sqrt(thin) * (0.5 + 0.5 * thin); }
     const s = Math.sin(o.face), k = Math.cos(o.face);
     out.x = o.x + u * k + v * s; out.y = o.y - u * s + v * k; out.face = o.face + h1 * 0.7 * l;
-    out.up = high(out.x, out.y);
     if (storm) {                                          // nobody walks through the wall: on it, or in by the gate
-      const d = Math.hypot(out.x, out.y);
-      if (d > WALL - 2.6 && d < WALL + 2.4 && Math.abs(out.x) > 2.6) { const to = Math.hypot(o.x, o.y) > WALL ? WALL + 2.4 : WALL - 2.6; if (out.y < -WALL * 0.8 && Math.abs(o.x) < 4 && o.y < 0) out.x = clamp(out.x, -2.6, 2.6); else { out.x *= to / d; out.y *= to / d; } }
+      const deep = Math.abs(out.y + WALL + 1), lane = 2.1 + Math.max(0, deep - 6) * 1.1;
+      if (c.side === 0 && deep < 24 && thin < 1) { const f = clamp((1 - thin) / 0.4, 0, 1); out.x += (soft(out.x, lane) - out.x) * f; }
+      const d = Math.hypot(out.x, out.y) || 1, within = c.side === 1 || Math.hypot(o.x, o.y) < WALL, through = Math.abs(out.x) < 2.7 && out.y < 0;
+      if (!within && !through && d < WALL + 3.2) { out.x *= (WALL + 3.2) / d; out.y *= (WALL + 3.2) / d; }
+      if (within && !through && d > 27) { const to = 27 + 11.5 * Math.tanh((d - 27) / 11.5); out.x *= to / d; out.y *= to / d; }     // the houses stand round the yard
+    }
+    rig(t);
+    part(out);
+    out.up = high(out.x, out.y);
+    if (o.wall > 0) { const f = ease(o.wall); out.x += (wx - out.x) * f; out.y += (wy - out.y) * f; out.up += (floor + WALK - out.up) * f; out.face += Math.atan2(Math.sin(wa - out.face), Math.cos(wa - out.face)) * f; }        // up to the wall, or down from it
+    return out;
+  }
+
+  // --- one man against another --------------------------------------------------------------------------------------
+  // Everyone near enough to be made out is held in these lists for a frame, so that men can keep out of each other's
+  // way, turn to whoever is in front of them, and answer what he does.
+  const N = 1800, X = new Float32Array(N), Z = new Float32Array(N), Y = new Float32Array(N), YAW = new Float32Array(N), PX = new Float32Array(N), PZ = new Float32Array(N), ROOM = new Float32Array(N), FREE = new Float32Array(N), SIDE = new Int8Array(N), FOE = new Int32Array(N), NEXT = new Int32Array(N), HEADS = new Int32Array(4096), WHO = new Array(N), CELL = 1.7;
+  const slot = (i, j) => ((Math.imul(i, 73856093) ^ Math.imul(j, 19349663)) >>> 0) & 4095;
+  // Where he has been jostled to (away from his place in the ranks) and which way he looks are remembered from frame to
+  // frame, so he shifts his feet and turns like a man. After a jump in time, or a cut to another part of the field,
+  // it is worked out afresh in one go.
+  const IDS = 32768, OFFX = new Float32Array(IDS), OFFZ = new Float32Array(IDS), LOOKS = new Float32Array(IDS), SEEN = new Int32Array(IDS), RX = new Float32Array(N), RZ = new Float32Array(N);
+  let tick = 1, lastT = -1e9;
+  function mingle(n, t) {
+    const dt = t - lastT, jump = dt < 0 || dt > 0.6; lastT = t;
+    let fresh = 0;
+    for (let i = 0; i < n; i++) {
+      const id = WHO[i].id; RX[i] = X[i]; RZ[i] = Z[i];
+      if (jump || SEEN[id] !== tick) { OFFX[id] = OFFZ[id] = 0; LOOKS[id] = NaN; fresh++; }
+      else if (WHO[i].dead < 0) { const f = Math.exp(-dt * (FREE[i] ? 0.7 : 3)); OFFX[id] *= f; OFFZ[id] *= f; }
+      X[i] += OFFX[id]; Z[i] += OFFZ[id];
+    }
+    tick++;
+    const all = fresh > n * 0.3, last = all ? 4 : 1, most = all ? 0.7 : 2.4 * dt, push = all ? 0.42 : Math.min(0.42, 9 * dt);
+    shoulder(n, last, most, push);
+    const turn = 1 - Math.exp(-dt * 7);
+    for (let i = 0; i < n; i++) {
+      const id = WHO[i].id;
+      OFFX[id] = X[i] - RX[i]; OFFZ[id] = Z[i] - RZ[i]; SEEN[id] = tick;
+      if (LOOKS[id] === LOOKS[id]) YAW[i] = WHO[i].dead < 0 ? LOOKS[id] + Math.atan2(Math.sin(YAW[i] - LOOKS[id]), Math.cos(YAW[i] - LOOKS[id])) * turn : LOOKS[id];
+      LOOKS[id] = YAW[i];
+    }
+  }
+  function shoulder(n, passes, most, push) {
+    for (let pass = 0; pass <= passes; pass++) {
+      HEADS.fill(-1);
+      for (let i = 0; i < n; i++) { const k = slot(Math.floor(X[i] / CELL), Math.floor(Z[i] / CELL)); NEXT[i] = HEADS[k]; HEADS[k] = i; }
+      const last = pass === passes, R = last ? 2 : 1;
+      for (let i = 0; i < n; i++) {
+        PX[i] = PZ[i] = 0; FOE[i] = -1;
+        if (!FREE[i]) continue;
+        const ci = Math.floor(X[i] / CELL), cj = Math.floor(Z[i] / CELL);
+        let best = 3.4, fx = 0, fz = 0;
+        for (let a = ci - R; a <= ci + R; a++) for (let b = cj - R; b <= cj + R; b++) for (let j = HEADS[slot(a, b)]; j >= 0; j = NEXT[j]) {
+          if (j === i || !FREE[j] || Math.floor(X[j] / CELL) !== a || Math.floor(Z[j] / CELL) !== b || Math.abs(Y[i] - Y[j]) > 2) continue;
+          let dx = X[i] - X[j], dz = Z[i] - Z[j], d = Math.hypot(dx, dz);
+          const foe = SIDE[i] !== SIDE[j];
+          if (last) {
+            if (foe && d < 3.4 && FREE[j] > 0.99) { if (d < best) { best = d; FOE[i] = j; } const w = (1 - d / 3.4) ** 2; fx -= (dx / d) * w; fz -= (dz / d) * w; }
+            continue;
+          }
+          const want = ROOM[i] + ROOM[j] + (foe ? 0.5 : 0);
+          if (d >= want) continue;
+          if (d < 0.02) { dx = i < j ? 0.02 : -0.02; dz = 0; d = 0.02; }
+          const f = ((want - d) / d) * push * FREE[i] * FREE[j];
+          PX[i] += dx * f; PZ[i] += dz * f;
+        }
+        if (last && FREE[i] > 0.99 && FOE[i] >= 0) YAW[i] = Math.atan2(fx + Math.sin(YAW[i]) * 0.12, fz + Math.cos(YAW[i]) * 0.12);
+      }
+      if (!last) for (let i = 0; i < n; i++) if (FREE[i]) { const l = Math.hypot(PX[i], PZ[i]), k = l > most ? most / l : 1; X[i] += PX[i] * k; Z[i] += PZ[i] * k; }
+    }
+  }
+  // What a fighting man is about, blow by blow: [pose, how far through it]. The same man does the same thing at the same
+  // moment however it is looked at.
+  const DEED = [0, 0], THRUST = 3, LOW = 9, SHOVE = 10, CUT = 11, GUARD = 12, REEL = 13;
+  function deed(id, t, sword, foe, out = DEED) {
+    const h = hash(id, 7), beat = t / (1.75 + h * 0.75) + h * 13, k = Math.floor(beat), a = hash(id * 3.7, k), f = beat - k;
+    out[1] = f;
+    if (sword) out[0] = a < 0.6 ? CUT : a < 0.72 ? SHOVE : a < 0.8 ? REEL : GUARD;
+    else out[0] = a < 0.36 ? THRUST : a < 0.58 ? LOW : a < 0.7 ? SHOVE : a < 0.77 ? REEL : GUARD;
+    if (out[0] === GUARD) {                                // watching: his shield goes up to meet the other's blow
+      out[1] = -1;
+      if (foe) { const [p, g] = deed(foe.id, t, foe.sword, null, [0, 0]); if (p === THRUST || p === LOW || p === CUT || p === SHOVE) out[1] = g; }
     }
     return out;
   }
 
   const o = {}, s = {}, w = {}, M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), D = new THREE.Vector3(), LOOK = new THREE.Vector3(), crowdAt = new Uint16Array(260), ONE = new THREE.Vector3(1, 1, 1), FRONT = new THREE.Vector3(0, 0, 1), UP = new THREE.Vector3(0, 1, 0);
+  // one man (and his horse) into whichever of the lists of bodies suits how near he is
+  function draw(e, foe, t) {
+    const M = WHO[e], c = M.c, d = M.d, h = M.h, x = X[e], y = Y[e], z = Z[e], yaw = YAW[e], size = 0.98 + h * 0.1, L = d < reach && fineMen.n < near ? fineMen : d < mid && crowd.n < crowd.count ? crowd : men;
+    if (M.mode && !M.horse) {
+      if (foe || (M.front && h < 0.55) || d > 125) [M.pose, M.ph] = deed(M.id, t, M.sword, foe);
+      else if (M.pace > 0.7) { M.pose = 1; M.ph = (t * Math.max(M.pace, 1)) / 0.27 + h * 3; }                 // closing up behind the others
+      else { const k = t / 5 + h * 9; if (hash(M.id, Math.floor(k)) < 0.22) { M.pose = 14; M.ph = t + h * 20; } else { M.pose = GUARD; M.ph = -1; } }       // nobody in reach: ready, or shouting them on
+    }
+    if (M.horse) {
+      const H = d < reach && fineHorses.n < fineHorses.count ? fineHorses : d < mid && crowdHorses.n < crowdHorses.count ? crowdHorses : horses, hide = HIDES[Math.floor(h * HIDES.length)];
+      if (M.dead >= 0) {
+        const f = Math.min(1, M.dead / 0.8);
+        H.put(x, y, z, yaw, size, 5, M.dead / 0.9, 0, h, hide, c.house);
+        L.put(x + Math.cos(yaw) * 1.2 * f, y + (1 - f) * 0.6, z - Math.sin(yaw) * 1.2 * f, yaw, size, 5, M.dead, M.kit, h, c.cloth, c.house);
+      } else if (M.mode) {                                  // in the press: the horse rears and strikes, or stands while the rider does
+        const beat = t / (2.3 + h) + h * 11, k = Math.floor(beat), f = beat - k, up = hash(M.id, k) < 0.36 ? 0.72 * Math.sin(Math.PI * f) ** 2 : 0;
+        H.put(x, y, z, yaw, size, up > 0.001 ? 8 : 1, up > 0.001 ? up : t * 3 + h * 6, 0, h, hide, c.house);
+        L.put(x, y + 0.62 * size, z, yaw, size, up > 0.001 ? 17 : 18, up > 0.001 ? up : f, M.kit, h, c.cloth, c.house);
+      } else {
+        const go = M.go, step = t * (2.5 + go * 1.5) + h * 6;
+        H.put(x, y, z, yaw, size, go > 0.35 ? 1 : 0, step, 0, h, hide, c.house);
+        L.put(x, y + 0.62 + (go > 0.35 ? 0.1 * Math.abs(Math.sin(step)) : 0), z, yaw, size, 6, t * 5 + h * 9, M.kit, h, c.cloth, c.house);
+      }
+    } else L.put(x, y, z, yaw, size, M.pose, M.ph, M.kit, h, c.cloth, c.house);
+  }
   function update(t, time, camera, state) {
     if (!B) return;
     flags.time.value = time;
@@ -304,43 +547,78 @@ export function makeArmy({ shadows = true, near = 150 } = {}) {
     crowdAt.fill(0);
     const across = Math.tan((camera.fov * Math.PI) / 360), seen = Math.cos(Math.min(1.5, Math.atan(across * Math.hypot(1, camera.aspect)) + 0.16));
     for (const c of C) sample(c, t, c.now);
+    for (const c of C) facing(c, t, c.now);
+    let m = 0, nst = 0;
+    const won = t > end && C.some(c => c.now.state === ROUT || c.now.state === GONE);
     for (const c of C) {
       const n = c.now, fled = t > c.routAt, wide = c.wide;
       const here = n.state !== GONE;
-      const kit = c.arm === "bows" ? 2 : 1;
+      const kit = c.arm === "bows" ? 2 : 1, horse = c.arm === "horse";
       const climbs = storm && c.side === 0 && !c.ram && !fled && n.fight > 0.3 && n.wall < 0.1 && Math.hypot(n.x, n.y) > WALL + 1 ? Math.atan2(n.x, n.y) : null;
+      const atRest = n.state === 0 && !fled && n.fight < 0.1;
       for (let i = 0; i < c.men; i++) {
         const dies = c.falls[i], dead = t > dies;
         if (!dead && !here) continue;
         let q;
-        if (dead) q = c.fell[i] ||= (sample(c, dies, o), o.loose = Math.max(o.loose, 0.4), stand(c, i, dies, o, {}));       // he lies where he fell
+        if (dead) q = c.fell[i] ||= (facing(c, dies, sample(c, dies, o)), o.loose = Math.max(o.loose, 0.4), stand(c, i, dies, o, {}));       // he lies where he fell
         else q = stand(c, i, t, n, s);
-        const up = climbs != null && !dead && i < 9 && i !== (wide >> 1) ? (t / 9 + hash(i, c.id)) % 1 : -1;       // on one of the three ladders
-        if (up >= 0) { const a = climbs + [-4, 0, 4][i % 3] / WALL, r = WALL + 4.75 - up * 2.75; q.x = Math.sin(a) * r; q.y = Math.cos(a) * r; q.up = high(q.x, q.y) + up * 7; q.face = a + Math.PI; }
+        const id = c.id * 211 + i, h = hash(id, 7), captain = c.captain != null && i === (wide >> 1);
+        let pose = 0, ph = h * 6.28 + t, climbing = false;
+        // up one of the three ladders: from his place to its foot, up it, a blow or two at the top, and down again, thrown or climbing
+        if (climbs != null && !dead && i < 9 && !captain) {
+          const turn = t / 24 + hash(i, c.id), k = turn - Math.floor(turn), thrown = hash(id, Math.floor(turn)) < 0.55;
+          const a = climbs + [-4, 0, 4][i % 3] / WALL, top = 0.86, ex = n.fight > 0.95 ? 1 : 0;
+          const foot = clamp(k / 0.14, 0, 1) * (1 - clamp((k - 0.88) / 0.12, 0, 1)) * ex;
+          const up = (k < 0.14 ? 0 : k < 0.52 ? (k - 0.14) / 0.38 : k < 0.66 ? 1 : thrown ? 1 - ((k - 0.66) / 0.055) ** 2 : 1 - (k - 0.66) / 0.22) * top * ex, u = Math.max(0, up);
+          const r = WALL + 4.75 - u * 2.75 + (thrown && k > 0.66 ? clamp((k - 0.66) / 0.055, 0, 1) * 2.2 : 0), x = Math.sin(a) * r, y = Math.cos(a) * r, g = high(x, y);
+          climbing = foot > 0;
+          q.x += (x - q.x) * foot; q.y += (y - q.y) * foot; q.up += (g + u * 7 - q.up) * foot; if (foot > 0.5) q.face = a + Math.PI;
+          if (climbing) {
+            if (foot < 1) { pose = 1; ph = t * 7; }
+            else if (k > 0.52 && k < 0.66) { pose = CUT; ph = (t / 1.7 + h) % 1; }
+            else if (thrown && k > 0.66) { const T = (k - 0.66) * 24; pose = 5; ph = T < 3 ? T : Math.max(0, 1.6 - (T - 3) * 0.8); }
+            else { pose = 7; ph = t * 3 + i; }
+          }
+        }
         F.to(q.x, q.y, w);
-        const d = Math.hypot(w.x - cam.x, q.up - cam.y, w.z - cam.z), id = c.id * 211 + i, h = hash(id, 7), yaw = F.yaw + q.face, size = 0.98 + h * 0.1;
-        const captain = c.captain != null && i === (wide >> 1), k = (captain ? 3 : kit) + 10 * ((c.sign - 1) % 10);
+        const d = Math.hypot(w.x - cam.x, q.up - cam.y, w.z - cam.z), yaw = F.yaw + q.face;
         if (d > 1400) continue;
         // out of sight men are left out, except near by, where one's shadow may still reach into the picture
         const ahead = (w.x - cam.x) * LOOK.x + (q.up + 1 - cam.y) * LOOK.y + (w.z - cam.z) * LOOK.z;
         if (d > 14 && ahead < d * seen) continue;
         if (d < 130) crowdAt[Math.floor(d * 2)]++;
-        const M = d < reach && fineMen.n < near ? fineMen : d < mid && crowd.n < crowd.count ? crowd : men;
-        let pose = 0, ph = h * 6.28;
-        if (dead) { pose = 5; ph = (t - dies) / 0.8; }
+        const inFight = n.fight > 0.4 && !fled, lost = c.metAt + 14 + hash(id, 9) * 160, sword = kit === 1 && !horse && (captain ? t > c.metAt - 3 : climbing && pose === CUT || (h < 0.62 && t > lost));
+        let mode = 0;                                       // 1: settle what he does once we know who is in front of him
+        if (dead) { pose = 5; ph = t - dies; }
+        else if (climbing) { /* (as above) */ }
         else if (c.ram && !fled && n.state === RAM) { pose = 7; ph = t * 2.2; }
-        else if (n.state === SHOOT || (n.wall > 0.5 && kit === 2)) { pose = kit === 2 ? 4 : 3; ph = kit === 2 ? t / 4.4 + h : t * 3 + h * 6; }
-        else if (n.fight > 0.4 || (n.wall > 0.5 && t > 40)) { const front = i < wide * 2 || h > 0.5; pose = front ? 3 : 0; ph = t * (3.2 + h * 2) + h * 20; }
+        else if (kit === 2 && (n.state === SHOOT || n.wall > 0.5)) { pose = 4; ph = t / 4.4 + h; }
+        else if (n.wall > 0.5) { const k = t / 5.5 + h, f = k - Math.floor(k); if (t > 40 && hash(id, Math.floor(k)) < 0.6) { pose = 15; ph = f * 1.6; } else { pose = GUARD; ph = -1; } }
+        else if (climbs != null && h < 0.7) { pose = 8; ph = t + h * 9; }
+        else if (inFight) { mode = 1; }
         else if (n.pace > 0.35) { pose = n.pace > 2.4 ? 2 : 1; ph = (t * Math.max(n.pace, 1)) / (pose === 2 ? 0.42 : 0.27) + h * (fled ? 6 : 0.7); }
-        if (up >= 0) { pose = 7; ph = t * 3 + i; }
-        else if (climbs != null && !dead && h < 0.7) { pose = 8; ph = t + h * 9; }
-        if (c.arm === "horse") {
-          const H = d < reach && fineHorses.n < fineHorses.count ? fineHorses : d < mid && crowdHorses.n < crowdHorses.count ? crowdHorses : horses, go = n.fight > 0.4 ? 0.9 : n.pace;
-          H.put(w.x, q.up, w.z, yaw, size, dead ? 5 : go > 0.35 ? 1 : 0, dead ? (t - dies) / 0.9 : t * (2.5 + go * 1.5) + h * 6, 0, h, HIDES[Math.floor(h * HIDES.length)], c.house);
-          if (dead) { const e = Math.min(1, (t - dies) / 0.8); M.put(w.x + Math.cos(yaw) * 1.2 * e, q.up + (1 - e) * 0.6, w.z - Math.sin(yaw) * 1.2 * e, yaw, size, 5, e, k, h, c.cloth, c.house); }
-          else M.put(w.x, q.up + 0.62 + (go > 0.35 ? 0.1 * Math.abs(Math.sin(t * (2.5 + go * 1.5) + h * 6)) : 0), w.z, yaw, size, 6, t * 5 + h * 9, k, h, c.cloth, c.house);
-        } else M.put(w.x, q.up, w.z, yaw, size, pose, ph, k, h, c.cloth, c.house);
+        else if (won && atRest && h < 0.75) { pose = 14; ph = t * (0.9 + h * 0.4) + h * 20; }
+        else if (atRest && kit === 1 && t < 90 && Math.sin(t * 0.21 + c.id * 1.7) > 0.1 && h < 0.8) { pose = 16; ph = t * 4.2 + hash(id, 4) * 0.7; }        // waiting: they beat their shields
+        const near_ = d < 125 && m < N;
+        const e = near_ ? m++ : N - 1;
+        X[e] = w.x; Y[e] = q.up; Z[e] = w.z; YAW[e] = yaw; SIDE[e] = c.side; ROOM[e] = horse ? 0.95 : 0.41;
+        FREE[e] = climbing || n.wall > 0 || (c.ram && !fled && t < (B.gate ?? 1e9)) ? 0 : dead ? 0 : 1;
+        const M = WHO[e] ||= {};
+        M.c = c; M.id = id; M.h = h; M.d = d; M.pose = pose; M.ph = ph; M.mode = mode; M.sword = sword; M.dead = dead ? t - dies : -1; M.horse = horse; M.go = inFight ? 0 : n.pace; M.pace = n.pace; M.front = i < wide * 2;
+        M.kit = (captain ? (sword ? 5 : 3) : sword ? 4 : kit) + 10 * ((c.sign - 1) % 10); M.house = c.house;
+        if (!near_) draw(e, null, t);
       }
+    }
+    if (rig(t).on) {
+      F.to(RIG.x, RIG.y, w); ram.visible = true;
+      ram.position.set(w.x, high(RIG.x, RIG.y) - 0.02, w.z); ram.rotation.y = F.yaw + RIG.face;
+      trunk.position.z = RIG.crewed && RIG.state === RAM ? 0.9 * Math.pow(Math.max(0, Math.sin(t * 2.2)), 3) - 0.5 : 0;
+    }
+    mingle(m, t);
+    for (let i = 0; i < m; i++) draw(i, FOE[i] >= 0 ? WHO[FOE[i]] : null, t);
+
+    for (const c of C) {
+      const n = c.now, fled = t > c.routAt, wide = c.wide, here = n.state !== GONE, kit = c.arm === "bows" ? 2 : 1;
       if (!here) continue;
       // its banner, beside the captain's place
       if (!fled || t - c.routAt < 3) { sample(c, t, o); stand(c, Math.min(c.men - 1, (wide >> 1) + 1), t, n, s); F.to(s.x, s.y, w); flags.set(nf++, w.x, s.up + (c.arm === "horse" ? 0.7 : 0), w.z, Math.PI * 0.25 + 0.2 * Math.sin(time * 0.3), 1.15, c.flag); }
@@ -349,9 +627,9 @@ export function makeArmy({ shadows = true, near = 150 } = {}) {
         let e = null, best = 1e9;
         for (const q of C) if (q.side !== c.side && q.now.state !== GONE && q.now.state !== ROUT) { const d = Math.hypot(q.now.x - n.x, q.now.y - n.y); if (d < best) { best = d; e = q; } }
         if (e && best < 100) for (let i = 0; i < n.men && na < 900; i++) {
-          const beat = t / 4.4 + hash(c.id * 211 + i, 7), fly = (0.7 + best / 42) / 4.4, age = (beat - Math.floor(beat) - 0.1 + 1) % 1;       // (his bow is loosed as the pose lets go)
+          const beat = t / 4.4 + hash(c.id * 211 + i, 7), fly = (0.7 + best / 42) / 4.4, age = (beat - Math.floor(beat) + 0.1) % 1;       // (his bow is loosed as the pose lets go, nine tenths of the way through)
           if (age > fly) continue;
-          const f = age / fly, shot = Math.floor(beat - 0.1), a = stand(c, i, t, n, s), ax = a.x, ay = a.y, au = a.up + 1.5;
+          const f = age / fly, shot = Math.floor(beat + 0.1), a = stand(c, i, t, n, s), ax = a.x, ay = a.y, au = a.up + 1.5;
           const ex = e.now.x + (hash(i, shot) - 0.5) * 13, ey = e.now.y + (hash(shot, i + 9) - 0.5) * 9, eu = high(ex, ey) + (e.now.wall > 0.5 ? WALK : 0) + 0.4, arc = 2 + best * 0.17;
           const at = k => { F.to(ax + (ex - ax) * k, ay + (ey - ay) * k, w); return [w.x, au + (eu - au) * k + arc * 4 * k * (1 - k), w.z]; };
           const p = at(f), q = at(Math.min(1.02, f + 0.02));
@@ -359,10 +637,17 @@ export function makeArmy({ shadows = true, near = 150 } = {}) {
           arrows.setMatrixAt(na++, M4.compose(V.set(...p), Q.setFromUnitVectors(FRONT, D), ONE));
         }
       }
-      if (c.ram && t < c.routAt && here) {
-        F.to(n.x, n.y, w); ram.visible = true;
-        const swing = n.state === RAM ? 0.9 * Math.pow(Math.max(0, Math.sin(t * 2.2)), 3) - 0.5 : 0;
-        ram.position.set(w.x, high(n.x, n.y) - 0.02, w.z); trunk.position.z = swing; ram.rotation.y = F.yaw + n.face;
+      // stones, thrown down from the wall on whoever is under it
+      if (c.arm !== "bows" && n.wall > 0.5 && t > 40) {
+        let e = null, best = 34;
+        for (const q of C) if (q.side !== c.side && q.now.state !== GONE && q.now.state !== ROUT) { const d = Math.hypot(q.now.x - n.x, q.now.y - n.y); if (d < best) { best = d; e = q; } }
+        if (e) for (let i = 0; i < n.men && nst < 160; i++) {
+          const id = c.id * 211 + i, k = t / 5.5 + hash(id, 7), at = (k - Math.floor(k)) * 5.5 - 2.25;           // (it leaves his hands as his arms come over)
+          if (hash(id, Math.floor(k)) >= 0.6 || at < 0 || at > 1.5) continue;
+          const a = stand(c, i, t, n, s), out_ = 1 + at * (3 + 2.5 * hash(id, k | 0)), x = a.x * (1 + out_ / WALL), y = a.y * (1 + out_ / WALL), up = a.up + 2 + 1.5 * at - 4.9 * at * at;
+          if (up < high(x, y)) continue;
+          F.to(x, y, w); stones.setMatrixAt(nst++, M4.compose(V.set(w.x, up, w.z), Q.setFromAxisAngle(UP, at * 7 + i), ONE));
+        }
       }
       // ladders, wherever foot soldiers are fighting at the foot of the wall
       if (storm && c.side === 0 && !c.ram && n.fight > 0.3 && Math.hypot(n.x, n.y) > WALL + 1) for (const q of [-4, 0, 4]) {
@@ -403,7 +688,7 @@ export function makeArmy({ shadows = true, near = 150 } = {}) {
     }
     for (const x of [men, crowd, fineMen, horses, crowdHorses, fineHorses, dust, fire]) x.done();
     dust.u.scale.value = fire.u.scale.value = scale; dust.u.light.value = light;
-    flags.done(nf); arrows.count = na; arrows.instanceMatrix.needsUpdate = true; ladders.count = nl; ladders.instanceMatrix.needsUpdate = true;
+    flags.done(nf); stones.count = nst; stones.instanceMatrix.needsUpdate = true; arrows.count = na; arrows.instanceMatrix.needsUpdate = true; ladders.count = nl; ladders.instanceMatrix.needsUpdate = true;
   }
 
   // where the eye should be: the middle of whatever is happening, or the k-th company that is in the thick of it
@@ -413,10 +698,25 @@ export function makeArmy({ shadows = true, near = 150 } = {}) {
     out.x = n ? x / n : 0; out.y = n ? y / n : 0;
     return out;
   }
+  // where company c's front meets the enemy's, and which way the enemy is: { x, y, dx, dy }, or null if nobody is in reach
+  function clash(c, t, out = {}) {
+    facing(c, t, sample(c, t, o));
+    const x = o.x, y = o.y, mine = Math.max(0, ((Math.ceil(o.men / c.wide) - 1) / 2) * c.rank - o.back);
+    if (o.state !== FIGHT || o.wall > 0.1) return null;
+    let q = null, best = 26;
+    for (const e of C) if (e.side !== c.side) { sample(e, t, o); if (o.state === GONE || o.state === ROUT || o.wall > 0.5) continue; const d = Math.hypot(o.x - x, o.y - y); if (d < best && d > 0.5) { best = d; out.dx = (o.x - x) / d; out.dy = (o.y - y) / d; q = e; } }
+    if (!q) return null;
+    out.gap = best;
+    const on = Math.min(mine + 0.8, best * 0.6);
+    out.x = x + out.dx * on; out.y = y + out.dy * on;
+    return out;
+  }
   function thick(t, k) {
-    const L = C.filter(c => { const p = sample(c, t, o); return p.state === FIGHT || p.state === RAM; }), M = L.length ? L : C.filter(c => { const s = sample(c, t, o).state; return s !== GONE && s !== ROUT; });
+    const L = C.filter(c => { const p = sample(c, t, o); return p.state === FIGHT || p.state === RAM; }), 
+      // (the best to look at: hard at it, face to face, with nobody else's backs in the way)
+      H = L.map(c => { const h = c.arm !== "bows" && clash(c, t, w); if (!h) return null; const x = h.x, y = h.y; let by = h.gap * 0.4 + (c.now.men < 12 ? 3 : 0); for (const q of C) if (q !== c) { sample(q, t, o); if (o.state !== GONE && o.state !== ROUT && Math.hypot(o.x - x, o.y - y) < 12) by++; } return { c, by }; }).filter(Boolean).sort((a, b) => a.by - b.by || a.c.id - b.c.id).slice(0, 4).map(h => h.c), M = H.length ? H : L.length ? L : C.filter(c => { const s = sample(c, t, o).state; return s !== GONE && s !== ROUT; });
     return M.length ? M[k % M.length] : null;
   }
-  return { group, load, unload, update, middle, thick, high, get frame() { return F; }, get companies() { return C; },
-           where(c, t, out = {}) { sample(c, t, o); stand(c, c.wide >> 1, t, o, s); F.to(s.x, s.y, out); out.y = s.up; out.state = o.state; return out; } };
+  return { group, load, unload, update, middle, thick, clash, high, get frame() { return F; }, get companies() { return C; }, get near() { return { X, Y, Z, YAW, WHO, FREE, FOE }; },
+           where(c, t, out = {}) { facing(c, t, sample(c, t, o)); stand(c, c.wide >> 1, t, o, s); F.to(s.x, s.y, out); out.y = s.up; out.state = o.state; return out; } };
 }

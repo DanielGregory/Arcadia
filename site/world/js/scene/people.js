@@ -75,7 +75,37 @@ export function makePeople(daily, { lights = 0, still = false } = {}) {
   // the wildness of the animals is only heights and sines: the ground under a flock is asked for a few sheep a frame
   let turn = 0;
 
-  const out = {}, tail = {}, near = [];
+  // Two people about to walk into each other each step to their own right; whoever is standing still is walked round.
+  // Worked out afresh each frame from where everyone is, and gently, so nobody jumps.
+  const solids = daily.ways.solids, squares_ = new Map();
+  function giveWay(list) {
+    squares_.clear();
+    for (const p of list) {
+      if (p.far > 110) continue;
+      p.dx = p.dz = 0;
+      const k = Math.floor(p.now.x / 2) * 100003 + Math.floor(p.now.z / 2), q = squares_.get(k);
+      if (q) q.push(p); else squares_.set(k, [p]);
+    }
+    for (const p of list) {
+      if (p.far > 110 || !p.now.walking) continue;
+      const o = p.now, i = Math.floor(o.x / 2), j = Math.floor(o.z / 2), s = Math.sin(o.yaw), c = Math.cos(o.yaw);
+      let step = 0;
+      for (let u = i - 1; u <= i + 1; u++) for (let v = j - 1; v <= j + 1; v++) for (const q of squares_.get(u * 100003 + v) || []) {
+        if (q === p) continue;
+        const dx = q.now.x - o.x, dz = q.now.z - o.z, d = Math.hypot(dx, dz);
+        if (d > 1.9) continue;
+        // (going the same way: one to each side, whichever comes first in the list to the right)
+        const along_ = q.now.walking ? s * Math.sin(q.now.yaw) + c * Math.cos(q.now.yaw) : -1, right = along_ > 0.3 ? (p.id < q.id ? 1 : -1) : q.now.walking ? 1 : -dx * c + dz * s > 0 ? -1 : 1;
+        const side = Math.abs(dx * c - dz * s), f = 1 - d / 1.9;
+        step += right * f * f * (3 - 2 * f) * Math.max(0, 1 - side / 0.9) * (q.now.walking ? 0.42 : 0.7);
+      }
+      step = Math.max(-0.75, Math.min(0.75, step));
+      if (step) { p.dx = -c * step; p.dz = s * step; }
+    }
+    for (const p of list) if (p.far <= 110 && (p.dx || p.dz) && !solids.hit(p.now.x + p.dx, p.now.z + p.dz, 0.15, p.now.y)) { p.now.x += p.dx; p.now.z += p.dz; }
+  }
+
+  const out = {}, out_ = [], tail = {}, near = [];
   let t0 = 0, clock = 0;
   function update(t, time, state, camera, target) {
     t0 = t; clock = time;
@@ -83,12 +113,16 @@ export function makePeople(daily, { lights = 0, still = false } = {}) {
     sailors.update(t, time, state);
     const cx = camera.position.x, cy = camera.position.y, cz = camera.position.z;
     let a = 0, b = 0, l = 0, fa = 0, fb = 0;
-    near.length = 0;
+    near.length = out_.length = 0;
     for (let i = 0; i < planned; i++) {
       const p = people[i], o = whereAt(p, t, time, p.now);
       if (o.hidden) continue;
-      const d = Math.hypot(o.x - cx, o.y - cy, o.z - cz);
-      if (d > DRAW) continue;
+      p.far = Math.hypot(o.x - cx, o.y - cy, o.z - cz);
+      if (p.far < DRAW) out_.push(p);
+    }
+    giveWay(out_);
+    for (const p of out_) {
+      const o = p.now, d = p.far;
       const fine = d < 26;
       if (p.robe) fine && fb < FINE ? longFine.set(fb++, o, p) : long.set(b++, o, p);
       else fine && fa < FINE ? shortFine.set(fa++, o, p) : short.set(a++, o, p);
@@ -126,7 +160,8 @@ export function makePeople(daily, { lights = 0, still = false } = {}) {
       };
       // they go in little starts: time for each sheep runs on, then waits
       const beat = 7 + s.s * 6, k = time / beat + s.a, f = k - Math.floor(k), q = (Math.floor(k) + Math.min(1, f / 0.35)) * beat, moving = f < 0.35;
-      const [x, z] = place(q), [x1, z1] = place(q + 0.6);
+      let [x, z] = place(q), [x1, z1] = place(q + 0.6);
+      if (Math.hypot(x - cx, z - cz) < 260 && solids.hit(x, z, 0.35)) { const c = solids.clear(x, z, 0.35, 3); if (c) { x = c.x; z = c.z; } }
       if (s.y == null || (turn + s.i) % 12 === 0) s.y = heightAt(x, z);
       sheep.set(n++, x, s.y, z, Math.atan2(x1 - x, z1 - z), s.lamb ? 0.55 : s.s, moving ? time * 7 + s.a : 0, moving ? 0.15 : 0.75 + 0.2 * Math.sin(time * 2 + s.a * 5), 0.72 + 0.34 * hash(s.i, 8));
     }
@@ -137,6 +172,7 @@ export function makePeople(daily, { lights = 0, still = false } = {}) {
       const p = people[id];
       if (!p?.day || id >= planned || p.now.hidden || Math.hypot(p.now.x - cx, p.now.z - cz) > DRAW) continue;
       if (p.now.walking) { along(p.now.route, Math.max(0, p.now.at - 2.4), tail); p.beast = { x: tail.x, y: tail.y, z: tail.z, yaw: tail.yaw }; }
+      if (!p.beast) { const q = solids.clear(p.now.x - Math.sin(p.now.yaw) * 2, p.now.z - Math.cos(p.now.yaw) * 2, 0.5, 3); if (q) p.beast = { x: q.x, y: p.now.y, z: q.z, yaw: p.now.yaw }; }
       const B = p.beast ||= { x: p.now.x - Math.sin(p.now.yaw) * 2, y: p.now.y, z: p.now.z - Math.cos(p.now.yaw) * 2, yaw: p.now.yaw };
       donkeys.set(n++, B.x, B.y, B.z, B.yaw, 1.15, p.now.walking ? p.now.phase * 1.2 : 0, p.now.walking ? 0.05 : 0.7 + 0.2 * Math.sin(time));
     }

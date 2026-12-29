@@ -1,7 +1,7 @@
 // Builds the strongholds: walls, towers, gatehouses, halls, yards and banners. world/strongholds.js has where each one
 // stands and how its house builds; the houses inside the walls and in the town below them are the city's own kinds.
 //
-//   gate(house_id, broken)   stand a stronghold's gate up again, or lay it down in its gateway (war.js)
+//   gate(house_id, how)   "open", "shut" or "broken" (war.js)
 
 import * as THREE from "../../vendor/three.module.min.js";
 import { mergeGeometries } from "../../vendor/addons/utils/BufferGeometryUtils.js";
@@ -109,8 +109,9 @@ export function makeStrongholds(list) {
     for (let k = 0; k < 6; k++) tower(PI + ((k + 0.5) / 6) * PI * 2, WALL + 0.4, 7.4, (11.2 + (k % 2) * 1.1) * S.tall, S.roofed, round);
     // the gatehouse: two strong towers with an arched way between them, a gallery over it, and doors
     for (const t of [-1, 1]) tower(PI + t * 0.128, WALL + 1.6, 7.6, 13.4 * S.tall, S.roofed, round);
-    const face = new THREE.Shape([[-4.4, -1], [4.4, -1], [4.4, 11], [-4.4, 11]].map(p => new THREE.Vector2(...p))), hole = new THREE.Path();
-    hole.moveTo(-2.75, -1.2); hole.lineTo(-2.75, 3.3); hole.absarc(0, 3.3, 2.75, PI, 0, true); hole.lineTo(2.75, -1.2); hole.closePath(); face.holes.push(hole);
+    // (the archway is part of the outline, not a hole in it: a hole that touches the edge gets filled in)
+    const face = new THREE.Shape();
+    face.moveTo(-4.4, -1); face.lineTo(-2.75, -1); face.lineTo(-2.75, 3.3); face.absarc(0, 3.3, 2.75, PI, 0, true); face.lineTo(2.75, -1); face.lineTo(4.4, -1); face.lineTo(4.4, 11); face.lineTo(-4.4, 11); face.closePath();
     put(stone, new THREE.ExtrudeGeometry(face, { depth: 4.6, bevelEnabled: false, curveSegments: 14 }), 0, 0, -WALL - 3, 0, S.stone);
     for (let i = 0; i < 13; i++) { const e = PI * (i / 12); put(stone, box(0.62, 0.78, 0.35), Math.cos(e) * 3.12, 3.3 + Math.sin(e) * 3.12 - 0.35, -WALL - 3.12, 0, "#e3d6b8"); }        // the arch stones, paler
     for (let i = -2; i <= 2; i++) put(stone, box(1.05, 1.1, 0.6), i * 1.85, 11, -WALL - 2.7, 0, S.stone);
@@ -179,17 +180,23 @@ export function makeStrongholds(list) {
   banners.forEach((b, i) => flags.set(i, b.x, b.y, b.z, 0.6, b.size, b.color));
   flags.done(banners.length);
   group.add(flags.group);
-  return {
+  const api = {
     group,
-    // a broken gate: one leaf thrown flat, the other hanging back on its hinges
-    gate(id, broken) {
+    // how a gate stands: "open" (peacetime: folded back, people come and go), "shut" (a siege), or "broken" (one leaf
+    // thrown flat, the other hanging back on its hinges)
+    gate(id, how) {
       const g = gates.get(id);
-      if (!g || g.broken === broken) return;
-      g.broken = broken;
-      for (const { leaf, t } of g.leaves) { leaf.rotation.set(0, g.yaw, 0, "YXZ"); leaf.position.y = g.y; if (broken) { if (t > 0) { leaf.rotation.x = PI / 2 - 0.08; leaf.position.y += 0.25; } else leaf.rotation.y += 1.35; } }
+      if (!g || g.how === how) return;
+      g.how = how;
+      for (const { leaf, t } of g.leaves) {
+        leaf.rotation.set(0, g.yaw + (how === "open" ? t * 1.5 : 0), 0, "YXZ"); leaf.position.y = g.y;
+        if (how === "broken") { if (t > 0) { leaf.rotation.x = PI / 2 - 0.08; leaf.position.y += 0.25; } else leaf.rotation.y += 1.35; }
+      }
     },
     update(time) { flags.time.value = time; },
   };
+  for (const id of gates.keys()) api.gate(id, "open");
+  return api;
 }
 
 // roof tiles in rows, running down the slope

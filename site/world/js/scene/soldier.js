@@ -4,7 +4,7 @@
 // no two men beside each other need look alike: corslets of linen, leather or bronze, crests or none, beards or
 // none, cloaks on some, are all chosen in the shader from a number of the man's own (scene/army.js).
 //
-//   part  0 body, 1 left leg, 2 right leg, 3 left arm (and shield or bow), 4 right arm, 5 what the right hand holds
+//   part  0 body, 1 left leg, 2 right leg, 3 left arm (and shield or bow), 4 right arm, 5 the spear, 6 a sword in its place
 //   role  0 its own colour, 1 the side's cloth, 2 the house's colour, 3 corslet, 4 skin, 5 the shield's painted face, 6 hair
 //   kit   0 everyone, 1 spearmen, 2 archers, 3 captains, 4 bearded, 5 crested, 6 cloaked, 7 bronze corslets, 8 bareheaded archers
 //   gleam how much it shines, 0 to 1
@@ -95,6 +95,9 @@ export function soldier(level) {                         // 2 close, 1 crowd, 0 
   add([[-0.3, 0.02, 0.25, 0.012, 0.012], [-0.3, 1.2, 0.25, 0.016, 0.016], [-0.3, 2.32, 0.25, 0.011, 0.011]], { part: 5, kit: 1, color: WOOD }, { n: level > 1 ? 7 : 3 });
   add([[-0.3, 2.28, 0.25, 0.018, 0.016], [-0.3, 2.36, 0.25, 0.014, 0.012], [-0.3, 2.43, 0.25, 0.04, 0.008], [-0.3, 2.63, 0.25, 0.002, 0.002]], { part: 5, kit: 1, color: IRON, gleam: 1 }, { n: level > 1 ? 8 : 3 });
   if (level > 1) add([[-0.3, 0.06, 0.25, 0.018, 0.018], [-0.3, -0.06, 0.25, 0.003, 0.003]], { part: 5, kit: 1, color: BRONZE, gleam: 1 }, { n: 6 });
+  // the sword he draws when the spear is gone: a leaf-shaped blade, a short guard, a wooden grip
+  add([[-0.3, 1.18, 0.25, 0.026, 0.007], [-0.3, 1.4, 0.25, 0.022, 0.006], [-0.3, 1.62, 0.25, 0.031, 0.006], [-0.3, 1.84, 0.25, 0.003, 0.002]], { part: 6, kit: 1, color: IRON, gleam: 1 }, { n: level > 1 ? 8 : 3 });
+  if (level) { add([[-0.3, 1.02, 0.25, 0.016, 0.016], [-0.3, 1.16, 0.25, 0.014, 0.014]], { part: 6, kit: 1, color: WOOD }, { n: 5 }); add([[-0.3, 1.16, 0.25, 0.055, 0.016], [-0.3, 1.185, 0.25, 0.05, 0.014]], { part: 6, kit: 1, color: BRONZE, gleam: 1 }, { n: 6 }); }
   // the bow and its string, across the left hand; a quiver on the back
   add([[0.242, 1.0, -0.62, 0.007, 0.007], [0.242, 0.87, -0.46, 0.012, 0.014], [0.242, 0.79, -0.2, 0.014, 0.018], [0.242, 0.78, 0, 0.015, 0.02], [0.242, 0.79, 0.2, 0.014, 0.018], [0.242, 0.87, 0.46, 0.012, 0.014], [0.242, 1.0, 0.62, 0.007, 0.007]], { part: 3, kit: 2, color: "#7a4c26" }, { n: level > 1 ? 7 : 3, smooth: k });
   if (level > 1) add([[0.242, 1.0, -0.62, 0.002], [0.242, 1.0, 0.62, 0.002]], { part: 3, kit: 2, color: "#e4d8b8" }, { n: 3 });
