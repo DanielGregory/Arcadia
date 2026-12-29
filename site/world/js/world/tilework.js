@@ -11,7 +11,7 @@
 
 import { heightAt, fbm } from "./terrain.js";
 import { groundColor, woodAt, groveAt, cityNear, cityCore } from "./ground.js";
-import { roadDist, riverAt, villageNear, pathClearance } from "./featuremap.js";
+import { roadDist, riverAt, villageNear, pathClearance, openGround } from "./featuremap.js";
 
 export function buildTile(x0, z0, size, res) {
   const n = res + 1, step = size / res;
@@ -101,7 +101,7 @@ export function tileTrees(x0, z0, size, step, spacing, near = false) {
   const slopeHere = (x, z) => Math.hypot(ground(x + 3, z) - ground(x - 3, z), ground(x, z + 3) - ground(x, z - 3)) / 6;
   // no trees in the water, on roads, in river channels, in village streets or in Corva
   const clear = (x, z, y) => {
-    if (y < 2.5 || cityNear(x, z) > 0.5) return false;
+    if (y < 2.5 || cityNear(x, z) > 0.5 || openGround(x, z)) return false;
     if (roadDist(x, z) < 5.5 || pathClearance(x, z) < 1.5) return false;
     const rv = riverAt(x, z);
     if (rv && rv.d < rv.w + 3) return false;
@@ -146,7 +146,7 @@ export function tileTrees(x0, z0, size, step, spacing, near = false) {
     const roadside = rd > 5.5 && rd < 9 && fbm(x * 0.01, z * 0.01, 1) > 0.55;
     if (!(villageRing && hash2(gx, gz, 14) < 0.35) && !(roadside && hash2(gx, gz, 15) < 0.6)) continue;
     const y = ground(x, z);
-    if (y < 2.5 || cityNear(x, z) > 0.5) continue;
+    if (y < 2.5 || cityNear(x, z) > 0.5 || openGround(x, z)) continue;
     add("cypress", x, y, z, 0.8 + hash2(gx, gz, 16) * 0.5);
   }
   // scrub and boulders: only on the nearest tiles (they're small), everywhere wild, including the
@@ -156,7 +156,7 @@ export function tileTrees(x0, z0, size, step, spacing, near = false) {
     for (let gz = z0; gz < z0 + size; gz += sp) for (let gx = x0; gx < x0 + size; gx += sp) {
       const x = gx + hash2(gx, gz, 21) * sp, z = gz + hash2(gx, gz, 22) * sp;
       const y = ground(x, z);
-      if (y < 2 || cityCore(x, z) || roadDist(x, z) < 4 || pathClearance(x, z) < 1) continue;
+      if (y < 2 || openGround(x, z) || cityCore(x, z) || roadDist(x, z) < 4 || pathClearance(x, z) < 1) continue;
       const rv = riverAt(x, z);
       if (rv && rv.d < rv.w + 2) continue;
       const slope = slopeHere(x, z), r = hash2(gx, gz, 23);

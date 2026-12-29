@@ -30,6 +30,10 @@ js/world/daily.js        everyone's day: who, where to, when, doing what; stalls
 js/world/character.js    how one of the engine's people spends a day, from their temperament, values, quirks and family
 js/world/boards.js       where the dream paintings stand on the mole
 js/walk.js               walk a day with someone: the camera beside them, the words, the strip of their day
+js/war.js                watching a war: the list, the battle's clock, the words, the camera
+js/scene/army.js         turns a battle's record into soldiers, horses, arrows, dust and fire
+js/scene/soldier.js      the soldier and the warhorse, each at three levels of detail (shapes from js/scene/sculpt.js)
+js/world/strongholds.js  the houses' strongholds and farmland (assets/island/seats.json); js/scene/strongholds.js draws them
 js/scene/dream.js        lights over sleepers; the still sea a dream is told on
 js/scene/gallery.js      the dream paintings (`mornings` table), hung on the mole as you come near
 js/scene/people.js       draws them all where they are now; lamps, sheep, donkeys, gulls, stalls, boats under way
@@ -93,3 +97,17 @@ long roads and long stops are skipped through; the strip can be dragged. Each st
 traits; the thoughts are their beliefs and the dreams their dreams, both as the Codex already shows them, so nothing
 sealed can appear. The day ends in their newest dream: shapes are matched to its words (`WORDS` in dream.js), and
 if a painting of it exists it closes the dream. At night, tapping a light over a house goes straight into a dream.
+
+## Watching a war
+
+`python -m world.v12.war --tables <folder of published tables> [--houses 10,1]` works out a war between two houses (by
+default the two nearest to it) and writes it to `assets/wars/`. The engine side decides everything: who joins whom, how
+many men each can raise, and every battle, second by second. What it keeps is where each company was every four seconds,
+how many men it had left and what it was doing. `army.js` turns that into men, so any moment can be replayed exactly. Armies are 2,000 to 3,000 men on an open field; only the men nearest the camera
+are drawn in full.
+
+Soldiers are numbers: no names, minds, memories or dreams. Captains are the house's own people. A record with
+`"happened": false` is a war that has not taken place, and the page says so throughout. Nothing from it is written back to
+the world. The nightly run does not start wars: the storyteller's ladder still stops at raids and duels.
+
+`/world/?war=whatif-19-10-1&battle=2` opens a battle directly (0 raid, 1 field, 2 stronghold).

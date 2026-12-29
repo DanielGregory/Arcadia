@@ -55,6 +55,20 @@ export function setFeatures(f) {
 }
 export function getFeatures() { return F; }
 
+// The levelled ground (assets/island/seats.json): a platform under each house's stronghold, and the open fields and
+// farmland, whose bumps are eased so companies of men can stand in line on them. terrain.js asks for these.
+export function pads() { return (F && (F.pads ||= F.seats ? padsOf(F.seats) : [])) || []; }
+function padsOf(S) {
+  return [...Object.values(S.seats).map(p => ({ x: p.x, z: p.z, r: 74, out: 165, keep: 0, bare: 104 })),
+          ...S.fields.map(p => ({ x: p.x, z: p.z, r: 170, out: 300, keep: 0.35, bare: 175 })),
+          ...Object.values(S.lands).map(p => ({ x: p.x, z: p.z, r: 80, out: 180, keep: 0.45, bare: 62 }))];
+}
+// Is a point on ground kept clear of trees and rocks?
+export function openGround(x, z) {
+  for (const p of pads()) { const dx = x - p.x, dz = z - p.z; if (dx * dx + dz * dz < p.bare * p.bare) return true; }
+  return false;
+}
+
 // The river nearest a point (within ~500 m): { d: distance from its centre line, w: its half-width
 // there, h: the water's height there }, or null.
 export function riverAt(x, z) {

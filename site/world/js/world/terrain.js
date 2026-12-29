@@ -18,7 +18,7 @@
 // Everything that sits on the ground (buildings, trees, the camera) asks heightAt(), so nothing
 // that uses it needed to change when the land grew from a bay into an island.
 
-import { riverAt, villageNear } from "./featuremap.js";
+import { riverAt, villageNear, pads } from "./featuremap.js";
 
 export const SEA_LEVEL = 0;
 
@@ -146,6 +146,23 @@ function islandLand(x, z, s) {
 // than that is left out: sampled too sparsely it would only alias into a checkerboard of bumps.
 // Everything that stands on the ground uses the full detail (step 0).
 export function heightAt(x, z, step = 0) {
+  const h = landAt(x, z, step), P = pads();
+  if (!P.length || h < 2) return h;
+  // levelled ground: inside a pad the land is drawn towards the pad's own height, fading out to its rim
+  let sum = 0, most = 0, to = 0;
+  for (const p of P) {
+    const dx = x - p.x, dz = z - p.z, d2 = dx * dx + dz * dz;
+    if (d2 >= p.out * p.out) continue;
+    if (p.y == null) {
+      p.y = 0;
+      for (let k = 0; k < 16; k++) p.y += landAt(p.x + Math.cos(k * 0.785) * p.r * (k < 8 ? 0.35 : 0.8), p.z + Math.sin(k * 0.785) * p.r * (k < 8 ? 0.35 : 0.8)) / 16;
+    }
+    const w = (1 - smooth(Math.min(1, Math.max(0, (Math.sqrt(d2) - p.r) / (p.out - p.r))))) * (1 - p.keep);
+    sum += w; to += w * p.y; most = Math.max(most, w);
+  }
+  return sum > 0 ? h + (to / sum - h) * most : h;
+}
+function landAt(x, z, step = 0) {
   const s = inland(x, z);
   if (s < -2) return seaFloor(x, z, s);
   // beach and quay: a low flat strip along the water

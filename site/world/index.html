@@ -93,6 +93,32 @@
   #walkCut { position: fixed; inset: 0; background: #120b06; opacity: 0; pointer-events: none; transition: opacity .35s; }
   @media (max-width: 520px) { #walk { font-size: 16px; } #walk .say { min-height: 5.8em; } }
   @media (prefers-reduced-motion: reduce) { #walkCut { transition: none; } }
+  /* watching a war */
+  body.warring .bar, body.warring .title, body.warring #sbPeople, body.warring #note, body.warring #hint, body.warring #starts, body.warring #sbPanel, body.warring .labels, body.warring .sb-label, body.warring .sb-name { display: none !important; }
+  #seeWar { background: #c9543a !important; color: #fff6e6 !important; }
+  @media (max-width: 620px) { #starts { flex-wrap: wrap; justify-content: center; width: calc(100vw - 24px); bottom: calc(max(14px, env(safe-area-inset-bottom)) + 84px); } #note { bottom: calc(max(14px, env(safe-area-inset-bottom)) + 180px); } }
+  #war { position: fixed; inset: auto 0 0 0; padding: 60px max(18px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left)); color: #fff6e6; pointer-events: none;
+         font: 17px/1.45 Georgia, serif; text-shadow: 0 1px 2px rgba(0,0,0,.7); background: linear-gradient(to top, rgba(18,11,6,.86), rgba(18,11,6,.6) 60%, rgba(18,11,6,0)); }
+  #war[hidden] { display: none; }
+  #war .in { max-width: 860px; margin: 0 auto; }
+  #war .top { display: flex; gap: 8px 20px; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; }
+  #war .name { display: block; font-weight: 400; font-size: 23px; line-height: 1.2; } #war small { color: #dcc8a6; font-size: 14px; }
+  #war .count { display: flex; gap: 16px; font-variant-numeric: tabular-nums; } #war .count i { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 6px; border: 1px solid #fff6e6; }
+  #war .say { margin: 8px 0 10px; min-height: 1.45em; font-size: 19px; }
+  #war .strip { position: relative; height: 22px; border-radius: 4px; pointer-events: auto; cursor: pointer; background: rgba(255,240,210,.18); touch-action: none; overflow: hidden; }
+  #war .strip i { position: absolute; inset: 0 auto 0 0; background: #a8452f; } #war .strip em { position: absolute; top: 0; bottom: 0; width: 2px; background: rgba(255,246,230,.6); }
+  #war .strip span { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -1px; background: #fff; }
+  #war .keys { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; pointer-events: auto; } #war .views { display: flex; gap: 8px; } #war .leave { margin-left: auto; }
+  #war .keys button, #warPick button { font: 15px Georgia, serif; color: inherit; background: rgba(255,240,210,.14); border: 1px solid rgba(255,240,210,.32); border-radius: 99px; padding: 8px 15px; cursor: pointer; }
+  #war .keys button:hover, #warPick button:hover { background: rgba(255,240,210,.26); } #war .keys button[aria-pressed="true"] { background: #fff0d2; color: #2b1c10; text-shadow: none; }
+  #war .strip:focus-visible, #war button:focus-visible, #warPick button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  @media (max-width: 520px) { #war .keys button { padding: 7px 11px; font-size: 14px; } #war .say { font-size: 17px; } }
+  #warPick { border: 0; border-radius: 10px; width: min(560px, calc(100vw - 32px)); box-sizing: border-box; padding: 22px 24px; background: #1c120b; color: #fff6e6; font: 17px/1.5 Georgia, serif; }
+  #warPick::backdrop { background: rgba(10,6,3,.55); } #warPick h2 { font: 24px/1.2 Georgia, serif; margin: 0 0 8px; } #warPick p { margin: 0 0 14px; color: #e6d3b1; }
+  #warPick [data-war] { display: block; width: 100%; text-align: left; border-radius: 8px; margin-bottom: 8px; padding: 11px 14px; } #warPick [data-war] b { display: block; font-weight: 400; font-size: 18px; } #warPick [data-war] small { color: #dcc8a6; font-size: 14px; }
+  #warPick button.close, #warPick button.again { margin: 6px 8px 0 0; }
+  #warTags { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+  #warTags span { position: absolute; left: 0; top: 0; font: 13px Georgia, serif; color: #fff8ea; white-space: nowrap; padding: 0 2px 1px; border-bottom: 2px solid; text-shadow: 0 1px 2px rgba(0,0,0,.85), 0 0 8px rgba(0,0,0,.6); }
   #sbPanel .now { font-size: 14px; margin: 8px 0; }
   #sbPanel .now b { font-weight: 400; }
   #sbPanel .follow { font: 13px Georgia, serif; color: inherit; background: rgba(255,240,210,.12); border: 1px solid rgba(255,240,210,.35); border-radius: 12px; padding: 3px 11px; margin-left: 6px; cursor: pointer; }
@@ -152,11 +178,14 @@
     <option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option>
   </select>
 </div>
-<div id="starts"><button id="walkStart">Walk a day with someone</button><button id="seeDreams">See the dream paintings</button></div>
+<div id="starts"><button id="walkStart">Walk a day with someone</button><button id="seeDreams">See the dream paintings</button><button id="seeWar">Watch a war</button></div>
 <dialog id="picture"><img alt="The painting"><h2></h2><p></p><button>Close</button></dialog>
+<div id="warTags"></div>
+<dialog id="warPick"></dialog>
 <div id="walkCut"></div>
 <section id="walk" hidden aria-label="A day with someone"></section>
 <section id="walkEnd" hidden></section>
+<section id="war" hidden aria-label="A war, fought again"></section>
 <div id="note" hidden aria-live="polite"></div>
 <div id="hint">Drag to move · pinch or scroll to zoom · twist or right-drag to turn · tap a place to fly there, or a person to follow them</div>
 <noscript>Corva needs JavaScript and WebGL.</noscript>

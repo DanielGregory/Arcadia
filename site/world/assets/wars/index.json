@@ -1,0 +1,26 @@
+[
+ {
+  "id": "whatif-19-10-1",
+  "name": "The war of Solenne and Corvane",
+  "year": 19,
+  "season": "winter",
+  "happened": false,
+  "about": "Solenne and Corvane have quarrelled 56 times in 19 years. Cassian and Valerius would join in. The largest battle has 2339 men."
+ },
+ {
+  "id": "whatif-19-6-3",
+  "name": "The war of Cassian and Theren",
+  "year": 19,
+  "season": "winter",
+  "happened": false,
+  "about": "Cassian and Theren have quarrelled 35 times in 19 years. Aurelian and Veyra would join in. The largest battle has 2860 men."
+ },
+ {
+  "id": "whatif-19-8-10",
+  "name": "The war of Damaris and Solenne",
+  "year": 19,
+  "season": "winter",
+  "happened": false,
+  "about": "Damaris and Solenne have quarrelled 37 times in 19 years. Cassian and Severin would join in. The largest battle has 2552 men."
+ }
+]

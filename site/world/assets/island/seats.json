@@ -1,0 +1,119 @@
+{
+ "about": "PROPOSED. Each house's stronghold on the 3D island, spread out so each holds ground of its own; the farmland each lives off; and the open fields between them where armies would meet. Read by site/world/js/world/strongholds.js (which also levels the ground for them) and world/v12/war.py.",
+ "seats": {
+  "1": {
+   "x": -690,
+   "z": -1170
+  },
+  "2": {
+   "x": -1120,
+   "z": -1720
+  },
+  "3": {
+   "x": -1880,
+   "z": 620
+  },
+  "4": {
+   "x": -1290,
+   "z": 1940
+  },
+  "5": {
+   "x": -900,
+   "z": 1600
+  },
+  "6": {
+   "x": -1160,
+   "z": -1060
+  },
+  "7": {
+   "x": -2560,
+   "z": -1300
+  },
+  "8": {
+   "x": -1960,
+   "z": -540
+  },
+  "9": {
+   "x": -2360,
+   "z": -240
+  },
+  "10": {
+   "x": -1920,
+   "z": 1340
+  }
+ },
+ "lands": {
+  "1": {
+   "x": -450,
+   "z": -1320
+  },
+  "2": {
+   "x": -1100,
+   "z": -1400
+  },
+  "3": {
+   "x": -1560,
+   "z": 560
+  },
+  "4": {
+   "x": -1580,
+   "z": 1940
+  },
+  "5": {
+   "x": -560,
+   "z": 1500
+  },
+  "6": {
+   "x": -1480,
+   "z": -1010
+  },
+  "7": {
+   "x": -2560,
+   "z": -1620
+  },
+  "8": {
+   "x": -1960,
+   "z": -900
+  },
+  "9": {
+   "x": -2560,
+   "z": -560
+  },
+  "10": {
+   "x": -2200,
+   "z": 1400
+  }
+ },
+ "fields": [
+  {
+   "name": "the Long Meadow",
+   "x": -1760,
+   "z": 100
+  },
+  {
+   "name": "the Red Terraces",
+   "x": -1520,
+   "z": -700
+  },
+  {
+   "name": "the Elaia Fields",
+   "x": -1600,
+   "z": 1580
+  },
+  {
+   "name": "the Broad Shelf",
+   "x": -2160,
+   "z": -1300
+  },
+  {
+   "name": "the Stone Field",
+   "x": -1620,
+   "z": -1320
+  },
+  {
+   "name": "the Olive Flats",
+   "x": -1600,
+   "z": 930
+  }
+ ]
+}

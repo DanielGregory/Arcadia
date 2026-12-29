@@ -29,6 +29,10 @@ import { makeShips, makeSmoke, makeClouds } from "./scene/life.js";
 import { buildDaily, DAY, rate } from "./world/daily.js";
 import { makePeople } from "./scene/people.js";
 import { makeWalk } from "./walk.js";
+import { makeWar } from "./war.js";
+import { makeArmy } from "./scene/army.js";
+import { addStrongholds } from "./world/strongholds.js";
+import { makeStrongholds } from "./scene/strongholds.js";
 import { makeGallery } from "./scene/gallery.js";
 import { makeDreams } from "./scene/dream.js";
 import { breeze } from "./scene/foliage.js";
@@ -70,12 +74,15 @@ const painter = new Painter(renderer, Q);
 // the rivers carve their valleys into it.
 const features = await fetch(`assets/island/features-${seed}.json`).then(r => (r.ok ? r.json() : null)).catch(() => null)
                  ?? generateFeatures(seed);
+// the houses' strongholds and the open fields: they level the ground they stand on (world/terrain.js)
+if (seed === 1717) features.seats = await fetch("assets/island/seats.json").then(r => (r.ok ? r.json() : null)).catch(() => null);
 setFeatures(features);
 // ?world=sandbox: the engine's tables are read first, so they can shape the layout (Step C, world/worldlayout.js:
 // homesteads on the estates, the city gate, shrines); the sandbox layer itself is built further down
 const sandboxData = sandboxMode ? await loadSandbox().catch(e => ({ error: e })) : null;
-const layout = addWorld(addVillages(generateLayout(seed, qualityName), features.villages, seed),
-                        sandboxData && !sandboxData.error ? sandboxData.W : null, { seed });
+const layout = addVillages(generateLayout(seed, qualityName), features.villages, seed);
+const seats = addStrongholds(layout, features, sandboxData && !sandboxData.error ? sandboxData.W : null, seed);
+addWorld(layout, sandboxData && !sandboxData.error ? sandboxData.W : null, { seed });
 // the lanes and footpaths just laid out join the features, so trees keep off them (the workers
 // building the ground get this full set)
 setFeatures({ ...features, paths: layout.paths });
@@ -159,6 +166,7 @@ if (sandboxMode) {
 const shot = params.get("shot") === "1";
 const people = makePeople(daily, { lights: Q.lights, still: shot });
 sandbox?.setPeople(people);
+const strongholds = makeStrongholds(seats), army = makeArmy({ shadows: Q.shadows, near: { low: 20, medium: 55 }[qualityName] || 100 });
 const gallery = makeGallery(daily.boards);                                 // the dream paintings, on the mole
 const dreams = makeDreams({ W: sandbox ? sandboxData.W : null, daily, mole: layout.mole });   // the lights over sleepers, and going into a dream
 // the mole's deck stands above the sea bed under it: the camera looks at the deck
@@ -166,6 +174,7 @@ rig.raise = (x, z) => (layout.mole?.some(p => Math.hypot(p.x - x, p.z - z) < 3.6
 // a tap: someone's lantern, someone in the street (the camera goes along with them), else fly to the place
 const flyTap = rig.tap.bind(rig), note = document.getElementById("note");
 rig.tap = (x, y) => {
+  if (war.on) return;
   if (dreams.on) { dreams.next(); return; }                               // in a dream: on to the next line
   const dreamer = !walk.on && dreams.pick(x, y, camera);
   if (dreamer) { walk.start(dreamer, false); walk.sleep(); return; }
@@ -181,7 +190,7 @@ rig.tap = (x, y) => {
 for (const m of Object.values(city.materials)) m.needsUpdate = true;
 terrain.material.needsUpdate = true;
 scene.add(sky.mesh, sea.mesh, land, distant, rivers.group, paths, city.group, makeTrees(layout, terrain.treeKinds), ships.group,
-          smoke.points, people.group, gallery.group, dreams.group, clouds.group, ...people.lights);
+          smoke.points, people.group, gallery.group, dreams.group, strongholds.group, army.group, clouds.group, ...people.lights);
 
 const sunLight = new THREE.DirectionalLight(0xffffff, 2);
 const hemi = new THREE.HemisphereLight(0xffffff, 0x444444, 1);
@@ -261,13 +270,15 @@ function frame(now) {
     if (dayT >= 1) { dayT -= 1; people.newDay(); }
   }
   walk.update(dt, dayT);
+  war.update(dt, clock, camera, dayState(dayT));
+  strongholds.update(clock);
   const state = dayState(dayT);
   dreams.tint(state);
   applyDay(state, clock);
   rig.update(dt, clock);
   dreams.update(dt, clock, state, camera);
   // walking with someone, the words take the bottom of the screen: slide the picture up so they stay in view
-  const lift = (walk.on ? 1 : 0) - raised;
+  const lift = (walk.on || war.on ? 1 : 0) - raised;
   if (Math.abs(lift) > 0.001 || raised > 0.001) { raised += lift * Math.min(1, dt * 4); camera.setViewOffset(innerWidth, innerHeight, 0, innerHeight * 0.17 * raised, innerWidth, innerHeight); }
   else if (camera.view?.enabled) camera.clearViewOffset();
   gallery.update(camera, state, dt);
@@ -316,6 +327,11 @@ document.getElementById("walkStart").addEventListener("click", () => walk.start(
 // (?walk=ID starts with one of the engine's people: links to a person's day)
 if (params.has("walk")) { const a = daily.agentOf.get(Number(params.get("walk"))) || walk.someone(); setTimeout(() => walk.start(a), 50); }
 
+// a war, fought again (war.js). (?war=ID starts one; ?war=1 opens the list)
+const war = makeWar({ rig, army, strongholds, seats, setTime: t => { dayT = t; }, onStart: () => { walk.stop?.(); following = null; rig.follow = rig.chase = null; } });
+document.getElementById("seeWar").addEventListener("click", () => war.open());
+if (params.has("war")) setTimeout(() => (params.get("war").includes("-") ? war.start(params.get("war"), Number(params.get("battle")) || 0) : war.open()), 50);
+
 // a painting, seen close: the picture and the dream it came from
 const picture = document.getElementById("picture");
 function showPicture(row) {
@@ -339,6 +355,7 @@ function sayWho() {
   if (walk.on) following = null;
   if (following && !rig.follow) following = null;      // (dragging the view lets go of them)
   const p = following;
+  if (war.on) { note.hidden = true; said = ""; return; }
   const text = !p && sandbox && !walk.on && hour(dayT) && rig.view.dist < 900 ? "Tap a light over a house to go into a dream" : p ? `${p.person ? p.person.name : p.kind[0].toUpperCase() + p.kind.slice(1)}: ${p.now.label}` : "";
   if (text !== said && note) { said = text; note.textContent = text; note.hidden = !text; }
 }
@@ -399,4 +416,4 @@ if (hint && !shot) {
   canvas.addEventListener("pointerdown", hide, { once: true });
   setTimeout(hide, 9000);
 } else hint?.remove();
-window.__corva = { walk, gallery, dreams, showPicture, painter, people, daily, follow, sandbox, camera, layout, features, renderer, rig, terrain, fps: () => fpsValue, setTime: t => { dayT = t; } };   // for tests
+window.__corva = { war, army, seats, walk, gallery, dreams, showPicture, painter, people, daily, follow, sandbox, camera, layout, features, renderer, rig, terrain, fps: () => fpsValue, setTime: t => { dayT = t; } };   // for tests
